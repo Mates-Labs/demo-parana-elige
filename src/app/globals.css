@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+/* =============================================================================
+   Lo Mejor de Paraná · Sistema visual
+   -----------------------------------------------------------------------------
+   Guía ilustrada de la ciudad: fondo crema, azul marino como color de
+   identidad, naranja para las acciones y los destacados, y celeste y verde para
+   el río y la naturaleza. Colores planos, sin degradados.
+   ========================================================================== */
+@theme {
+  --color-*: initial;
+
+  /* Identidad */
+  --color-marino: #172943; /* color principal: textos, header activo, pie */
+  --color-marino-suave: #2a3f5f; /* hover de superficies marinas */
+  --color-naranja: #ff6b35; /* naranja de marca: ilustraciones y detalles */
+  --color-naranja-accion: #f25a1d; /* botones con texto blanco (contraste ≥ 3:1 en texto grande) */
+  --color-naranja-hover: #d94a14;
+  --color-naranja-claro: #ffe3d6;
+
+  /* Fondos */
+  --color-crema: #fff9f0; /* fondo general */
+  --color-arena: #fbebd9; /* fondo de tarjetas ilustradas */
+  --color-arena-oscura: #f1d8bb;
+  --color-linea: #ecdfcf; /* bordes suaves sobre crema */
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Naturaleza */
+  --color-celeste: #a9d9f2;
+  --color-celeste-claro: #e4f3fb;
+  --color-celeste-oscuro: #3f8fbf; /* texto/íconos sobre celeste claro */
+  --color-verde: #80a95c;
+  --color-verde-claro: #e7f0dc;
+  --color-verde-oscuro: #4b7530; /* texto de éxito y estados "aprobado" */
+  --color-amarillo: #ffbd4a;
+  --color-amarillo-claro: #fff0cf;
+  --color-amarillo-oscuro: #9a6200; /* texto sobre amarillo claro */
+
+  /* Texto secundario (oscurecido respecto del #737C8B del brief para llegar a 4.5:1 sobre crema) */
+  --color-gris: #5e6777;
+  --color-gris-claro: #a3aab5;
+
+  /* Medallas */
+  --color-oro: #ffbd4a;
+  --color-oro-borde: #e09a1e;
+  --color-plata: #d3dae3;
+  --color-plata-borde: #9aa6b4;
+  --color-bronce: #eba36a;
+  --color-bronce-borde: #b96d32;
+
+  /* Estados */
+  --color-error: #c2331b;
+  --color-error-claro: #fde4de;
+
+  /* Tipografías (las carga next/font en layout.tsx) */
+  --font-titulo: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Radios: moderados y con jerarquía */
+  --radius-chico: 0.5rem; /* etiquetas, miniaturas */
+  --radius-medio: 0.75rem; /* campos de formulario */
+  --radius-tarjeta: 1.125rem; /* tarjetas */
+  --radius-grande: 1.75rem; /* superficies grandes */
+
+  /* Sombras: solo para lo que flota */
+  --shadow-flotante: 0 18px 40px -20px rgb(23 41 67 / 0.45), 0 2px 6px -2px rgb(23 41 67 / 0.12);
+  --shadow-tarjeta: 0 1px 0 rgb(23 41 67 / 0.06), 0 10px 24px -18px rgb(23 41 67 / 0.35);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-crema);
+  color: var(--color-marino);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Titulares: Nunito pesada, interlineado apretado */
+h1,
+h2,
+h3 {
+  font-family: var(--font-titulo);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Foco visible y consistente para teclado */
+:focus-visible {
+  outline: 3px solid var(--color-naranja);
+  outline-offset: 3px;
+}
+
+/* Animaciones de respuesta (solo ante una acción de la persona) */
+@keyframes aparecer-abajo {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes latido {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes subir-modal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brillo {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/* Esqueleto de carga */
+@utility esqueleto {
+  background-color: var(--color-arena);
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: brillo 1.4s ease-in-out infinite;
+}
+
+/* Barra de scroll horizontal oculta (carruseles en el celular) */
+@utility sin-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
