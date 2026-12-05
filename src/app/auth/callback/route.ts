@@ -1,9 +1,10 @@
 // Vuelta del login con Google.
-// Supabase redirige acá con un "code" que cambiamos por la sesión (flujo PKCE)
-// y después mandamos a la persona a donde estaba.
+// Supabase redirige acá con un "code" que cambiamos por la sesión (flujo PKCE),
+// sincronizamos el rol con ADMIN_EMAILS y mandamos a la persona a donde estaba.
 
 import { NextResponse, type NextRequest } from "next/server";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { sincronizarRol } from "@/lib/admins";
 import { rutaSegura } from "@/lib/rutas";
 
 export async function GET(request: NextRequest) {
@@ -12,12 +13,18 @@ export async function GET(request: NextRequest) {
   const siguiente = rutaSegura(searchParams.get("siguiente"));
 
   if (codigo) {
-    const supabase = await crearClienteServidor();
-    const { error } = await supabase.auth.exchangeCodeForSession(codigo);
-    if (!error) {
-      return NextResponse.redirect(new URL(siguiente, origin));
+    try {
+      const supabase = await crearClienteServidor();
+      const { data, error } = await supabase.auth.exchangeCodeForSession(codigo);
+      if (!error && data.user) {
+        // Admin si el email (confirmado) está en ADMIN_EMAILS; si dejó de estar, vuelve a usuario.
+        await sincronizarRol(data.user.id);
+        return NextResponse.redirect(new URL(siguiente, origin));
+      }
+      console.error("[auth/callback] No se pudo iniciar sesión:", error?.message);
+    } catch (e) {
+      console.error("[auth/callback] Error:", e instanceof Error ? e.message : e);
     }
-    console.error("[auth/callback] No se pudo iniciar sesión:", error.message);
   }
 
   const destino = new URL("/ingresar", origin);

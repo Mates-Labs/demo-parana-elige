@@ -1,29 +1,39 @@
-// Encabezado: logo, navegación (en escritorio) y acceso a la cuenta.
-// La parte de la sesión va en <Suspense> para no frenar el resto de la página.
+// Encabezado: logo, links (escritorio) y la cuenta. No queda fijo: lo que se
+// fija arriba al scrollear es el selector de secciones.
 
 import Link from "next/link";
-import { Suspense } from "react";
+import { Contenedor } from "@/components/ui/Varios";
 import { Logo } from "./Logo";
-import { MenuUsuario } from "./MenuUsuario";
-import { NavEscritorio } from "./NavEscritorio";
+import { MenuCuenta } from "./MenuCuenta";
+
+const LINKS = [
+  { href: "/categorias", texto: "Todos los rankings" },
+  { href: "/mapa", texto: "Mapa" },
+  { href: "/sobre", texto: "Cómo funciona" },
+];
 
 export function Encabezado() {
   return (
-    <header className="sticky top-0 z-30 border-b border-linea/70 bg-crema/95 backdrop-blur-[2px] supports-[backdrop-filter]:bg-crema/90">
-      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-[4.5rem] lg:px-8">
-        <Link href="/" aria-label="Lo Mejor de Paraná, ir al inicio" className="shrink-0 rounded-medio">
+    <header className="bg-cal">
+      <Contenedor className="flex h-14 items-center justify-between gap-4 sm:h-16">
+        <Link href="/" aria-label="Paraná Elige, ir al inicio" className="-m-1 shrink-0 rounded-chico p-1">
           <Logo />
         </Link>
-
-        {/* usePathname puede suspender en rutas con parámetros desconocidos. */}
-        <Suspense fallback={<div className="hidden flex-1 lg:block" />}>
-          <NavEscritorio />
-        </Suspense>
-
-        <Suspense fallback={<div className="h-10 w-28 rounded-full bg-arena lg:h-11 lg:w-36" />}>
-          <MenuUsuario />
-        </Suspense>
-      </div>
+        <div className="flex items-center gap-1">
+          <nav aria-label="Principal" className="mr-2 hidden md:block">
+            <ul className="flex items-center gap-1">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] text-musgo hover:bg-cal-2 hover:text-monte">
+                    {l.texto}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <MenuCuenta />
+        </div>
+      </Contenedor>
     </header>
   );
 }

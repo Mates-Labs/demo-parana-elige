@@ -1,49 +1,55 @@
-// Perfil de un lugar: foto grande, galería, datos, ubicación y sus rankings.
-// Datos de DEMOSTRACIÓN: las fotos son lugares reservados ("Foto de ejemplo").
+// Perfil de un lugar: foto (con crédito) o un fondo neutro con ícono, zona,
+// etiquetas, en qué rankings está con su puesto, votar, cómo llegar y compartir.
 
+import { ChevronLeft, MapPin } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { IconoCategoria } from "@/components/ilustraciones/IconosCategoria";
-import { MapaParana } from "@/components/ilustraciones/MapaParana";
-import { PinMapa } from "@/components/mapa/PinMapa";
-import { Boton } from "@/components/ui/Boton";
-import { Etiqueta } from "@/components/ui/Etiqueta";
-import { Icono } from "@/components/ui/Icono";
-import { Medalla } from "@/components/ui/Medalla";
-import { AvisoDemo, Contenedor, formatearNumero } from "@/components/ui/Varios";
-import { categoriaPrincipal, LUGARES, obtenerLugar, rankingsDeLugar } from "@/lib/demo/datos";
-import { Galeria } from "./Galeria";
+import { Suspense } from "react";
+import { AccionesLugar } from "@/components/lugares/AccionesLugar";
+import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
+import { IconoCategoria } from "@/components/ranking/iconos";
+import { Contenedor } from "@/components/ui/Varios";
+import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
 
 export function generateStaticParams() {
-  return LUGARES.map((l) => ({ slug: l.slug }));
+  return obtenerSlugsLugares().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const lugar = obtenerLugar(slug);
-  return lugar ? { title: lugar.nombre, description: `${lugar.nombre}, ${lugar.barrio}, Paraná.` } : {};
+  if (!lugar) return { title: "Lugar no encontrado" };
+  return {
+    title: lugar.nombre,
+    description: lugar.descripcion ?? `${lugar.nombre}${lugar.barrio ? `, ${lugar.barrio}` : ""}, en Paraná Elige.`,
+    openGraph: lugar.fotos[0] ? { images: [lugar.fotos[0].url] } : undefined,
+  };
 }
 
-// El contenido depende del slug (dato de la URL): va dentro de <Suspense>
-// con un esqueleto parecido a la página final.
 export default function PaginaLugar({ params }: PageProps<"/lugar/[slug]">) {
   return (
-    <Suspense
-      fallback={
-        <main aria-busy="true">
-          <Contenedor className="flex flex-col gap-6 pt-4 lg:pt-8">
-            <div className="esqueleto h-4 w-48 rounded-full" />
-            <div className="esqueleto aspect-[4/3] w-full rounded-grande sm:aspect-auto sm:h-[420px]" />
-            <div className="esqueleto h-12 w-2/3 max-w-lg rounded-full" />
-            <div className="esqueleto h-4 w-full max-w-xl rounded-full" />
-          </Contenedor>
-        </main>
-      }
-    >
+    <Suspense fallback={<EsqueletoLugar />}>
       <ContenidoLugar params={params} />
     </Suspense>
+  );
+}
+
+function EsqueletoLugar() {
+  return (
+    <div aria-busy="true" aria-label="Cargando lugar" className="flex-1 pb-16">
+      <Contenedor className="pt-14">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="esqueleto aspect-[16/9] rounded-tarjeta lg:aspect-[4/3]" />
+          <div>
+            <div className="esqueleto h-10 w-64 max-w-full rounded-chico" />
+            <div className="esqueleto mt-3 h-4 w-40 rounded-chico" />
+            <div className="esqueleto mt-6 h-32 rounded-tarjeta" />
+          </div>
+        </div>
+      </Contenedor>
+    </div>
   );
 }
 
@@ -52,177 +58,99 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
   const lugar = obtenerLugar(slug);
   if (!lugar) notFound();
 
-  const rankings = rankingsDeLugar(slug);
-  const principal = categoriaPrincipal(slug);
-  const mejor = [...rankings].sort((a, b) => a.posicion - b.posicion)[0];
+  const foto = lugar.fotos[0] ?? null;
+  const principal = lugar.rankings[0]?.categoria ?? null;
+  const rankings = lugar.rankings.map((r) => obtenerRanking(r.categoria.slug)).filter((r): r is RankingSim => r !== null);
 
   return (
-    <main className="pb-12 lg:pb-20">
-      <Contenedor className="pt-4 lg:pt-8">
-        <nav aria-label="Ruta" className="mb-4 text-[0.875rem]">
-          <ol className="flex items-center gap-1.5 text-gris">
-            <li>
-              <Link href="/categorias" className="font-semibold hover:text-marino hover:underline">
-                Categorías
-              </Link>
-            </li>
-            {principal && (
-              <>
-                <Icono nombre="chevron-derecha" className="size-4" />
-                <li>
-                  <Link href={`/ranking/${principal.slug}`} className="font-semibold hover:text-marino hover:underline">
-                    {principal.titulo}
-                  </Link>
-                </li>
-              </>
-            )}
-          </ol>
-        </nav>
+    <main className="flex-1 pb-16">
+      <Contenedor className="pt-2 sm:pt-4">
+        {principal && (
+          <Link
+            href={`/ranking/${principal.slug}`}
+            className="-ml-2 inline-flex h-11 items-center gap-1 rounded-full pr-3 pl-1.5 text-[0.9375rem] text-musgo hover:bg-cal-2 hover:text-monte"
+          >
+            <ChevronLeft className="size-[1.125rem]" aria-hidden="true" />
+            Ranking de {principal.nombre.toLowerCase()}
+          </Link>
+        )}
 
-        {/* Galería: en el celular, carrusel a todo el ancho; en escritorio, mosaico */}
-        <Galeria icono={lugar.icono} cantidad={lugar.fotos} nombre={lugar.nombre} />
-
-        <div className="mt-6 grid gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
-          {/* ---------------------------------------------- Columna principal */}
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap gap-2">
-                {principal && (
-                  <Etiqueta tono="naranja">
-                    {principal.nombre}
-                  </Etiqueta>
+        <div className="mt-2 grid gap-6 lg:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+          {/* Foto */}
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            {foto ? (
+              <figure>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-cal-2 foto-borde">
+                  <Image
+                    src={foto.url}
+                    alt={foto.textoAlt ?? lugar.nombre}
+                    fill
+                    priority
+                    sizes="(min-width: 1024px) 600px, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+                {foto.autor && (
+                  <figcaption className="mt-2 text-[0.8125rem] text-musgo">
+                    Foto:{" "}
+                    {foto.fuenteUrl ? (
+                      <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-monte">
+                        {foto.autor}
+                      </a>
+                    ) : (
+                      foto.autor
+                    )}
+                    {foto.licencia ? `, ${foto.licencia}` : ""}, vía Wikimedia Commons
+                  </figcaption>
                 )}
-                <Etiqueta icono="ubicacion">{lugar.barrio}</Etiqueta>
-                {mejor && mejor.posicion <= 3 && (
-                  <Etiqueta tono="amarillo" icono="corona">
-                    {mejor.posicion}° en {mejor.categoria.nombre}
-                  </Etiqueta>
-                )}
+              </figure>
+            ) : (
+              <div className="flex aspect-[16/9] items-center justify-center rounded-tarjeta border border-linea bg-cal-2 text-musgo-2 lg:aspect-[4/3]">
+                <IconoCategoria slug={principal?.slug} className="size-12" />
+                <span className="sr-only">Todavía no hay fotos de este lugar</span>
               </div>
-              <h1 className="text-[2.5rem] leading-[1] font-black sm:text-[3.25rem]">{lugar.nombre}</h1>
-              <p className="max-w-[60ch] text-[1.0625rem] leading-relaxed text-marino/85">{lugar.descripcion}</p>
-              <AvisoDemo>Lugar ficticio para mostrar el diseño del perfil.</AvisoDemo>
-            </div>
+            )}
+          </div>
 
-            <div className="flex flex-wrap gap-3">
-              {mejor && (
-                <Boton href={`/ranking/${mejor.categoria.slug}`} variante="primario" icono="voto">
-                  Votar en el ranking
-                </Boton>
+          {/* Datos */}
+          <div className="flex flex-col gap-5">
+            <div>
+              <h1 className="text-[2rem] sm:text-[2.5rem]">{lugar.nombre}</h1>
+              {(lugar.barrio || lugar.direccion) && (
+                <p className="mt-2 flex items-start gap-1.5 text-musgo">
+                  <MapPin className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
+                  <span>{[lugar.barrio, lugar.direccion].filter(Boolean).join(" · ")}</span>
+                </p>
               )}
-              <button
-                type="button"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 font-bold ring-2 ring-linea transition-colors hover:ring-marino"
-              >
-                <Icono nombre="compartir" className="size-5" />
-                Compartir
-              </button>
+              {lugar.descripcion && <p className="mt-3 max-w-[56ch] text-[1.0625rem]">{lugar.descripcion}</p>}
+              {lugar.es_ejemplo && <p className="mt-2 text-[0.875rem] text-musgo">Lugar de ejemplo para la versión de prueba.</p>}
             </div>
 
-            {/* Rankings */}
-            <section aria-labelledby="t-rankings" className="mt-2">
-              <h2 id="t-rankings" className="mb-4 text-[1.5rem] font-black">
-                En los rankings
-              </h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {rankings.map((r) => (
-                  <li key={r.categoria.slug}>
-                    <Link
-                      href={`/ranking/${r.categoria.slug}`}
-                      className="group flex items-center gap-4 rounded-tarjeta bg-white p-4 ring-1 ring-linea transition-shadow hover:shadow-tarjeta"
-                    >
-                      {r.posicion <= 3 ? (
-                        <Medalla posicion={r.posicion as 1 | 2 | 3} tamano="media" />
-                      ) : (
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-arena font-titulo text-[1.25rem] font-black">
-                          {r.posicion}°
-                        </span>
-                      )}
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-extrabold group-hover:underline group-hover:underline-offset-4">
-                          {r.categoria.titulo}
-                        </span>
-                        <span className="text-[0.875rem] text-gris">
-                          {r.posicion}° de {r.total} · {formatearNumero(r.votos)} votos
-                        </span>
-                      </span>
-                      <IconoCategoria nombre={r.categoria.icono} className="size-10 shrink-0" />
-                    </Link>
+            {lugar.etiquetas.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" aria-label="Etiquetas">
+                {lugar.etiquetas.map((e) => (
+                  <li key={e} className="rounded-full border border-linea bg-hoja px-3 py-1 text-[0.875rem] text-musgo">
+                    {e}
                   </li>
                 ))}
               </ul>
-            </section>
+            )}
+
+            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} />
+
+            {rankings.length > 0 && (
+              <section aria-labelledby="en-rankings" className="mt-2">
+                <h2 id="en-rankings" className="text-[1.25rem]">
+                  Dónde compite
+                </h2>
+                <div className="mt-3">
+                  <RankingsDeLugar rankings={rankings} lugarId={lugar.id} />
+                </div>
+              </section>
+            )}
           </div>
-
-          {/* --------------------------------------------- Columna de datos */}
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="overflow-hidden rounded-tarjeta bg-white ring-1 ring-linea">
-              <Link href="/mapa" className="relative block aspect-[16/10]" aria-label="Ver en el mapa">
-                <MapaParana className="absolute inset-0 h-full w-full" />
-                <span
-                  className="absolute -translate-x-1/2 -translate-y-full"
-                  style={{ left: `${lugar.mapa.x / 10}%`, top: `${lugar.mapa.y / 7}%` }}
-                >
-                  <PinMapa icono={lugar.icono} seleccionado />
-                </span>
-              </Link>
-              <dl className="flex flex-col divide-y divide-linea text-[0.9375rem]">
-                <Dato icono="ubicacion" titulo="Dirección">
-                  {lugar.direccion}, {lugar.barrio}
-                </Dato>
-                {lugar.instagram && (
-                  <Dato icono="instagram" titulo="Instagram">
-                    <span className="font-semibold text-marino">@{lugar.instagram}</span>
-                  </Dato>
-                )}
-                {lugar.whatsapp && (
-                  <Dato icono="whatsapp" titulo="WhatsApp">
-                    <span className="font-semibold text-marino">Escribir por WhatsApp</span>
-                  </Dato>
-                )}
-              </dl>
-              <div className="p-4 pt-0">
-                <Boton href="/mapa" variante="contorno" tamano="chico" icono="mapa" className="w-full">
-                  Cómo llegar
-                </Boton>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 rounded-tarjeta bg-celeste-claro p-4">
-              <Icono nombre="camara" className="mt-0.5 size-5 shrink-0 text-celeste-oscuro" />
-              <div className="flex flex-col items-start gap-2">
-                <p className="text-[0.9375rem]">
-                  <strong className="font-bold">¿Fuiste?</strong> Subí una foto tuya del lugar. La revisamos antes
-                  de publicarla.
-                </p>
-                <button type="button" className="text-[0.9375rem] font-bold text-marino underline underline-offset-4">
-                  Subir una foto
-                </button>
-              </div>
-            </div>
-          </aside>
         </div>
       </Contenedor>
     </main>
-  );
-}
-
-function Dato({
-  icono,
-  titulo,
-  children,
-}: {
-  icono: "ubicacion" | "instagram" | "whatsapp";
-  titulo: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3 px-4 py-3.5">
-      <Icono nombre={icono} className="mt-0.5 size-5 shrink-0 text-gris" />
-      <div>
-        <dt className="text-[0.8125rem] text-gris">{titulo}</dt>
-        <dd>{children}</dd>
-      </div>
-    </div>
   );
 }

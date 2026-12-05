@@ -1,47 +1,50 @@
 // Botón del sistema. Si recibe `href` se dibuja como link.
 //
 // Variantes:
-//   primario → naranja: la acción principal de cada pantalla (votar, proponer)
-//   marino   → acciones fuertes secundarias (iniciar sesión, explorar)
-//   contorno → acciones alternativas
+//   primario → lapacho: la acción principal de cada pantalla (votar, proponer)
+//   monte    → acciones fuertes secundarias (iniciar sesión, explorar)
+//   contorno → alternativas
 //   suave    → acciones discretas dentro de tarjetas
-// El texto del primario es de 19px o más: con ese tamaño el naranja con texto
-// blanco cumple el contraste para texto grande.
+//   claro    → sobre fotos o fondos oscuros
+// "Trabajando" no es "deshabilitado": con `cargando` el botón queda a opacidad
+// completa, con spinner, y mantiene su ancho.
 
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { Icono, type NombreIcono } from "./Icono";
 
-type Variante = "primario" | "marino" | "contorno" | "suave";
-type Tamano = "chico" | "medio" | "grande";
+export type VarianteBoton = "primario" | "monte" | "contorno" | "suave" | "claro" | "peligro";
+export type TamanoBoton = "chico" | "medio" | "grande";
 
-const VARIANTES: Record<Variante, string> = {
-  primario: "bg-naranja-accion text-white hover:bg-naranja-hover",
-  marino: "bg-marino text-white hover:bg-marino-suave",
-  contorno: "border-2 border-marino text-marino hover:bg-marino hover:text-white",
-  suave: "bg-arena text-marino hover:bg-arena-oscura",
+const VARIANTES: Record<VarianteBoton, string> = {
+  primario:
+    "bg-lapacho text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_8px_20px_-10px_rgb(201_52_102/0.7)] hover:bg-lapacho-hover",
+  monte: "bg-monte text-white hover:bg-monte-2",
+  contorno: "bg-transparent text-monte ring-[1.5px] ring-inset ring-monte/25 hover:ring-monte hover:bg-hoja",
+  suave: "bg-niebla-2 text-monte hover:bg-linea",
+  claro: "bg-white/95 text-monte hover:bg-white shadow-suave",
+  peligro: "bg-error text-white hover:bg-[#931f18]",
 };
 
-const TAMANOS: Record<Tamano, string> = {
+const TAMANOS: Record<TamanoBoton, string> = {
   chico: "h-10 px-4 text-[0.9375rem] gap-1.5",
-  medio: "h-12 px-5 text-[1.1875rem] gap-2",
-  grande: "h-14 px-7 text-[1.1875rem] gap-2.5",
+  medio: "h-12 px-5 text-[1rem] gap-2",
+  grande: "h-14 px-7 text-[1.0625rem] gap-2.5",
 };
 
-export function clasesBoton(variante: Variante = "primario", tamano: Tamano = "medio") {
+export function clasesBoton(variante: VarianteBoton = "primario", tamano: TamanoBoton = "medio") {
   return [
-    "inline-flex shrink-0 items-center justify-center rounded-full font-bold whitespace-nowrap",
-    "transition-[background-color,color,transform] duration-150 active:translate-y-px",
+    "presionable relative inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold whitespace-nowrap",
     "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
+    "aria-busy:cursor-progress aria-busy:opacity-100",
     VARIANTES[variante],
-    // El primario nunca va en tamaño chico (ver nota de contraste arriba).
-    TAMANOS[variante === "primario" && tamano === "chico" ? "medio" : tamano],
+    TAMANOS[tamano],
   ].join(" ");
 }
 
 type PropsComunes = {
-  variante?: Variante;
-  tamano?: Tamano;
+  variante?: VarianteBoton;
+  tamano?: TamanoBoton;
   icono?: NombreIcono;
   iconoFinal?: NombreIcono;
   cargando?: boolean;
@@ -52,16 +55,21 @@ type PropsComunes = {
 type PropsBoton = PropsComunes & Omit<ComponentProps<"button">, "children" | "className">;
 type PropsLink = PropsComunes & { href: string } & Omit<ComponentProps<typeof Link>, "children" | "className" | "href">;
 
+export function Spinner({ className = "size-[1.1em]" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-block animate-girar rounded-full border-[2.5px] border-current border-r-transparent ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
 function Contenido({ icono, iconoFinal, cargando, children }: PropsComunes) {
   return (
     <>
-      {cargando ? (
-        <span className="size-5 animate-spin rounded-full border-[3px] border-current border-r-transparent" aria-hidden="true" />
-      ) : (
-        icono && <Icono nombre={icono} className="size-5" />
-      )}
+      {cargando ? <Spinner /> : icono && <Icono nombre={icono} className="size-[1.15em]" />}
       {children}
-      {iconoFinal && <Icono nombre={iconoFinal} className="size-5" />}
+      {iconoFinal && <Icono nombre={iconoFinal} className="size-[1.15em]" />}
     </>
   );
 }
@@ -81,14 +89,15 @@ export function Boton(props: PropsBoton | PropsLink) {
     );
   }
 
-  const botonResto = resto as Omit<ComponentProps<"button">, "children" | "className">;
+  const { onClick, ...botonResto } = resto as Omit<ComponentProps<"button">, "children" | "className">;
   return (
     <button
       type="button"
       className={clases}
       aria-busy={cargando || undefined}
       {...botonResto}
-      disabled={botonResto.disabled || cargando}
+      // Mientras trabaja, ignora clicks repetidos sin verse deshabilitado.
+      onClick={cargando ? (e) => e.preventDefault() : onClick}
     >
       <Contenido icono={icono} iconoFinal={iconoFinal} cargando={cargando}>
         {children}

@@ -3,16 +3,17 @@
 import type { ReactNode } from "react";
 import { Icono, type NombreIcono } from "./Icono";
 
-export type TonoEtiqueta = "neutro" | "naranja" | "verde" | "amarillo" | "celeste" | "marino" | "error";
+export type TonoEtiqueta = "neutro" | "lapacho" | "isla" | "rio" | "monte" | "error" | "aviso" | "vidrio";
 
 const TONOS: Record<TonoEtiqueta, string> = {
-  neutro: "bg-white text-marino ring-1 ring-linea",
-  naranja: "bg-naranja-claro text-naranja-hover",
-  verde: "bg-verde-claro text-verde-oscuro",
-  amarillo: "bg-amarillo-claro text-amarillo-oscuro",
-  celeste: "bg-celeste-claro text-celeste-oscuro",
-  marino: "bg-marino text-white",
+  neutro: "bg-hoja text-monte ring-1 ring-inset ring-linea",
+  lapacho: "bg-lapacho-claro text-lapacho-oscuro",
+  isla: "bg-isla-claro text-isla-oscuro",
+  rio: "bg-rio-claro text-rio-oscuro",
+  monte: "bg-monte text-white",
   error: "bg-error-claro text-error",
+  aviso: "bg-aviso-claro text-aviso",
+  vidrio: "bg-monte/55 text-white backdrop-blur-sm",
 };
 
 export function Etiqueta({
@@ -38,7 +39,19 @@ export function Etiqueta({
 
 /** Estado de moderación como etiqueta. */
 export function EtiquetaEstado({ estado }: { estado: "pendiente" | "aprobado" | "rechazado" }) {
-  if (estado === "aprobado") return <Etiqueta tono="verde" icono="check">Publicado</Etiqueta>;
+  if (estado === "aprobado") return <Etiqueta tono="isla" icono="check">Publicado</Etiqueta>;
   if (estado === "rechazado") return <Etiqueta tono="error" icono="cerrar">No publicado</Etiqueta>;
-  return <Etiqueta tono="amarillo" icono="reloj">En revisión</Etiqueta>;
+  return <Etiqueta tono="aviso" icono="reloj">En revisión</Etiqueta>;
+}
+
+/** Marca sutil para los lugares de ejemplo (se borran antes del lanzamiento). */
+export function MarcaEjemplo({ className = "" }: { className?: string }) {
+  return (
+    <span
+      title="Lugar de ejemplo para probar la web: no es un comercio real."
+      className={`inline-flex items-center rounded-full border border-dashed border-current px-1.5 py-px text-[0.6875rem] leading-tight font-semibold tracking-wide opacity-75 ${className}`}
+    >
+      ejemplo
+    </span>
+  );
 }

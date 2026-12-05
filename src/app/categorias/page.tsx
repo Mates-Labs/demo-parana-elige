@@ -1,58 +1,60 @@
-// Categorías: todas las secciones con sus rankings y un filtro por sección.
-// Datos de demostración (src/lib/demo/datos.ts).
+// Todos los rankings, agrupados por sección, con el lugar que va primero.
 
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import { IlustracionSeccion } from "@/components/ilustraciones/IlustracionesSeccion";
-import { AvisoDemo, Contenedor } from "@/components/ui/Varios";
-import { CATEGORIAS, obtenerRanking, SECCIONES, TEMPORADA_DEMO, totalVotos } from "@/lib/demo/datos";
-import { ListadoCategorias, type CategoriaListado } from "./ListadoCategorias";
+import Link from "next/link";
+import { IconoCategoria } from "@/components/ranking/iconos";
+import { Contenedor } from "@/components/ui/Varios";
+import { obtenerRanking, obtenerSecciones } from "@/lib/simulacion/consultas";
+import { formatearNumero } from "@/lib/visual";
 
 export const metadata: Metadata = {
-  title: "Categorías",
-  description: "Todos los rankings de Lo Mejor de Paraná: comida, paisajes, lugares y salidas.",
+  title: "Todos los rankings",
+  description: "Todos los rankings de Paraná Elige: comer, pasear, salir, cafeterías y heladerías.",
 };
 
-export default function Categorias() {
-  // Armamos en el servidor lo que el listado necesita mostrar.
-  const categorias: CategoriaListado[] = CATEGORIAS.map((c) => {
-    const ranking = obtenerRanking(c.slug);
-    return {
-      ...c,
-      votos: totalVotos(c.slug),
-      participantes: ranking.length,
-      lider: ranking[0]?.lugar.nombre ?? null,
-    };
-  });
-
+export default function PaginaCategorias() {
+  const secciones = obtenerSecciones();
   return (
-    <main>
-      {/* Encabezado ilustrado: las cuatro secciones como una tira */}
-      <section className="border-b border-linea">
-        <Contenedor className="flex flex-col gap-6 pt-8 pb-10 lg:flex-row lg:items-end lg:justify-between lg:pt-14 lg:pb-14">
-          <div className="flex max-w-xl flex-col gap-4">
-            <h1 className="text-[2.5rem] leading-none font-black sm:text-[3.25rem]">Categorías</h1>
-            <p className="text-[1.125rem] leading-relaxed text-gris">
-              Elegí una categoría, mirá cómo viene el ranking y votá tu favorito. Podés votar una vez en cada
-              una y cambiar tu voto mientras dure la temporada {TEMPORADA_DEMO}.
-            </p>
-            <AvisoDemo />
-          </div>
-          <div className="grid w-full max-w-md grid-cols-4 gap-2 self-center lg:self-auto" aria-hidden="true">
-            {SECCIONES.map((s, i) => (
-              <div
-                key={s.slug}
-                className={`overflow-hidden rounded-medio ${
-                  ["bg-naranja-claro", "bg-amarillo-claro", "bg-verde-claro", "bg-celeste-claro"][i]
-                } ${i % 2 ? "translate-y-3" : ""}`}
-              >
-                <IlustracionSeccion seccion={s.slug} className="h-auto w-full" />
-              </div>
-            ))}
-          </div>
-        </Contenedor>
-      </section>
+    <main className="flex-1 pb-16">
+      <Contenedor className="pt-6 sm:pt-10">
+        <h1 className="text-[1.75rem] sm:text-[2.25rem]">Todos los rankings</h1>
+        <p className="mt-1.5 text-musgo">Elegí uno y votá tu favorito.</p>
 
-      <ListadoCategorias secciones={SECCIONES} categorias={categorias} />
+        <div className="mt-8 grid gap-8 md:grid-cols-2 md:gap-x-10">
+          {secciones.map((s) => (
+            <section key={s.slug} aria-labelledby={`sec-${s.slug}`}>
+              <h2 id={`sec-${s.slug}`} className="text-[1.25rem]">
+                {s.nombre}
+              </h2>
+              <ul className="mt-3 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+                {s.categorias.map((c) => {
+                  const r = obtenerRanking(c.slug);
+                  const primero = r?.puestos[0];
+                  return (
+                    <li key={c.slug}>
+                      <Link href={`/ranking/${c.slug}`} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-cal sm:px-5">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-cal-2 text-musgo">
+                          <IconoCategoria slug={c.slug} className="size-[1.125rem]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold">{c.nombre}</span>
+                          {primero && (
+                            <span className="block truncate text-[0.875rem] text-musgo">
+                              Va primero: {primero.lugar.nombre} · {formatearNumero(r?.totalVotos ?? 0)} votos
+                            </span>
+                          )}
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-musgo" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </Contenedor>
     </main>
   );
 }

@@ -1,0 +1,94 @@
+// Resumen del panel: números de la temporada, qué hay para revisar y la zona
+// de cuidado (borrar los datos de ejemplo antes del lanzamiento).
+
+import Link from "next/link";
+import { Icono, type NombreIcono } from "@/components/ui/Icono";
+import { Aviso } from "@/components/ui/Varios";
+import { obtenerLugaresAdmin, obtenerResumenAdmin } from "@/lib/datos/admin";
+import { obtenerTemporadaActual } from "@/lib/datos/temporada";
+import { formatearNumero } from "@/lib/visual";
+import { BorrarEjemplo } from "./_ui/BorrarEjemplo";
+
+export default async function PaginaAdmin() {
+  const [resumen, temporada, todos] = await Promise.all([obtenerResumenAdmin(), obtenerTemporadaActual(), obtenerLugaresAdmin({ estado: "todos", limite: 500 })]);
+  if (!resumen) return <Aviso tono="error">No se pudo cargar el resumen. Revisá la conexión con Supabase.</Aviso>;
+  const ejemplos = (todos ?? []).filter((l) => l.esEjemplo).length;
+
+  const pendientes: { href: string; texto: string; cantidad: number; icono: NombreIcono }[] = [
+    { href: "/admin/moderacion#lugares", texto: "Lugares propuestos", cantidad: resumen.lugares_pendientes, icono: "ubicacion" },
+    { href: "/admin/moderacion#categorias", texto: "Categorías sugeridas", cantidad: resumen.categorias_pendientes, icono: "categorias" },
+    { href: "/admin/moderacion#fotos", texto: "Fotos subidas", cantidad: resumen.fotos_pendientes, icono: "foto" },
+    { href: "/admin/alertas", texto: "Alertas de votos", cantidad: resumen.alertas_abiertas, icono: "alerta" },
+  ];
+  const totalPendiente = pendientes.reduce((s, p) => s + p.cantidad, 0);
+
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-[1.75rem] font-extrabold sm:text-[2.25rem]">Resumen</h1>
+        <p className="text-tinta-2">
+          {temporada ? `${temporada.nombre} · ${temporada.abierta ? "votación abierta" : "votación cerrada"}` : "No hay una temporada activa."}{" "}
+          <Link href="/admin/temporadas" className="font-semibold text-monte underline underline-offset-2">
+            Gestionar
+          </Link>
+        </p>
+      </div>
+
+      <section aria-label="Números de la temporada" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Numero etiqueta="Votos de la temporada" valor={resumen.votos_temporada} destacado />
+        <Numero etiqueta="Votos en 24 h" valor={resumen.votos_ultimas_24h} />
+        <Numero etiqueta="Personas que votaron" valor={resumen.personas_votaron} />
+        <Numero etiqueta="Cuentas registradas" valor={resumen.personas_registradas} />
+        <Numero etiqueta="Lugares publicados" valor={resumen.lugares_aprobados} />
+        <Numero etiqueta="Votos anulados" valor={resumen.votos_anulados} />
+      </section>
+
+      <section aria-labelledby="titulo-pendientes" className="flex flex-col gap-3">
+        <h2 id="titulo-pendientes" className="text-[1.375rem] font-bold">
+          Para revisar {totalPendiente > 0 && <span className="num text-lapacho-oscuro">({totalPendiente})</span>}
+        </h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {pendientes.map((p) => (
+            <li key={p.href}>
+              <Link
+                href={p.href}
+                className="group flex items-center gap-3 rounded-tarjeta bg-hoja p-4 shadow-suave transition-shadow duration-200 hover:shadow-tarjeta"
+              >
+                <span className={`flex size-11 items-center justify-center rounded-full ${p.cantidad > 0 ? "bg-lapacho-claro text-lapacho-oscuro" : "bg-niebla-2 text-tinta-2"}`}>
+                  <Icono nombre={p.icono} className="size-5" />
+                </span>
+                <span className="flex-1 font-semibold">{p.texto}</span>
+                <span className={`num font-titulo text-[1.5rem] font-bold ${p.cantidad > 0 ? "text-monte" : "text-tinta-3"}`}>{p.cantidad}</span>
+                <Icono nombre="chevron-derecha" className="size-5 text-tinta-3 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="titulo-cuidado" className="flex flex-col gap-3">
+        <h2 id="titulo-cuidado" className="text-[1.375rem] font-bold">
+          Zona de cuidado
+        </h2>
+        <div className="flex flex-col gap-4 rounded-tarjeta border-[1.5px] border-error/30 bg-error-claro/40 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold">Borrar los datos de ejemplo</p>
+            <p className="max-w-[60ch] text-[0.9375rem] text-tinta-2">
+              Hay <strong className="num text-monte">{ejemplos}</strong> lugares marcados como ejemplo (con sus votos y fotos). Borralos antes del lanzamiento: no se puede deshacer.
+            </p>
+          </div>
+          <BorrarEjemplo cantidad={ejemplos} />
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Numero({ etiqueta, valor, destacado = false }: { etiqueta: string; valor: number; destacado?: boolean }) {
+  return (
+    <div className={`rounded-tarjeta p-4 sm:p-5 ${destacado ? "bg-monte text-white" : "bg-hoja shadow-suave"}`}>
+      <p className={`text-[0.875rem] ${destacado ? "text-white/70" : "text-tinta-2"}`}>{etiqueta}</p>
+      <p className="num mt-1 font-titulo text-[2rem] leading-none font-extrabold tracking-[-0.03em] sm:text-[2.5rem]">{formatearNumero(valor ?? 0)}</p>
+    </div>
+  );
+}

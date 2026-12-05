@@ -59,11 +59,11 @@ export function BotonGoogleVisual({
   href?: string;
 }) {
   const clases =
-    "flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white px-6 text-[1.0625rem] font-bold text-marino ring-2 ring-marino transition-[background-color,transform] hover:bg-arena active:translate-y-px disabled:cursor-wait disabled:opacity-70";
+    "presionable flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white px-6 text-[1.0625rem] font-semibold text-monte shadow-suave ring-1 ring-inset ring-linea-2 hover:ring-monte disabled:cursor-progress";
   const contenido = (
     <>
       {cargando ? (
-        <span className="size-5 animate-spin rounded-full border-[3px] border-marino border-r-transparent" aria-hidden="true" />
+        <span className="size-5 animate-girar rounded-full border-[3px] border-monte border-r-transparent" aria-hidden="true" />
       ) : (
         <LogoGoogle className="size-5" />
       )}

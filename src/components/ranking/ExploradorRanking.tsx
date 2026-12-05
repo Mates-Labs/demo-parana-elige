@@ -1,0 +1,406 @@
+"use client";
+
+// El corazón de la web: el ranking de una categoría.
+// Buscador instantáneo (nombre o zona, sin importar acentos), orden por
+// "Más votados" o "Tendencia de la semana", fila con puesto, zona, votos,
+// etiquetas y botón de voto. Se reordena al instante al votar o al cambiar
+// el orden.
+
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
+import { normalizar, type EntradaIndice, type RankingSim } from "@/lib/simulacion/consultas";
+import { formatearNumero } from "@/lib/visual";
+import { useRankingVivo, type PuestoVivo } from "./useRankingVivo";
+import { BotonVoto, Contador } from "./Voto";
+
+type Orden = "votos" | "semana";
+
+export function ExploradorRanking({
+  ranking,
+  indice,
+  otrasCategorias,
+}: {
+  ranking: RankingSim;
+  indice: EntradaIndice[];
+  /** Categorías de la misma sección (sub-selector). */
+  otrasCategorias: { slug: string; nombre: string }[];
+}) {
+  const { categoria } = ranking;
+  const reducir = useReducedMotion();
+  const { puestos, total, miVoto, sesion, listo } = useRankingVivo(ranking);
+  const { abrirPropuesta, pedirIngreso } = useParticipacion();
+  const votar = useVotar();
+  const [busqueda, setBusqueda] = useState("");
+  const [orden, setOrden] = useState<Orden>("votos");
+
+  // Las filas se animan al reordenar, pero no cuando el estado guardado llega
+  // al cargar la página.
+  const [animar, setAnimar] = useState(false);
+  useEffect(() => {
+    if (!listo) return;
+    const id = requestAnimationFrame(() => setAnimar(true));
+    return () => cancelAnimationFrame(id);
+  }, [listo]);
+
+  const q = normalizar(busqueda);
+  const visibles = useMemo(() => {
+    const lista = orden === "semana" ? [...puestos].sort((a, b) => a.posicionSemana - b.posicionSemana) : puestos;
+    if (!q) return lista;
+    return lista.filter((p) => normalizar(`${p.lugar.nombre} ${p.lugar.barrio ?? ""}`).includes(q));
+  }, [puestos, orden, q]);
+
+  const enOtras = useMemo(() => {
+    if (q.length < 2) return [];
+    const vistos = new Set<string>();
+    return indice
+      .filter((e) => e.categoriaSlug !== categoria.slug && normalizar(`${e.nombre} ${e.barrio ?? ""}`).includes(q))
+      .filter((e) => {
+        const clave = `${e.slug}:${e.categoriaSlug}`;
+        if (vistos.has(clave)) return false;
+        vistos.add(clave);
+        return true;
+      })
+      .slice(0, 6);
+  }, [indice, q, categoria.slug]);
+
+  function alVotar(p: PuestoVivo) {
+    votar({
+      categoriaId: categoria.id,
+      categoriaSlug: categoria.slug,
+      categoriaNombre: categoria.nombre,
+      lugarId: p.lugar.id,
+      lugarSlug: p.lugar.slug,
+      lugarNombre: p.lugar.nombre,
+    });
+  }
+
+  const lider = puestos[0];
+  const votadoNombre = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar.nombre : null;
+
+  return (
+    <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="min-w-0">
+        {/* Título del ranking */}
+        <header className="pt-5 sm:pt-8">
+          <h1 className="text-[1.625rem] leading-[1.1] sm:text-[2.25rem]">{categoria.titulo}</h1>
+          <p className="mt-1.5 text-[0.9375rem] text-musgo sm:text-base">
+            Ya votaron <Contador valor={total} className="font-bold text-monte" /> personas. Un voto por persona, y lo cambiás cuando quieras.
+          </p>
+        </header>
+
+        {/* Sub-categorías de la sección */}
+        {otrasCategorias.length > 1 && (
+          <nav aria-label="Categorías de esta sección" className="sin-scrollbar -mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <ul className="flex gap-1.5">
+              {otrasCategorias.map((c) => {
+                const activa = c.slug === categoria.slug;
+                return (
+                  <li key={c.slug} className="shrink-0">
+                    <Link
+                      href={`/ranking/${c.slug}`}
+                      scroll={false}
+                      aria-current={activa ? "page" : undefined}
+                      className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] ${
+                        activa ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
+                      }`}
+                    >
+                      {c.nombre}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
+
+        {/* Buscador + orden */}
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-musgo" aria-hidden="true" />
+            <label htmlFor="buscar" className="sr-only">
+              Buscar por nombre o zona
+            </label>
+            <input
+              id="buscar"
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar lugar o zona"
+              autoComplete="off"
+              enterKeyHint="search"
+              className="h-12 w-full rounded-full border border-linea bg-hoja pr-11 pl-10 text-base text-monte placeholder:text-musgo transition-[border-color,box-shadow] duration-150 hover:border-linea-2 focus:border-monte [&::-webkit-search-cancel-button]:hidden"
+            />
+            {busqueda && (
+              <button
+                type="button"
+                onClick={() => setBusqueda("")}
+                aria-label="Borrar búsqueda"
+                className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-musgo hover:bg-cal hover:text-monte"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <SelectorOrden orden={orden} alCambiar={setOrden} />
+        </div>
+
+        {/* Lista */}
+        <div aria-live="polite" className="sr-only">
+          {q ? `${visibles.length} ${visibles.length === 1 ? "resultado" : "resultados"}` : ""}
+        </div>
+
+        {visibles.length > 0 ? (
+          <LayoutGroup>
+            <ol className="mt-4 overflow-hidden rounded-tarjeta border border-linea bg-hoja" aria-label={`Ranking: ${categoria.nombre}`}>
+              {visibles.map((p) => (
+                <motion.li
+                  key={p.lugar.id}
+                  layout={animar && !reducir ? "position" : false}
+                  transition={{ type: "spring", duration: 0.45, bounce: 0 }}
+                  className="relative border-b border-linea bg-hoja last:border-b-0"
+                >
+                  <Fila puesto={p} orden={orden} alVotar={() => alVotar(p)} />
+                </motion.li>
+              ))}
+            </ol>
+          </LayoutGroup>
+        ) : (
+          <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
+            {q ? (
+              <>
+                <p className="text-[1.0625rem] font-bold">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
+                <p className="mt-1 text-musgo">¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[1.0625rem] font-bold">Todavía no hay lugares en este ranking.</p>
+                <p className="mt-1 text-musgo">Proponé el primero y arrancamos.</p>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => abrirPropuesta({ nombre: busqueda.trim() || undefined, categoriaSlug: categoria.slug })}
+              className="presionable mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-monte px-5 font-bold text-white hover:bg-monte-2"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Proponer un lugar
+            </button>
+          </div>
+        )}
+
+        {/* Coincidencias en otras categorías */}
+        {enOtras.length > 0 && (
+          <section className="mt-6" aria-labelledby="en-otras">
+            <h2 id="en-otras" className="text-[1.0625rem]">
+              También en otros rankings
+            </h2>
+            <ul className="mt-2 divide-y divide-linea rounded-tarjeta border border-linea bg-hoja">
+              {enOtras.map((e) => (
+                <li key={`${e.slug}-${e.categoriaSlug}`}>
+                  <Link
+                    href={`/ranking/${e.categoriaSlug}`}
+                    className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-cal"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">{e.nombre}</span>
+                      <span className="block text-[0.875rem] text-musgo">
+                        #{e.posicion} en {e.categoriaNombre}
+                        {e.barrio ? ` · ${e.barrio}` : ""}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-musgo" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* ¿Falta tu lugar favorito? (celular y tablet; en escritorio está al costado) */}
+        {visibles.length > 0 && (
+          <button
+            type="button"
+            onClick={() => abrirPropuesta({ categoriaSlug: categoria.slug })}
+            className="presionable mt-4 flex w-full items-center gap-3 rounded-tarjeta border border-dashed border-linea-2 px-4 py-3.5 text-left hover:border-monte hover:bg-hoja lg:hidden"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cal-2">
+              <Plus className="size-[1.125rem]" aria-hidden="true" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-bold">¿Falta tu lugar favorito?</span>
+              <span className="block text-[0.875rem] text-musgo">Proponelo y lo sumamos al ranking.</span>
+            </span>
+            <ChevronRight className="size-4 text-musgo" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Costado (escritorio) */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-24 mt-8 flex flex-col gap-3">
+          {lider?.lugar.foto && (
+            <Link href={`/lugar/${lider.lugar.slug}`} className="group overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+              <div className="relative aspect-[16/10] overflow-hidden bg-cal-2">
+                <Image
+                  src={lider.lugar.foto.url}
+                  alt={lider.lugar.foto.textoAlt ?? lider.lugar.nombre}
+                  fill
+                  sizes="304px"
+                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                />
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-[0.875rem] text-musgo">Va primero</p>
+                <p className="font-titulo text-[1.25rem] font-semibold">{lider.lugar.nombre}</p>
+                {lider.lugar.foto.autor && (
+                  <p className="mt-1 text-[0.75rem] text-musgo">
+                    Foto: {lider.lugar.foto.autor}, {lider.lugar.foto.licencia}
+                  </p>
+                )}
+              </div>
+            </Link>
+          )}
+          <div className="rounded-tarjeta border border-linea bg-hoja p-5">
+            <h2 className="text-[1.0625rem]">Tu voto en {categoria.nombre}</h2>
+            {miVoto && votadoNombre ? (
+              <>
+                <p className="mt-2 flex items-center gap-2 font-bold">
+                  <span className="size-2 rounded-full bg-lapacho" aria-hidden="true" />
+                  {votadoNombre}
+                </p>
+                <p className="mt-1 text-[0.9375rem] text-musgo">Para cambiarlo, votá otro lugar. Para quitarlo, tocá “Votado”.</p>
+              </>
+            ) : sesion ? (
+              <p className="mt-2 text-[0.9375rem] text-musgo">Todavía no votaste en esta categoría. Elegí uno de la lista.</p>
+            ) : (
+              <>
+                <p className="mt-2 text-[0.9375rem] text-musgo">Ingresá con Google y votá en un toque.</p>
+                <button
+                  type="button"
+                  onClick={() => pedirIngreso()}
+                  className="presionable mt-3 h-11 w-full rounded-full border border-linea-2 font-bold hover:border-monte"
+                >
+                  Ingresar
+                </button>
+              </>
+            )}
+          </div>
+          <div className="rounded-tarjeta border border-linea bg-hoja p-5">
+            <h2 className="text-[1.0625rem]">¿Falta tu lugar favorito?</h2>
+            <p className="mt-2 text-[0.9375rem] text-musgo">Proponelo y, si está en Paraná, lo sumamos al ranking.</p>
+            <button
+              type="button"
+              onClick={() => abrirPropuesta({ categoriaSlug: categoria.slug })}
+              className="presionable mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-monte font-bold text-white hover:bg-monte-2"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Proponer un lugar
+            </button>
+          </div>
+          <p className="px-1 text-[0.875rem] text-musgo">
+            {formatearNumero(ranking.puestos.length)} lugares compiten en {categoria.nombre.toLowerCase()}. Los votos se cuentan al instante.
+          </p>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function SelectorOrden({ orden, alCambiar }: { orden: Orden; alCambiar: (o: Orden) => void }) {
+  const reducir = useReducedMotion();
+  const opciones: { valor: Orden; corto: string; largo: string }[] = [
+    { valor: "votos", corto: "Más votados", largo: "Más votados" },
+    { valor: "semana", corto: "Tendencia", largo: "Tendencia de la semana" },
+  ];
+  return (
+    <div role="group" aria-label="Ordenar" className="grid h-12 grid-cols-2 rounded-full border border-linea bg-cal-2 p-1 sm:inline-grid sm:w-auto">
+      {opciones.map((o) => {
+        const activo = orden === o.valor;
+        return (
+          <button
+            key={o.valor}
+            type="button"
+            aria-pressed={activo}
+            onClick={() => alCambiar(o.valor)}
+            className={`relative flex items-center justify-center gap-1.5 rounded-full px-4 text-[0.9375rem] transition-colors duration-150 ${
+              activo ? "font-bold text-monte" : "text-musgo hover:text-monte"
+            }`}
+          >
+            {activo && (
+              <motion.span
+                layoutId="orden-activo"
+                transition={reducir ? { duration: 0 } : { type: "spring", duration: 0.35, bounce: 0 }}
+                className="absolute inset-0 rounded-full border border-linea bg-hoja shadow-suave"
+                aria-hidden="true"
+              />
+            )}
+            {o.valor === "semana" && <TrendingUp className={`relative size-4 ${activo ? "text-rio" : ""}`} aria-hidden="true" />}
+            <span className="relative whitespace-nowrap">
+              <span className="lg:hidden">{o.corto}</span>
+              <span className="hidden lg:inline">{o.largo}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Fila({ puesto: p, orden, alVotar }: { puesto: PuestoVivo; orden: Orden; alVotar: () => void }) {
+  const posicion = orden === "semana" ? p.posicionSemana : p.posicion;
+  return (
+    <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 py-3.5 pr-3 pl-3.5 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-x-4 sm:py-4 sm:pr-4 sm:pl-5">
+      {p.votado && <span className="absolute inset-y-0 left-0 w-[3px] bg-lapacho" aria-hidden="true" />}
+      <span className="pt-0.5 font-titulo text-[1.625rem] leading-none font-semibold tracking-[-0.03em] num sm:text-[1.875rem]" aria-label={`Puesto ${posicion}`}>
+        <span className="text-[0.6em] text-musgo-2" aria-hidden="true">
+          #
+        </span>
+        {posicion}
+      </span>
+
+      <div className="min-w-0 self-center">
+        <Link
+          href={`/lugar/${p.lugar.slug}`}
+          className="line-clamp-2 text-[1.0625rem] leading-snug font-bold after:absolute after:inset-0 hover:underline hover:decoration-linea-2 hover:underline-offset-4 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-lapacho"
+        >
+          {p.lugar.nombre}
+        </Link>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[0.9375rem] text-musgo">
+          {p.lugar.barrio && (
+            <span className="whitespace-nowrap">
+              {p.lugar.barrio}
+              <span aria-hidden="true"> ·</span>
+            </span>
+          )}
+          <span className="whitespace-nowrap">
+            <Contador valor={p.votos} /> {p.votos === 1 ? "voto" : "votos"}
+          </span>
+        </p>
+        {orden === "semana" && (
+          <p className="mt-0.5 inline-flex items-center gap-1 text-[0.9375rem] font-bold text-rio">
+            <TrendingUp className="size-3.5" aria-hidden="true" />
+            <span>
+              +<Contador valor={p.votosSemana} /> esta semana
+            </span>
+          </p>
+        )}
+      </div>
+
+      <BotonVoto votado={p.votado} nombre={p.lugar.nombre} onClick={alVotar} className="self-center" />
+
+      {p.etiquetas.length > 0 && (
+        <ul className="col-span-2 col-start-2 mt-2 flex flex-wrap gap-1.5" aria-label="Etiquetas">
+          {p.etiquetas.slice(0, 2).map((e) => (
+            <li key={e} className="rounded-full border border-linea px-2.5 py-0.5 text-[0.8125rem] text-musgo">
+              {e}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,67 @@
+"use client";
+
+// En qué rankings compite un lugar, con su puesto en vivo y el botón de voto.
+
+import { TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { useVotar } from "@/components/participacion/Participacion";
+import { IconoCategoria } from "@/components/ranking/iconos";
+import { useRankingVivo } from "@/components/ranking/useRankingVivo";
+import { BotonVoto, Contador } from "@/components/ranking/Voto";
+import type { RankingSim } from "@/lib/simulacion/consultas";
+
+export function RankingsDeLugar({ rankings, lugarId }: { rankings: RankingSim[]; lugarId: string }) {
+  return (
+    <ul className="divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+      {rankings.map((r) => (
+        <FilaRankingLugar key={r.categoria.id} ranking={r} lugarId={lugarId} />
+      ))}
+    </ul>
+  );
+}
+
+function FilaRankingLugar({ ranking, lugarId }: { ranking: RankingSim; lugarId: string }) {
+  const { puestos } = useRankingVivo(ranking);
+  const votar = useVotar();
+  const p = puestos.find((x) => x.lugar.id === lugarId);
+  if (!p) return null;
+  const { categoria } = ranking;
+
+  return (
+    <li className="relative flex items-center gap-3 px-4 py-3.5 sm:px-5">
+      {p.votado && <span className="absolute inset-y-0 left-0 w-[3px] bg-lapacho" aria-hidden="true" />}
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-cal-2 text-musgo">
+        <IconoCategoria slug={categoria.slug} className="size-[1.125rem]" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link href={`/ranking/${categoria.slug}`} className="font-bold hover:underline hover:underline-offset-4">
+          <span className="font-titulo text-[1.125rem] font-semibold num">#{p.posicion}</span> en {categoria.nombre}
+        </Link>
+        <p className="flex flex-wrap items-center gap-x-1.5 text-[0.9375rem] text-musgo">
+          <span>
+            <Contador valor={p.votos} /> votos
+          </span>
+          {p.votosSemana > 0 && (
+            <span className="inline-flex items-center gap-1 text-rio">
+              <TrendingUp className="size-3.5" aria-hidden="true" />+{p.votosSemana} esta semana
+            </span>
+          )}
+        </p>
+      </div>
+      <BotonVoto
+        votado={p.votado}
+        nombre={p.lugar.nombre}
+        onClick={() =>
+          votar({
+            categoriaId: categoria.id,
+            categoriaSlug: categoria.slug,
+            categoriaNombre: categoria.nombre,
+            lugarId: p.lugar.id,
+            lugarSlug: p.lugar.slug,
+            lugarNombre: p.lugar.nombre,
+          })
+        }
+      />
+    </li>
+  );
+}

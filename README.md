@@ -1,11 +1,11 @@
-# Lo Mejor de Paraná 🌅
+# Lo Mejor de Paraná
 
 Web donde la gente de Paraná (Entre Ríos) vota y muestra lo mejor de su ciudad: comida, paisajes, lugares y salidas.
 Un proyecto de **[Litoral Labs](https://www.instagram.com/litorallabs/)**.
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth con Google, Storage) · Leaflet + OpenStreetMap · Vercel.
 
-> **Estado:** Fase 1 terminada (estructura, base de datos y login con Google) y diseño completo de todas las pantallas con datos de demostración. Próxima: Fase 2. Ver [Fases](#11-fases).
+> **Estado:** Fase 1 terminada (estructura, base de datos y login con Google). La interfaz rediseñada funciona hoy en [modo simulación](#modo-simulación-versión-de-prueba-actual), sin backend. Ver [Fases](#11-fases).
 
 ### Qué se hizo hasta ahora
 
@@ -68,6 +68,28 @@ flowchart TB
   style F4 fill:#f4f5f7,stroke:#a3aab5,stroke-dasharray:5 5,color:#172943
   style F5 fill:#f4f5f7,stroke:#a3aab5,stroke-dasharray:5 5,color:#172943
 ```
+
+---
+
+## Modo simulación (versión de prueba actual)
+
+Por ahora la web **no usa el backend**: todo lo que ve la gente sale de una capa de simulación que corre solo en el navegador. Se puede levantar con `npm run dev` sin Supabase ni variables de entorno.
+
+**Qué está simulado**
+
+- **Rankings, lugares, votos y tendencia semanal:** datos fijos en `src/lib/simulacion/datos.ts` (los lugares para pasear son reales, con fotos de Wikimedia Commons y su crédito; restaurantes, bares y cafés tienen nombres ficticios).
+- **Consultas:** `src/lib/simulacion/consultas.ts` devuelve lo mismo que devolverían `src/lib/datos/*` (mismas formas: `LugarDetalle`, ranking con puestos, índice de búsqueda, lugares del mapa).
+- **Sesión, votos y propuestas:** `src/lib/simulacion/store.ts` guarda todo en `localStorage` (clave `parana-elige:simulacion:v1`). "Continuar con Google" simula el ingreso (usuaria de prueba "Lucía Ferreyra") y completa el voto pendiente. Votar, cambiar o quitar el voto y proponer un lugar responden con el mismo formato `Resultado` que las acciones reales.
+- **Interfaz:** `ProveedorParticipacion` (`src/components/participacion/`) abre la hoja de ingreso y la de "Sumá un lugar"; `BotonGoogleSim` imita el botón oficial.
+
+**Qué no se tocó:** `src/lib/datos/*`, `src/lib/acciones/*`, `src/lib/supabase/*`, `src/lib/auth.ts`, `src/app/auth/*`, `supabase/*` y la lógica de `/admin` siguen intactos y listos para usar.
+
+**Cómo volver a lo real**
+
+1. En las páginas y componentes, cambiar los imports de `@/lib/simulacion/consultas` por las funciones equivalentes de `@/lib/datos/*` (son async: agregar `await`).
+2. En `useVotar` y `FormularioPropuesta`, reemplazar `votar` / `proponerLugar` de `@/lib/simulacion/store` por las server actions de `@/lib/acciones/*`, y la sesión de `useSimulacion()` por la sesión de Supabase.
+3. Cambiar `BotonGoogleSim` por `src/components/auth/BotonGoogle.tsx` (el real, que sigue en el repo).
+4. Borrar `src/lib/simulacion/` y la leyenda "Versión de prueba" del pie.
 
 ---
 
@@ -201,8 +223,12 @@ npm run build
 
 ## 6. Hacerse admin
 
-1. Entrá a la web con tu cuenta de Google al menos una vez (eso crea tu perfil).
-2. En Supabase → **SQL Editor**, corré (con tu email):
+Los admins se definen por email en la variable de servidor `ADMIN_EMAILS` (separados por comas, en `.env.local` y en Vercel). Al iniciar sesión:
+
+- si tu email (confirmado) está en la lista, quedás **admin**;
+- si eras admin y tu email ya no está, volvés a **usuario**.
+
+Si `ADMIN_EMAILS` está vacía no se toca ningún rol y se puede asignar a mano en el SQL Editor:
 
 ```sql
 update public.perfiles
@@ -210,9 +236,19 @@ set rol = 'admin'
 where id = (select id from auth.users where email = 'tu-email@gmail.com');
 ```
 
-3. Recargá la web: en tu menú vas a ver **Panel de administración** (el panel funcional llega en la Fase 4; mientras tanto, el diseño se puede ver en `/diseno/admin`).
+Nadie puede darse rol admin desde la web: un trigger lo impide (solo el servidor, un admin o el SQL Editor pueden cambiarlo). El panel está en `/admin`.
 
-Nadie puede darse rol admin desde la web: un trigger lo impide (solo un admin o el SQL Editor pueden cambiarlo).
+### 6.1 Desarrollo con Supabase local (Docker)
+
+```powershell
+npx supabase start      # la primera vez descarga las imágenes (tarda)
+npx supabase db reset   # aplica las migraciones + seed.sql + seed_demo_votos.sql
+npx supabase status     # muestra las claves locales para .env.local
+```
+
+En `.env.local` usá `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, la *Publishable* y la *Secret* que muestra `status`, y `HABILITAR_INGRESO_DEV=true`. Con `npm run dev`, `/ingresar` muestra un **ingreso de desarrollo** por email (sin Google) para probar como persona común o como admin (los emails de `ADMIN_EMAILS` quedan admin). Ese ingreso no existe con `next start` ni contra una base en la nube.
+
+Para el login con Google en local: cargá `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` y `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` en `supabase/.env` (no se versiona), poné `"enabled": true` en `auth.external.google` de `supabase/config.jsonc` y reiniciá (`npx supabase stop` y `start`). Redirect URI en Google Cloud: `http://127.0.0.1:54321/auth/v1/callback`.
 
 ## 7. Deploy en Vercel
 

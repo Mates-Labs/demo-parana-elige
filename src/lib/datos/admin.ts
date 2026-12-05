@@ -1,0 +1,429 @@
+// Lecturas del panel admin (NO cacheadas, con la sesión del admin: la RLS
+// vuelve a chequear es_admin() en la base). Usarlas dentro de <Suspense> en
+// páginas bajo /admin (el layout ya exige admin). Si quien llama no es admin,
+// devuelven null.
+
+import "server-only";
+import { obtenerUsuarioActual } from "@/lib/auth";
+import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { BUCKET_FOTOS_PENDIENTES, uno, urlFotoPublica } from "@/lib/datos/mapeos";
+import type { EstadoAlerta, EstadoModeracion, Temporada } from "@/lib/tipos";
+
+async function clienteAdmin() {
+  const usuario = await obtenerUsuarioActual();
+  if (!usuario?.esAdmin) return null;
+  return crearClienteServidor();
+}
+
+type Cliente = NonNullable<Awaited<ReturnType<typeof clienteAdmin>>>;
+
+async function firmarPendientes(supabase: Cliente, rutas: string[]): Promise<Map<string, string>> {
+  const mapa = new Map<string, string>();
+  if (rutas.length === 0) return mapa;
+  const { data } = await supabase.storage.from(BUCKET_FOTOS_PENDIENTES).createSignedUrls(rutas, 3600);
+  for (const u of data ?? []) if (u.path && u.signedUrl) mapa.set(u.path, u.signedUrl);
+  return mapa;
+}
+
+// ---------------------------------------------------------------------------
+// Resumen
+// ---------------------------------------------------------------------------
+export type ResumenAdmin = {
+  temporada_id: string | null;
+  votos_temporada: number;
+  votos_anulados: number;
+  votos_ultimas_24h: number;
+  personas_votaron: number;
+  personas_registradas: number;
+  lugares_aprobados: number;
+  lugares_pendientes: number;
+  categorias_pendientes: number;
+  fotos_pendientes: number;
+  alertas_abiertas: number;
+};
+
+export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("resumen_admin");
+  if (error) {
+    console.error("[datos/admin] resumen:", error.message);
+    return null;
+  }
+  return data as ResumenAdmin;
+}
+
+// ---------------------------------------------------------------------------
+// Lugares
+// ---------------------------------------------------------------------------
+export type LugarAdmin = {
+  id: string;
+  slug: string;
+  nombre: string;
+  descripcion: string | null;
+  direccion: string | null;
+  barrio: string | null;
+  lat: number | null;
+  lng: number | null;
+  whatsapp: string | null;
+  instagram: string | null;
+  estado: EstadoModeracion;
+  motivoRechazo: string | null;
+  esEjemplo: boolean;
+  creadoEn: string;
+  propuestoPor: { id: string; nombre: string | null } | null;
+  categorias: { id: string; slug: string; nombre: string; estado: EstadoModeracion }[];
+  fotos: { id: string; url: string | null; estado: EstadoModeracion; esPortada: boolean }[];
+};
+
+type FilaLugarAdmin = {
+  id: string;
+  slug: string;
+  nombre: string;
+  descripcion: string | null;
+  direccion: string | null;
+  barrio: string | null;
+  lat: number | null;
+  lng: number | null;
+  whatsapp: string | null;
+  instagram: string | null;
+  estado: EstadoModeracion;
+  motivo_rechazo: string | null;
+  es_ejemplo: boolean;
+  creado_en: string;
+  propuesto_por: string | null;
+  perfiles: { id: string; nombre: string | null } | { id: string; nombre: string | null }[] | null;
+  lugar_categorias: {
+    estado: EstadoModeracion;
+    categorias: { id: string; slug: string; nombre: string } | { id: string; slug: string; nombre: string }[] | null;
+  }[] | null;
+  fotos: { id: string; ruta: string; estado: EstadoModeracion; es_portada: boolean }[] | null;
+};
+
+const SELECT_LUGAR_ADMIN =
+  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada)";
+
+async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promise<LugarAdmin[]> {
+  const pendientes = filas.flatMap((f) => (f.fotos ?? []).filter((x) => x.estado !== "aprobado").map((x) => x.ruta));
+  const firmadas = await firmarPendientes(supabase, pendientes);
+  return filas.map((f) => ({
+    id: f.id,
+    slug: f.slug,
+    nombre: f.nombre,
+    descripcion: f.descripcion,
+    direccion: f.direccion,
+    barrio: f.barrio,
+    lat: f.lat,
+    lng: f.lng,
+    whatsapp: f.whatsapp,
+    instagram: f.instagram,
+    estado: f.estado,
+    motivoRechazo: f.motivo_rechazo,
+    esEjemplo: f.es_ejemplo,
+    creadoEn: f.creado_en,
+    propuestoPor: uno(f.perfiles),
+    categorias: (f.lugar_categorias ?? []).flatMap((lc) => {
+      const c = uno(lc.categorias);
+      return c ? [{ ...c, estado: lc.estado }] : [];
+    }),
+    fotos: (f.fotos ?? []).map((x) => ({
+      id: x.id,
+      url: x.estado === "aprobado" ? urlFotoPublica(x.ruta) : (firmadas.get(x.ruta) ?? null),
+      estado: x.estado,
+      esPortada: x.es_portada,
+    })),
+  }));
+}
+
+/** Lugares por estado (por defecto, los pendientes, del más viejo al más nuevo). */
+export async function obtenerLugaresAdmin(opciones: {
+  estado?: EstadoModeracion | "todos";
+  busqueda?: string;
+  limite?: number;
+} = {}): Promise<LugarAdmin[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const estado = opciones.estado ?? "pendiente";
+  let consulta = supabase
+    .from("lugares")
+    .select(SELECT_LUGAR_ADMIN)
+    .order("creado_en", { ascending: estado === "pendiente" })
+    .limit(Math.min(opciones.limite ?? 200, 500));
+  if (estado !== "todos") consulta = consulta.eq("estado", estado);
+  const busqueda = opciones.busqueda?.trim().slice(0, 60).replace(/[%,()]/g, "");
+  if (busqueda) consulta = consulta.ilike("nombre", `%${busqueda}%`);
+  const { data, error } = await consulta;
+  if (error) {
+    console.error("[datos/admin] lugares:", error.message);
+    return [];
+  }
+  return mapearLugares(supabase, data as unknown as FilaLugarAdmin[]);
+}
+
+/** Un lugar cualquiera (cualquier estado) por id, para el formulario de edición. */
+export async function obtenerLugarAdmin(id: string): Promise<LugarAdmin | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("lugares").select(SELECT_LUGAR_ADMIN).eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  const [lugar] = await mapearLugares(supabase, [data as unknown as FilaLugarAdmin]);
+  return lugar ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Pedidos de sumar un lugar YA aprobado a otra categoría
+// ---------------------------------------------------------------------------
+export type CategoriaPendiente = {
+  lugar: { id: string; slug: string; nombre: string; estado: EstadoModeracion };
+  categoria: { id: string; slug: string; nombre: string };
+  creadoEn: string;
+};
+
+export async function obtenerCategoriasPendientes(): Promise<CategoriaPendiente[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("lugar_categorias")
+    .select("creado_en, lugares!inner (id, slug, nombre, estado), categorias (id, slug, nombre)")
+    .eq("estado", "pendiente")
+    .eq("lugares.estado", "aprobado")
+    .order("creado_en");
+  if (error) {
+    console.error("[datos/admin] categorías pendientes:", error.message);
+    return [];
+  }
+  type Fila = {
+    creado_en: string;
+    lugares: CategoriaPendiente["lugar"] | CategoriaPendiente["lugar"][];
+    categorias: CategoriaPendiente["categoria"] | CategoriaPendiente["categoria"][] | null;
+  };
+  return (data as unknown as Fila[]).flatMap((f) => {
+    const lugar = uno(f.lugares);
+    const categoria = uno(f.categorias);
+    return lugar && categoria ? [{ lugar, categoria, creadoEn: f.creado_en }] : [];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Fotos pendientes
+// ---------------------------------------------------------------------------
+export type FotoAdmin = {
+  id: string;
+  ruta: string;
+  url: string | null;
+  ancho: number | null;
+  alto: number | null;
+  pesoBytes: number | null;
+  textoAlt: string | null;
+  estado: EstadoModeracion;
+  creadoEn: string;
+  lugar: { id: string; slug: string; nombre: string; estado: EstadoModeracion } | null;
+  subidaPor: { id: string; nombre: string | null } | null;
+};
+
+export async function obtenerFotosAdmin(estado: EstadoModeracion = "pendiente"): Promise<FotoAdmin[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("fotos")
+    .select(
+      "id, ruta, ancho, alto, peso_bytes, texto_alt, estado, creado_en, lugares (id, slug, nombre, estado), perfiles!fotos_subida_por_fkey (id, nombre)",
+    )
+    .eq("estado", estado)
+    .order("creado_en", { ascending: estado === "pendiente" })
+    .limit(200);
+  if (error) {
+    console.error("[datos/admin] fotos:", error.message);
+    return [];
+  }
+  type Fila = {
+    id: string;
+    ruta: string;
+    ancho: number | null;
+    alto: number | null;
+    peso_bytes: number | null;
+    texto_alt: string | null;
+    estado: EstadoModeracion;
+    creado_en: string;
+    lugares: FotoAdmin["lugar"] | NonNullable<FotoAdmin["lugar"]>[];
+    perfiles: FotoAdmin["subidaPor"] | NonNullable<FotoAdmin["subidaPor"]>[];
+  };
+  const filas = data as unknown as Fila[];
+  const firmadas = await firmarPendientes(
+    supabase,
+    filas.filter((f) => f.estado !== "aprobado").map((f) => f.ruta),
+  );
+  return filas.map((f) => ({
+    id: f.id,
+    ruta: f.ruta,
+    url: f.estado === "aprobado" ? urlFotoPublica(f.ruta) : (firmadas.get(f.ruta) ?? null),
+    ancho: f.ancho,
+    alto: f.alto,
+    pesoBytes: f.peso_bytes,
+    textoAlt: f.texto_alt,
+    estado: f.estado,
+    creadoEn: f.creado_en,
+    lugar: uno(f.lugares),
+    subidaPor: uno(f.perfiles),
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Categorías (incluye las ocultas) y temporadas
+// ---------------------------------------------------------------------------
+export type CategoriaAdmin = {
+  id: string;
+  slug: string;
+  nombre: string;
+  titulo: string;
+  descripcion: string | null;
+  emoji: string | null;
+  activa: boolean;
+  destacada: boolean;
+  esPortada: boolean;
+  orden: number;
+  imagenUrl: string | null;
+  seccion: { id: string; slug: string; nombre: string } | null;
+  totalVotos: number;
+  totalLugares: number;
+};
+
+export async function obtenerCategoriasAdmin(): Promise<CategoriaAdmin[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const [{ data, error }, { data: temporada }] = await Promise.all([
+    supabase
+      .from("categorias")
+      .select("id, slug, nombre, titulo, descripcion, emoji, activa, destacada, es_portada, orden, imagen_url, secciones (id, slug, nombre, orden)")
+      .order("orden"),
+    supabase.from("temporadas").select("id").eq("activa", true).maybeSingle(),
+  ]);
+  if (error) {
+    console.error("[datos/admin] categorías:", error.message);
+    return [];
+  }
+  const totales = new Map<string, { votos: number; lugares: number }>();
+  if (temporada) {
+    const { data: filas } = await supabase
+      .from("ranking")
+      .select("categoria_id, votos")
+      .eq("temporada_id", (temporada as { id: string }).id);
+    for (const f of (filas ?? []) as { categoria_id: string; votos: number }[]) {
+      const t = totales.get(f.categoria_id) ?? { votos: 0, lugares: 0 };
+      t.votos += f.votos;
+      t.lugares += 1;
+      totales.set(f.categoria_id, t);
+    }
+  }
+  type Seccion = { id: string; slug: string; nombre: string; orden: number };
+  type Fila = Omit<CategoriaAdmin, "esPortada" | "imagenUrl" | "seccion" | "totalVotos" | "totalLugares"> & {
+    es_portada: boolean;
+    imagen_url: string | null;
+    secciones: Seccion | Seccion[] | null;
+  };
+  return (data as unknown as Fila[])
+    .map((f) => ({ f, s: uno(f.secciones) }))
+    .sort((a, b) => (a.s?.orden ?? 0) - (b.s?.orden ?? 0) || a.f.orden - b.f.orden)
+    .map(({ f, s }) => ({
+      id: f.id,
+      slug: f.slug,
+      nombre: f.nombre,
+      titulo: f.titulo,
+      descripcion: f.descripcion,
+      emoji: f.emoji,
+      activa: f.activa,
+      destacada: f.destacada,
+      esPortada: f.es_portada,
+      orden: f.orden,
+      imagenUrl: f.imagen_url,
+      seccion: s ? { id: s.id, slug: s.slug, nombre: s.nombre } : null,
+      totalVotos: totales.get(f.id)?.votos ?? 0,
+      totalLugares: totales.get(f.id)?.lugares ?? 0,
+    }));
+}
+
+export async function obtenerTemporadasAdmin(): Promise<Temporada[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("temporadas")
+    .select("id, slug, nombre, inicia_en, termina_en, activa")
+    .order("creado_en", { ascending: false });
+  if (error) {
+    console.error("[datos/admin] temporadas:", error.message);
+    return [];
+  }
+  return data as Temporada[];
+}
+
+// ---------------------------------------------------------------------------
+// Alertas de votos sospechosos
+// ---------------------------------------------------------------------------
+export type AlertaAdmin = {
+  id: string;
+  tipo: "pico_lugar" | "ip_repetida";
+  estado: EstadoAlerta;
+  cantidad: number;
+  ventanaDesde: string;
+  ventanaHasta: string;
+  detalle: Record<string, unknown>;
+  nota: string | null;
+  creadoEn: string;
+  categoria: { slug: string; nombre: string } | null;
+  lugar: { slug: string; nombre: string } | null;
+  /** Primeros 8 caracteres del hash, solo para distinguir alertas (nunca la IP). */
+  ipHashCorto: string | null;
+};
+
+export async function obtenerAlertasAdmin(estado: EstadoAlerta | "todas" = "abierta"): Promise<AlertaAdmin[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  let consulta = supabase
+    .from("alertas_votos")
+    .select("id, tipo, estado, cantidad, ventana_desde, ventana_hasta, detalle, nota, creado_en, ip_hash, categorias (slug, nombre), lugares (slug, nombre)")
+    .order("creado_en", { ascending: false })
+    .limit(200);
+  if (estado !== "todas") consulta = consulta.eq("estado", estado);
+  const { data, error } = await consulta;
+  if (error) {
+    console.error("[datos/admin] alertas:", error.message);
+    return [];
+  }
+  type Ref = { slug: string; nombre: string };
+  type Fila = {
+    id: string;
+    tipo: AlertaAdmin["tipo"];
+    estado: EstadoAlerta;
+    cantidad: number;
+    ventana_desde: string;
+    ventana_hasta: string;
+    detalle: Record<string, unknown>;
+    nota: string | null;
+    creado_en: string;
+    ip_hash: string | null;
+    categorias: Ref | Ref[] | null;
+    lugares: Ref | Ref[] | null;
+  };
+  return (data as unknown as Fila[]).map((f) => ({
+    id: f.id,
+    tipo: f.tipo,
+    estado: f.estado,
+    cantidad: f.cantidad,
+    ventanaDesde: f.ventana_desde,
+    ventanaHasta: f.ventana_hasta,
+    detalle: f.detalle,
+    nota: f.nota,
+    creadoEn: f.creado_en,
+    categoria: uno(f.categorias),
+    lugar: uno(f.lugares),
+    ipHashCorto: f.ip_hash ? f.ip_hash.slice(0, 8) : null,
+  }));
+}
+
+/** Secciones (para el selector al editar categorías o lugares). */
+export async function obtenerSeccionesAdmin(): Promise<{ id: string; slug: string; nombre: string }[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data } = await supabase.from("secciones").select("id, slug, nombre").order("orden");
+  return (data ?? []) as { id: string; slug: string; nombre: string }[];
+}

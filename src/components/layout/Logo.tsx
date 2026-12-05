@@ -1,17 +1,13 @@
-// Logo: el pin naranja con corona (la marca) y el nombre en Nunito.
+// Logo: una marca de "elegido" (tilde) sobre verde monte y el nombre.
 
-import { MarcaPin } from "@/components/ilustraciones/Pequenas";
-
-export function Logo({ claro = false, className = "" }: { claro?: boolean; className?: string }) {
+export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`flex items-center gap-2 ${className}`}>
-      <MarcaPin className="h-10 w-auto shrink-0" claro={claro} />
-      <span
-        className={`flex flex-col font-titulo leading-none ${claro ? "text-white" : "text-marino"}`}
-      >
-        <span className="text-[0.8125rem] font-bold tracking-[0.01em]">Lo mejor de</span>
-        <span className="text-[1.5rem] leading-[0.95] font-black tracking-[-0.02em]">Paraná</span>
-      </span>
+      <svg viewBox="0 0 28 28" aria-hidden="true" className="size-7 shrink-0">
+        <rect width="28" height="28" rx="8" fill="#14231f" />
+        <path d="m8.5 14.5 3.6 3.6 7.4-8.2" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="font-titulo text-[1.1875rem] leading-none font-semibold tracking-[-0.025em] text-monte">Paraná Elige</span>
     </span>
   );
 }

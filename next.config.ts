@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 // Dominio del proyecto de Supabase, para poder optimizar sus fotos con next/image.
-const hostSupabase = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-  : null;
+// En local es http://127.0.0.1:54321 (Supabase con Docker); en la nube, https://<id>.supabase.co.
+const urlSupabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 
 const nextConfig: NextConfig = {
   // Cache Components + Partial Prefetching: las partes públicas se sirven desde
@@ -19,11 +18,23 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // next/image se niega a optimizar imágenes de IPs privadas (127.0.0.1) salvo que se permita:
+    // solo en desarrollo, con Supabase local.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" && urlSupabase?.hostname === "127.0.0.1",
     remotePatterns: [
       // Fotos aprobadas en Supabase Storage
-      ...(hostSupabase
-        ? [{ protocol: "https" as const, hostname: hostSupabase, pathname: "/storage/v1/object/public/**" }]
+      ...(urlSupabase
+        ? [
+            {
+              protocol: urlSupabase.protocol.replace(":", "") as "http" | "https",
+              hostname: urlSupabase.hostname,
+              port: urlSupabase.port,
+              pathname: "/storage/v1/object/public/**",
+            },
+          ]
         : []),
+      // Fotos de licencia libre de Wikimedia Commons (portadas de categorías/secciones)
+      { protocol: "https", hostname: "upload.wikimedia.org", pathname: "/wikipedia/commons/**" },
       // Avatares de las cuentas de Google
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
