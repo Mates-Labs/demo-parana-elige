@@ -3,15 +3,14 @@
 import { createElement } from "react";
 
 import {
-  Beer,
+  Clapperboard,
   Coffee,
-  Flame,
+  Croissant,
   Heart,
   IceCreamCone,
   Landmark,
   MapPin,
   Mountain,
-  Pizza,
   Sunset,
   Trees,
   UtensilsCrossed,
@@ -22,8 +21,7 @@ import {
 
 const POR_CATEGORIA: Record<string, LucideIcon> = {
   restaurantes: UtensilsCrossed,
-  pizzerias: Pizza,
-  parrillas: Flame,
+  panaderias: Croissant,
   cafeterias: Coffee,
   heladerias: IceCreamCone,
   atardeceres: Sunset,
@@ -33,7 +31,7 @@ const POR_CATEGORIA: Record<string, LucideIcon> = {
   "para-las-visitas": Landmark,
   patrimonio: Landmark,
   bares: Wine,
-  cervecerias: Beer,
+  "teatro-y-cine": Clapperboard,
   "para-una-cita": Heart,
 };
 

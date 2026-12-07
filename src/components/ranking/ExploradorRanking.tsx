@@ -8,7 +8,7 @@
 
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
-import Image from "next/image";
+import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
@@ -248,21 +248,21 @@ export function ExploradorRanking({
       {/* Costado (escritorio) */}
       <aside className="hidden lg:block">
         <div className="sticky top-24 mt-8 flex flex-col gap-3">
-          {lider?.lugar.foto && (
+          {lider && (
             <Link href={`/lugar/${lider.lugar.slug}`} className="group overflow-hidden rounded-tarjeta border border-linea bg-hoja">
-              <div className="relative aspect-[16/10] overflow-hidden bg-cal-2">
-                <Image
-                  src={lider.lugar.foto.url}
-                  alt={lider.lugar.foto.textoAlt ?? lider.lugar.nombre}
-                  fill
+              <div className="relative aspect-[16/10] overflow-hidden bg-durazno">
+                <FotoLugar
+                  url={lider.lugar.foto?.url ?? null}
+                  alt={lider.lugar.foto?.textoAlt ?? lider.lugar.nombre}
+                  ilustracion={categoria.seccion_slug ?? "lugares"}
                   sizes="304px"
-                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                  className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
               </div>
               <div className="px-5 py-4">
                 <p className="text-[0.875rem] text-musgo">Va primero</p>
                 <p className="font-titulo text-[1.25rem] font-semibold">{lider.lugar.nombre}</p>
-                {lider.lugar.foto.autor && (
+                {lider.lugar.foto?.autor && (
                   <p className="mt-1 text-[0.75rem] text-musgo">
                     Foto: {lider.lugar.foto.autor}, {lider.lugar.foto.licencia}
                   </p>
@@ -310,6 +310,7 @@ export function ExploradorRanking({
           <p className="px-1 text-[0.875rem] text-musgo">
             {formatearNumero(ranking.puestos.length)} lugares compiten en {categoria.nombre.toLowerCase()}. Los votos se cuentan al instante.
           </p>
+          <p className="px-1 text-[0.8125rem] text-musgo">Los votos iniciales son de demostración. Los lugares y sus datos son reales, de OpenStreetMap.</p>
         </div>
       </aside>
     </div>

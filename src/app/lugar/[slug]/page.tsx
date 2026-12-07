@@ -3,13 +3,12 @@
 
 import { ChevronLeft, MapPin } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
-import { IconoCategoria } from "@/components/ranking/iconos";
 import { Contenedor } from "@/components/ui/Varios";
 import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
 
@@ -78,38 +77,32 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
         <div className="mt-2 grid gap-6 lg:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
           {/* Foto */}
           <div className="lg:sticky lg:top-6 lg:self-start">
-            {foto ? (
-              <figure>
-                <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-cal-2 foto-borde">
-                  <Image
-                    src={foto.url}
-                    alt={foto.textoAlt ?? lugar.nombre}
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 600px, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-                {foto.autor && (
-                  <figcaption className="mt-2 text-[0.8125rem] text-musgo">
-                    Foto:{" "}
-                    {foto.fuenteUrl ? (
-                      <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-monte">
-                        {foto.autor}
-                      </a>
-                    ) : (
-                      foto.autor
-                    )}
-                    {foto.licencia ? `, ${foto.licencia}` : ""}, vía Wikimedia Commons
-                  </figcaption>
-                )}
-              </figure>
-            ) : (
-              <div className="flex aspect-[16/9] items-center justify-center rounded-tarjeta border border-linea bg-cal-2 text-musgo-2 lg:aspect-[4/3]">
-                <IconoCategoria slug={principal?.slug} className="size-12" />
-                <span className="sr-only">Todavía no hay fotos de este lugar</span>
+            <figure>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-durazno foto-borde">
+                <FotoLugar
+                  url={foto?.url ?? null}
+                  alt={foto?.textoAlt ?? lugar.nombre}
+                  ilustracion={principal?.seccion_slug ?? "lugares"}
+                  sizes="(min-width: 1024px) 600px, 100vw"
+                  prioridad
+                  className="absolute inset-0"
+                />
               </div>
-            )}
+              {foto?.autor && (
+                <figcaption className="mt-2 text-[0.8125rem] text-musgo">
+                  Foto:{" "}
+                  {foto.fuenteUrl ? (
+                    <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-monte">
+                      {foto.autor}
+                    </a>
+                  ) : (
+                    foto.autor
+                  )}
+                  {foto.licencia ? `, ${foto.licencia}` : ""}, vía Wikimedia Commons
+                </figcaption>
+              )}
+              {!foto && <figcaption className="mt-2 text-[0.8125rem] text-musgo">Todavía no hay foto de este lugar.</figcaption>}
+            </figure>
           </div>
 
           {/* Datos */}

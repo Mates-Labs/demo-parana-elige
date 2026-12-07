@@ -260,6 +260,73 @@ export function IlustracionPuente({ className, ...rest }: Props) {
   );
 }
 
+
+/* ----------------------------------------------------------------------------
+   El siriri pescador de Paraná: la escultura amarilla de la costanera, con su
+   caña y su pez colgando. Para la página 404.
+---------------------------------------------------------------------------- */
+
+export function IlustracionSiriri({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 320 300" aria-hidden="true" className={className} {...rest}>
+      {/* pasto */}
+      <ellipse cx="160" cy="284" rx="140" ry="14" fill="#a9d58a" />
+      <g stroke="#7fb766" strokeWidth="4" strokeLinecap="round">
+        <path d="M44 282l-4-14M56 284l2-12M262 284l4-14M276 282l-2-12" />
+      </g>
+      {/* pedestal blanco */}
+      <path d="M92 246v30c0 8 30 14 68 14s68-6 68-14v-30Z" fill="#f3efe8" />
+      <path d="M92 246v30c0 8 30 14 68 14v-44Z" fill="#e4ddd0" />
+      <ellipse cx="160" cy="246" rx="68" ry="13" fill="#fffdf9" />
+      {/* patas */}
+      <g fill="#f26422">
+        <rect x="138" y="204" width="9" height="42" rx="3" />
+        <rect x="176" y="206" width="9" height="40" rx="3" />
+      </g>
+      {/* cuerpo */}
+      <ellipse cx="160" cy="166" rx="66" ry="58" fill="#f9c91b" />
+      <path d="M190 112c34 14 46 52 28 82-14 22-44 32-70 28 40-6 64-30 60-62-2-20-8-34-18-48Z" fill="#eaa911" />
+      <ellipse cx="136" cy="190" rx="26" ry="24" fill="#fbd94a" opacity=".55" />
+      {/* cuello y cabeza con punta */}
+      <path d="M102 120C92 78 110 42 130 14c22 24 38 58 28 106Z" fill="#f9c91b" />
+      <path d="M130 14c-6 16-8 30-8 46" stroke="#eaa911" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <path d="M130 14c2-8-2-14-6-18M130 14c4-6 8-8 12-8" stroke="#131e30" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M108 118c-2 14 6 26 22 28 16 0 26-10 24-28Z" fill="#f9c91b" />
+      {/* antifaz blanco y ojos */}
+      <path d="M104 80c0-14 12-22 26-22s24 10 24 24-10 22-24 22-26-10-26-24Z" fill="#fff" stroke="#f26422" strokeWidth="5" />
+      <circle cx="120" cy="80" r="7.5" fill="#131e30" />
+      <circle cx="141" cy="80" r="7.5" fill="#131e30" />
+      <circle cx="122" cy="77" r="2.2" fill="#fff" />
+      <circle cx="143" cy="77" r="2.2" fill="#fff" />
+      {/* pico grande abierto */}
+      <path d="M136 90C106 82 72 90 48 108c6 10 30 12 54 8l34-6Z" fill="#f26422" />
+      <path d="M48 110c24 12 56 12 88 0l-2 10c-28 12-60 12-84 0Z" fill="#4a1c0f" />
+      <path d="M52 118c24 14 54 14 82 2l-6 14c-24 12-54 8-76-8Z" fill="#f26422" />
+      {/* alas */}
+      <path d="M126 146C94 138 64 148 48 170c18 12 46 10 80-6Z" fill="#fbd94a" stroke="#eaa911" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M174 146c28-10 56-8 70 8-12 16-44 22-72 12Z" fill="#fbd94a" stroke="#eaa911" strokeWidth="2.5" strokeLinejoin="round" />
+      {/* caña de pescar */}
+      <path d="M92 188 266 52" stroke="#f6f1e6" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M92 188 266 52" stroke="#c9c1b0" strokeWidth="1" strokeLinecap="round" />
+      <circle cx="132" cy="157" r="7" fill="#8d96a6" stroke="#5b6577" strokeWidth="2" />
+      {/* hilo y pez */}
+      <path d="M266 52v50" stroke="#5b6577" strokeWidth="1.6" strokeLinecap="round" />
+      <g transform="rotate(8 266 102)">
+        <path d="M266 100c-14 8-18 32-12 52 6 8 18 8 24 0 6-20 2-44-12-52Z" fill="#c9a26b" />
+        <path d="M266 100c-4 10-6 30-3 52" stroke="#a98150" strokeWidth="2" strokeLinecap="round" fill="none" />
+        <path d="M257 116c10 4 18 4 20 0M255 130c12 5 22 5 25 0M256 144c10 4 18 4 22 0" stroke="#e2c28f" strokeWidth="2" strokeLinecap="round" fill="none" />
+        <path d="M262 148l-14 32q16-8 32 0l-12-32Z" fill="#f2693a" />
+        <ellipse cx="266" cy="108" rx="9" ry="8" fill="#f2a07a" />
+        <circle cx="263" cy="106" r="1.8" fill="#131e30" />
+      </g>
+      {/* brillos */}
+      <g stroke="#f7b32b" strokeWidth="5" strokeLinecap="round" fill="none">
+        <path d="M44 56l8 8M24 84h12M60 30l4 10" />
+      </g>
+    </svg>
+  );
+}
+
 /* ----------------------------------------------------------------------------
    Tarjetas de categoría (viewBox 200 × 140)
 ---------------------------------------------------------------------------- */
@@ -441,6 +508,8 @@ const POR_SECCION = {
 
 const POR_CATEGORIA = {
   cafeterias: IlustracionCafe,
+  panaderias: IlustracionCafe,
+  "teatro-y-cine": IlustracionSalidas,
   heladerias: IlustracionHelado,
   atardeceres: IlustracionAtardecer,
   "plazas-y-parques": IlustracionParque,

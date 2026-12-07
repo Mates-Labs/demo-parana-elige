@@ -186,7 +186,7 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
           onChange={(e) => setComentario(e.target.value)}
           rows={3}
           maxLength={300}
-          placeholder="Las milanesas más grandes del barrio, la atienden los dueños…"
+          placeholder="Qué lo hace especial, a quién se lo recomendarías…"
           className={`${claseCampo} resize-none`}
         />
       </div>
