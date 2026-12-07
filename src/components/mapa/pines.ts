@@ -17,12 +17,12 @@ export function opcionesPin({
   const podio = posicion !== null && posicion <= 3;
   const ancho = seleccionado ? 40 : 32;
   const alto = Math.round(ancho * 1.25);
-  const fondo = seleccionado ? "#b3215a" : "#14231f";
+  const fondo = seleccionado ? "#f26422" : "#131e30";
   const interior = podio
     ? `<text x="20" y="22.5" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="13" fill="${fondo}">${posicion}</text>`
     : "";
   const html = `
-    <span class="pin-cuerpo" style="display:block;width:${ancho}px;height:${alto}px;filter:drop-shadow(0 1px 2px rgb(20 35 31 / .3))" aria-label="${nombre.replace(/"/g, "&quot;")}">
+    <span class="pin-cuerpo" style="display:block;width:${ancho}px;height:${alto}px;filter:drop-shadow(0 1px 2px rgb(19 30 48 / .3))" aria-label="${nombre.replace(/"/g, "&quot;")}">
       <svg viewBox="0 0 40 50" width="${ancho}" height="${alto}" aria-hidden="true">
         <path d="M20 49C13 40 2 30.5 2 18.5a18 18 0 0 1 36 0C38 30.5 27 40 20 49Z" fill="${fondo}" stroke="#ffffff" stroke-width="2.5"/>
         <circle cx="20" cy="18" r="${podio ? 9.5 : 5}" fill="#ffffff"/>

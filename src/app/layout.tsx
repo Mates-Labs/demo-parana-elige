@@ -2,19 +2,20 @@
 // participación (ingreso, voto y propuesta).
 
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque, Roboto } from "next/font/google";
+import { Suspense } from "react";
+import { Atkinson_Hyperlegible_Next, Plus_Jakarta_Sans, Roboto } from "next/font/google";
 import { Encabezado } from "@/components/layout/Encabezado";
 import { Pie } from "@/components/layout/Pie";
 import { ProveedorParticipacion } from "@/components/participacion/Participacion";
 import { ProveedorToasts } from "@/components/ui/Toasts";
 import "./globals.css";
 
-// Títulos y números de puesto: Bricolage Grotesque, grotesca con carácter.
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+// Títulos y números de puesto: Plus Jakarta Sans ExtraBold, geométrica y de mucho peso.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   display: "swap",
-  axes: ["opsz"],
+  weight: ["700", "800"],
 });
 
 // Texto, botones y chips: Atkinson Hyperlegible Next, pensada para leer fácil
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
     default: "Paraná Elige · Los rankings de Paraná",
     template: "%s · Paraná Elige",
   },
-  description: "Votá tus lugares favoritos de Paraná: dónde comer, pasear, salir, tomar un café o un helado.",
+  description: "Votá tus lugares favoritos de Paraná: comidas, paisajes, lugares y salidas.",
   applicationName: "Paraná Elige",
   openGraph: {
     type: "website",
@@ -55,14 +56,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f7f6",
+  themeColor: "#faf6f0",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function LayoutRaiz({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-AR" className={`${bricolage.variable} ${atkinson.variable} ${roboto.variable} h-full`}>
+    <html lang="es-AR" className={`${jakarta.variable} ${atkinson.variable} ${roboto.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#contenido"
@@ -72,7 +73,9 @@ export default function LayoutRaiz({ children }: LayoutProps<"/">) {
         </a>
         <ProveedorToasts>
           <ProveedorParticipacion>
-            <Encabezado />
+            <Suspense fallback={<div className="h-[4.5rem] bg-cal lg:h-24" />}>
+              <Encabezado />
+            </Suspense>
             <div id="contenido" className="flex flex-1 flex-col">
               {children}
             </div>

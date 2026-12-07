@@ -89,7 +89,7 @@ function ItemAviso({ aviso, alCerrar }: { aviso: Aviso; alCerrar: () => void }) 
       onBlur={() => setPausado(false)}
       className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-medio bg-monte py-2 pr-1.5 pl-3.5 text-white shadow-flotante"
     >
-      <Ic className={`size-[1.125rem] shrink-0 ${aviso.tipo === "error" ? "text-[#ffb4c8]" : "text-white"}`} aria-hidden="true" />
+      <Ic className={`size-[1.125rem] shrink-0 ${aviso.tipo === "error" ? "text-[#ffc9a8]" : "text-white"}`} aria-hidden="true" />
       <p className="flex-1 py-1 text-[0.9375rem] leading-snug">{aviso.mensaje}</p>
       {aviso.accion && (
         <button

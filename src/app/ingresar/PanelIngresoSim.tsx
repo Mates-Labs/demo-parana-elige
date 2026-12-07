@@ -15,7 +15,7 @@ export function PanelIngresoSim() {
     return (
       <p className="rounded-tarjeta border border-linea bg-hoja px-5 py-4">
         Ya ingresaste como <strong>{sesion.nombre}</strong>.{" "}
-        <Link href="/" className="font-bold text-lapacho underline underline-offset-4">
+        <Link href="/" className="font-bold text-lapacho-oscuro underline underline-offset-4">
           Ir a votar
         </Link>
       </p>

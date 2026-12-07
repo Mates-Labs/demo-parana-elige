@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { IconoCategoria } from "@/components/ranking/iconos";
 import { Contenedor } from "@/components/ui/Varios";
 import { obtenerRanking, obtenerSecciones } from "@/lib/simulacion/consultas";
@@ -10,7 +11,7 @@ import { formatearNumero } from "@/lib/visual";
 
 export const metadata: Metadata = {
   title: "Todos los rankings",
-  description: "Todos los rankings de Paraná Elige: comer, pasear, salir, cafeterías y heladerías.",
+  description: "Todos los rankings de Paraná Elige: comidas, paisajes, lugares y salidas.",
 };
 
 export default function PaginaCategorias() {
@@ -18,16 +19,19 @@ export default function PaginaCategorias() {
   return (
     <main className="flex-1 pb-16">
       <Contenedor className="pt-6 sm:pt-10">
-        <h1 className="text-[1.75rem] sm:text-[2.25rem]">Todos los rankings</h1>
+        <h1 className="text-[2.25rem] sm:text-[3rem]">Todas las categorías</h1>
         <p className="mt-1.5 text-musgo">Elegí uno y votá tu favorito.</p>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-2 md:gap-x-10">
+        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-10">
           {secciones.map((s) => (
-            <section key={s.slug} aria-labelledby={`sec-${s.slug}`}>
-              <h2 id={`sec-${s.slug}`} className="text-[1.25rem]">
-                {s.nombre}
-              </h2>
-              <ul className="mt-3 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+            <section key={s.slug} className="min-w-0" aria-labelledby={`sec-${s.slug}`}>
+              <div className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-durazno px-5 py-3">
+                <h2 id={`sec-${s.slug}`} className="text-[1.5rem]">
+                  {s.nombre}
+                </h2>
+                <IlustracionSeccion slug={s.slug} className="h-16 w-auto" />
+              </div>
+              <ul className="mt-2.5 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
                 {s.categorias.map((c) => {
                   const r = obtenerRanking(c.slug);
                   const primero = r?.puestos[0];

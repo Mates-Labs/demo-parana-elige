@@ -10,8 +10,8 @@ import {
   IceCreamCone,
   Landmark,
   MapPin,
+  Mountain,
   Pizza,
-  Sandwich,
   Sunset,
   Trees,
   UtensilsCrossed,
@@ -21,27 +21,27 @@ import {
 } from "lucide-react";
 
 const POR_CATEGORIA: Record<string, LucideIcon> = {
-  milanesa: UtensilsCrossed,
-  pizza: Pizza,
-  lomito: Sandwich,
-  parrilla: Flame,
-  atardecer: Sunset,
-  "plazas-y-parques": Trees,
+  restaurantes: UtensilsCrossed,
+  pizzerias: Pizza,
+  parrillas: Flame,
+  cafeterias: Coffee,
+  heladerias: IceCreamCone,
+  atardeceres: Sunset,
   "rio-y-playas": Waves,
+  miradores: Mountain,
+  "plazas-y-parques": Trees,
   "para-las-visitas": Landmark,
+  patrimonio: Landmark,
   bares: Wine,
   cervecerias: Beer,
   "para-una-cita": Heart,
-  cafeterias: Coffee,
-  heladerias: IceCreamCone,
 };
 
 const POR_SECCION: Record<string, LucideIcon> = {
-  comer: UtensilsCrossed,
-  pasear: Trees,
-  salir: Wine,
-  cafeterias: Coffee,
-  heladerias: IceCreamCone,
+  comidas: UtensilsCrossed,
+  paisajes: Sunset,
+  lugares: Trees,
+  salidas: Wine,
 };
 
 export function iconoDeCategoria(slug: string | undefined): LucideIcon {

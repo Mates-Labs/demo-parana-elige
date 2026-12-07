@@ -1,47 +1,55 @@
-// Pie: links secundarios, la firma y el aviso de versión de prueba.
+// Pie: ola oscura con la firma, el lugar y los links secundarios.
 
+import { Heart, MapPin } from "lucide-react";
 import Link from "next/link";
+import { Ondas, OlaPie } from "@/components/ilustraciones/Ilustraciones";
 import { Contenedor } from "@/components/ui/Varios";
-import { Logo } from "./Logo";
 
 export const INSTAGRAM_LITORAL_LABS = "https://www.instagram.com/litorallabs/";
 
 const LINKS = [
-  { href: "/categorias", texto: "Todos los rankings" },
+  { href: "/categorias", texto: "Categorías" },
   { href: "/mapa", texto: "Mapa" },
   { href: "/proponer", texto: "Proponer un lugar" },
-  { href: "/sobre", texto: "Cómo funciona" },
+  { href: "/sobre", texto: "Sobre el proyecto" },
   { href: "/privacidad", texto: "Privacidad" },
 ];
 
 export function Pie() {
   return (
-    <footer className="mt-auto border-t border-linea bg-hoja">
-      <Contenedor className="flex flex-col gap-6 py-8 md:flex-row md:items-start md:justify-between">
-        <div className="flex flex-col gap-2">
-          <Logo />
-          <p className="max-w-[38ch] text-[0.9375rem] text-musgo">Los rankings de Paraná, votados por la gente de Paraná.</p>
-        </div>
-        <nav aria-label="Secundaria">
-          <ul className="grid grid-cols-2 gap-x-8 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-1">
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="flex min-h-11 items-center rounded-chico text-[0.9375rem] text-musgo hover:text-monte hover:underline hover:underline-offset-4 sm:px-3">
-                  {l.texto}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </Contenedor>
-      <div className="border-t border-linea">
-        <Contenedor className="flex flex-col gap-1 py-4 text-[0.8125rem] text-musgo sm:flex-row sm:justify-between">
-          <p>Versión de prueba: los votos y las cuentas son simulados y se guardan solo en este navegador.</p>
-          <p>
-            Hecho en Paraná por{" "}
-            <a href={INSTAGRAM_LITORAL_LABS} target="_blank" rel="noopener noreferrer" className="font-bold text-monte hover:underline">
-              Litoral Labs
-            </a>
+    <footer className="mt-auto bg-cal">
+      <OlaPie className="block h-8 w-full sm:h-12" />
+      <div className="-mt-px bg-marino text-white">
+        <Contenedor className="pt-2 pb-8">
+          <nav aria-label="Secundaria">
+            <ul className="flex flex-wrap justify-center gap-x-1 gap-y-0 sm:justify-start">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="flex min-h-11 items-center rounded-full px-3 text-[0.9375rem] text-white/75 hover:text-white hover:underline hover:underline-offset-4">
+                    {l.texto}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-4 grid items-center gap-5 text-[0.9375rem] sm:grid-cols-[1fr_auto_1fr]">
+            <p className="flex items-center justify-center gap-2.5 sm:justify-start">
+              <Heart className="size-5 fill-lapacho text-lapacho" aria-hidden="true" />
+              <span>
+                Hecho por{" "}
+                <a href={INSTAGRAM_LITORAL_LABS} target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">
+                  Litoral Labs
+                </a>
+              </span>
+            </p>
+            <Ondas className="mx-auto hidden h-7 w-auto opacity-90 sm:block" />
+            <p className="flex items-center justify-center gap-2 sm:justify-end">
+              <MapPin className="size-5 fill-white/10" aria-hidden="true" />
+              Paraná &bull; Entre Ríos &bull; Argentina
+            </p>
+          </div>
+          <p className="mt-5 text-center text-[0.8125rem] text-white/60 sm:text-left">
+            Versión de prueba: los votos y las cuentas son simulados y se guardan solo en este navegador.
           </p>
         </Contenedor>
       </div>
