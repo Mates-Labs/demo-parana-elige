@@ -1,0 +1,456 @@
+// Ilustraciones vectoriales flat, hechas a medida para Paraná Elige.
+// Todas son decorativas (aria-hidden): el texto de cada tarjeta ya dice lo que son.
+
+import type { SVGProps } from "react";
+
+type Props = SVGProps<SVGSVGElement>;
+
+const NAVY = "#131e30";
+const CORAL = "#f26422";
+const SOL = "#f7b32b";
+
+/* ----------------------------------------------------------------------------
+   Piezas gráficas sueltas
+---------------------------------------------------------------------------- */
+
+/** Corona de 3 puntas (la del logo). */
+function Corona({ x = 0, y = 0, s = 1, color = "#fff" }: { x?: number; y?: number; s?: number; color?: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill={color}>
+      <path d="M-30 18 L-36 -18 L-16 -2 L0 -26 L16 -2 L36 -18 L30 18 Z" strokeLinejoin="round" />
+      <rect x="-30" y="21" width="60" height="9" rx="3" />
+    </g>
+  );
+}
+
+/** Pin con corona. `corona` cambia el color de la corona (amarilla en el logo). */
+export function PinCorona({ corona = "#fff", className, ...rest }: Props & { corona?: string }) {
+  return (
+    <svg viewBox="0 0 100 130" aria-hidden="true" className={className} {...rest}>
+      <path d="M50 126C26 94 8 72 8 48a42 42 0 1 1 84 0c0 24-18 46-42 78Z" fill={CORAL} />
+      <path d="M22 40a30 30 0 0 1 22-27 40 40 0 0 0-22 27Z" fill="#fff" opacity=".22" />
+      <Corona x={50} y={46} s={0.78} color={corona} />
+    </svg>
+  );
+}
+
+/** Marca del logo: pin naranja con corona amarilla asomando. */
+export function MarcaLogo({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 44 52" aria-hidden="true" className={className} {...rest}>
+      <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill={CORAL} />
+      <circle cx="22" cy="22" r="7.5" fill="#fff" />
+      <g fill={SOL} stroke={SOL} strokeWidth="1.2" strokeLinejoin="round">
+        <path d="M10 8 6 1l6 3 4-5 3 6 2-6 3 6 4-3 -1 8Z" transform="translate(5 0) scale(.82)" />
+      </g>
+    </svg>
+  );
+}
+
+/** Tres rayitos naranjas dibujados a mano. */
+export function Rayitos({ className, color = CORAL, ...rest }: Props & { color?: string }) {
+  return (
+    <svg viewBox="0 0 70 70" aria-hidden="true" className={className} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" {...rest}>
+      <path d="M8 12 38 24" />
+      <path d="M6 36 42 38" />
+      <path d="M10 60 38 50" />
+    </svg>
+  );
+}
+
+/** Tres destellos (sobre el pin y las tarjetas). */
+export function Destellos({ className, color = SOL, ...rest }: Props & { color?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true" className={className} fill="none" stroke={color} strokeWidth="4.5" strokeLinecap="round" {...rest}>
+      <path d="M6 22 2 12" />
+      <path d="M17 14 16 3" />
+      <path d="M28 18 35 9" />
+    </svg>
+  );
+}
+
+/** Flecha curva dibujada a mano. */
+export function FlechaCurva({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 90 40" aria-hidden="true" className={className} fill="none" stroke={NAVY} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      <path d="M3 30C28 38 56 30 82 10" />
+      <path d="M66 8l16 2-4 15" />
+    </svg>
+  );
+}
+
+/** Tres ondas del río (pie de página). */
+export function Ondas({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 90 30" aria-hidden="true" className={className} fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" {...rest}>
+      <path d="M4 8c8-7 14 7 22 0s14 7 22 0 14 7 22 0 10 3 14 0" />
+      <path d="M12 16c8-7 14 7 22 0s14 7 22 0 14 7 22 0" />
+      <path d="M4 24c8-7 14 7 22 0s14 7 22 0 14 7 22 0 10 3 14 0" />
+    </svg>
+  );
+}
+
+/** Ola oscura orgánica del pie. */
+export function OlaPie({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" className={className} {...rest}>
+      <path d="M0 60V34C160 6 300 2 460 14s300 34 480 24 330-36 500-14V60Z" fill={NAVY} />
+    </svg>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+   Hero: la costanera y el puente sobre el Paraná
+---------------------------------------------------------------------------- */
+
+// Anclajes de los cables de cada pilón sobre el tablero
+const CABLES_A = Array.from({ length: 13 }, (_, i) => 212 + i * 13);
+const CABLES_B = Array.from({ length: 13 }, (_, i) => 472 + i * 13);
+
+function Pajaro({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return <path d="M0 0q9-9 18 0q9-9 18 0" transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke="#2b3550" strokeWidth="3" strokeLinecap="round" />;
+}
+
+function Arbusto({ x, y, w = 1, c = "#6fa05a", d = "#5a9049" }: { x: number; y: number; w?: number; c?: string; d?: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${w})`}>
+      <ellipse cx="0" cy="0" rx="46" ry="26" fill={d} />
+      <ellipse cx="-18" cy="-10" rx="30" ry="22" fill={c} />
+      <ellipse cx="20" cy="-8" rx="28" ry="20" fill={c} />
+      <ellipse cx="-6" cy="-22" rx="22" ry="15" fill="#86b86f" />
+    </g>
+  );
+}
+
+export function IlustracionPuente({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 -50 860 590" aria-hidden="true" className={className} {...rest}>
+      <defs>
+        <clipPath id="hero-blob">
+          <path d="M34 350C10 270 60 212 140 200 150 108 250 64 330 92 372 24 500 22 548 94 612 74 696 92 742 150L828 150Q860 150 860 182V504Q860 540 824 540H96C28 540 58 430 34 350Z" />
+        </clipPath>
+        <linearGradient id="hero-cielo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#a9d4f2" />
+          <stop offset="1" stopColor="#d9eefb" />
+        </linearGradient>
+        <linearGradient id="hero-rio" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#a5d3f0" />
+          <stop offset="1" stopColor="#7cb9e4" />
+        </linearGradient>
+      </defs>
+
+      <g clipPath="url(#hero-blob)">
+        <rect width="860" height="540" fill="url(#hero-cielo)" />
+        {/* nubes */}
+        <g fill="#fff" opacity=".95">
+          <path d="M230 170c0-22 22-34 40-26 8-20 40-22 52-2 22-4 40 10 38 28Z" />
+          <path d="M470 150c2-16 20-26 36-18 10-16 36-16 44 2 16-2 30 8 28 16Z" opacity=".85" />
+          <path d="M120 250c0-12 14-20 26-14 6-12 26-12 32 2 14-2 22 6 20 12Z" opacity=".7" />
+        </g>
+
+        {/* orilla lejana */}
+        <path d="M60 322c30-16 64-12 92-4 30-14 66-14 96-2 40-14 80-8 120-2 60-10 120-8 180 0 70-10 130-6 312-14V338H60Z" fill="#8bba76" />
+        <path d="M60 336c50-10 110-6 160 0 80-8 160-6 240-2 120 2 220-6 400-2V350H60Z" fill="#6fa05a" />
+
+        {/* río */}
+        <rect x="0" y="340" width="860" height="200" fill="url(#hero-rio)" />
+        <g stroke="#d3ebfa" strokeWidth="3" strokeLinecap="round" opacity=".85">
+          <path d="M120 372h60M240 392h90M420 366h70M560 384h96M180 424h110M360 440h90" />
+        </g>
+        {/* reflejos del puente */}
+        <g stroke="#8d8aa3" strokeWidth="6" strokeLinecap="round" opacity=".35">
+          <path d="M300 352v70M380 352v56M520 352v76M600 352v60" />
+        </g>
+
+        {/* puente atirantado */}
+        <g>
+          {/* cables */}
+          <g stroke="#9490aa" strokeWidth="1.6" strokeLinecap="round">
+            {CABLES_A.map((x) => (
+              <path key={`a${x}`} d={`M292 198 L${x} 304`} />
+            ))}
+            {CABLES_B.map((x) => (
+              <path key={`b${x}`} d={`M552 198 L${x} 304`} />
+            ))}
+          </g>
+          {/* tablero */}
+          <path d="M60 300h800v11H60Z" fill="#5f5e72" />
+          <path d="M60 311h800v4H60Z" fill="#4a4a5e" />
+          <g fill="#7c7a90">
+            <path d="M178 315h8v28h-8ZM418 315h8v28h-8ZM690 315h8v28h-8Z" />
+          </g>
+          {/* pilones */}
+          <g stroke="#8e8aa3" strokeLinecap="round" fill="none">
+            <path d="M268 318 290 188M316 318 294 188" strokeWidth="11" />
+            <path d="M528 318 550 188M576 318 554 188" strokeWidth="11" />
+          </g>
+          <path d="M284 218h16M544 218h16" stroke="#8e8aa3" strokeWidth="8" strokeLinecap="round" />
+          {/* reflejo de pilones */}
+          <path d="M268 346 280 410M316 346 304 410M528 346 540 416M576 346 564 416" stroke="#8e8aa3" strokeWidth="6" strokeLinecap="round" opacity=".28" />
+        </g>
+
+        {/* orilla de primer plano */}
+        <path d="M30 470C110 420 250 424 380 462c20 6 34 38 60 78H96C40 540 40 500 30 470Z" fill="#78ac64" />
+        <path d="M30 500c90-24 220-18 330 12l30 28H96C50 540 36 520 30 500Z" fill="#6aa056" />
+        {/* vegetación de la orilla izquierda */}
+        <Arbusto x={120} y={452} w={1.15} />
+        <Arbusto x={232} y={462} w={1.05} c="#79ac64" d="#5e9650" />
+        <Arbusto x={332} y={486} w={0.95} />
+        <Arbusto x={70} y={506} w={1.2} c="#5f9a4e" d="#4b8040" />
+
+        {/* costanera: senda y baranda */}
+        <path d="M400 540C500 492 640 440 860 408V540Z" fill="#d9c3b3" />
+        <path d="M470 540C560 504 680 462 860 436V470C700 490 600 520 560 540Z" fill="#c9b09f" opacity=".65" />
+        <path d="M430 512c60-36 132-62 200-78" stroke="#8aa070" strokeWidth="10" strokeLinecap="round" fill="none" opacity=".0" />
+        {/* baranda */}
+        <g stroke="#1f2b44" strokeLinecap="round">
+          <path d="M452 468 708 376" strokeWidth="6" />
+          <path d="M452 484 708 392" strokeWidth="3" opacity=".6" />
+          <path d="M466 466v28M520 446v28M574 428v28M628 408v28M682 387v28" strokeWidth="6" />
+        </g>
+        {/* pasto del borde del río */}
+        
+      </g>
+
+      {/* árbol de la derecha (sobresale del recorte) */}
+      <path d="M744 430c4-60 2-130-4-190l24-4c2 66 2 130 6 194Z" fill="#7a4a2e" />
+      <path d="M744 330c-20-14-34-30-40-52M752 360c18-12 32-28 40-46" stroke="#7a4a2e" strokeWidth="9" strokeLinecap="round" fill="none" />
+      <g>
+        <circle cx="690" cy="190" r="62" fill="#6fa05a" />
+        <circle cx="758" cy="120" r="76" fill="#6a9c55" />
+        <circle cx="770" cy="214" r="66" fill="#5f9250" />
+        <circle cx="652" cy="262" r="44" fill="#5f9250" />
+        <circle cx="724" cy="280" r="50" fill="#6fa05a" />
+        <circle cx="736" cy="86" r="42" fill="#86b86f" />
+        <circle cx="690" cy="152" r="30" fill="#86b86f" opacity=".85" />
+      </g>
+
+      {/* banco de madera */}
+      <g transform="translate(618 392)">
+        <path d="M8 0h140l4 12H4Z" fill="#b46a34" />
+        <path d="M0 14h156l4 14H-2Z" fill="#a5612f" />
+        <path d="M6 28h148v10H6Z" fill="#8a4f26" />
+        <g fill="#2a2f45">
+          <path d="M12 38h8l-6 38h-8ZM136 38h8l6 38h-8Z" />
+        </g>
+        <path d="M2 4h4M2 20h4" stroke="#d6965c" strokeWidth="2" opacity=".6" />
+      </g>
+
+      {/* pin gigante con corona */}
+      <g transform="translate(560 24)">
+        <g style={{ transformOrigin: "50% 100%" }} className="motion-safe:animate-[flotar_5s_ease-in-out_infinite]">
+          <path d="M0 232C-60 156 -92 118 -92 62a92 92 0 1 1 184 0c0 56-32 94-92 170Z" transform="translate(0 0)" fill={CORAL} />
+          <path d="M-66 52a66 66 0 0 1 48-60 88 88 0 0 0-48 60Z" fill="#fff" opacity=".2" />
+          <Corona x={0} y={70} s={1.45} />
+          <path d="M-4 232h8v86h-8Z" fill={NAVY} />
+        </g>
+      </g>
+      {/* destellos */}
+      <g stroke={SOL} strokeWidth="9" strokeLinecap="round">
+        <path d="M468 66 484 94" />
+        <path d="M562 8V44" />
+        <path d="M656 62 640 92" />
+      </g>
+
+      {/* pájaros */}
+      <Pajaro x={396} y={136} s={1.2} />
+      <Pajaro x={472} y={196} s={0.8} />
+      <Pajaro x={364} y={236} s={0.6} />
+    </svg>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+   Tarjetas de categoría (viewBox 200 × 140)
+---------------------------------------------------------------------------- */
+
+export function IlustracionComida({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="124" rx="70" ry="8" fill="#131e30" opacity=".1" />
+      {/* pan de abajo */}
+      <path d="M38 96h124c0 14-10 22-24 22H62c-14 0-24-8-24-22Z" fill="#d58a3a" />
+      {/* carne */}
+      <path d="M34 82c0-8 8-14 16-14h100c8 0 16 6 16 14s-8 14-16 14H50c-8 0-16-6-16-14Z" fill="#5a3322" />
+      {/* queso */}
+      <path d="M40 72h120l-6 12-12-6-12 14-12-14-12 8-12-10-12 10-12-8Z" fill="#f7b32b" />
+      {/* lechuga */}
+      <path d="M30 64c8-8 14 4 22-2s14 6 22 0 14 6 22 0 14 6 22 0 14 6 22-2 8-2 10 4v6H28Z" fill="#78b04f" />
+      {/* tomate */}
+      <rect x="44" y="66" width="104" height="7" rx="3.5" fill="#e0452b" />
+      {/* pan de arriba */}
+      <path d="M32 58C32 30 62 14 100 14s68 16 68 44Z" fill="#e9a24a" />
+      <path d="M48 40c8-14 24-20 40-22-18 6-30 14-40 22Z" fill="#f6c67a" opacity=".8" />
+      <g fill="#fff3d6">
+        <ellipse cx="78" cy="30" rx="4.5" ry="2.4" transform="rotate(-20 78 30)" />
+        <ellipse cx="104" cy="24" rx="4.5" ry="2.4" transform="rotate(10 104 24)" />
+        <ellipse cx="128" cy="34" rx="4.5" ry="2.4" transform="rotate(25 128 34)" />
+        <ellipse cx="92" cy="44" rx="4.5" ry="2.4" transform="rotate(-5 92 44)" />
+        <ellipse cx="118" cy="48" rx="4.5" ry="2.4" transform="rotate(-25 118 48)" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionAtardecer({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <defs>
+        <clipPath id="card-sol">
+          <rect x="6" y="14" width="188" height="118" rx="30" />
+        </clipPath>
+        <linearGradient id="card-sol-cielo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6a15b" />
+          <stop offset=".55" stopColor="#fbc58a" />
+          <stop offset="1" stopColor="#fde2b5" />
+        </linearGradient>
+      </defs>
+      <g clipPath="url(#card-sol)">
+        <rect x="6" y="14" width="188" height="118" fill="url(#card-sol-cielo)" />
+        <circle cx="100" cy="86" r="30" fill="#fde8a8" opacity=".6" />
+        <circle cx="100" cy="86" r="21" fill="#fff6c9" />
+        <g stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7">
+          <path d="M50 58c6-4 10-4 16 0M136 52c6-4 10-4 16 0" fill="none" />
+        </g>
+        <path d="M6 92c20-6 36-4 54 0 30-8 52-6 80-2 22-4 38-2 54 2V132H6Z" fill="#3f8a4f" />
+        <rect x="6" y="94" width="188" height="40" fill="#4a9ad0" />
+        <path d="M70 100h60M82 110h36M60 120h80" stroke="#fde8a8" strokeWidth="4" strokeLinecap="round" />
+        <path d="M6 88c16-8 28-8 44-2 8-10 20-12 30-4-10 4-22 8-32 12Z" fill="#2f6f3f" />
+        <path d="M150 90c10-10 22-12 32-6l12 2v12h-44Z" fill="#2f6f3f" />
+      </g>
+      <g stroke="#2b3550" strokeWidth="2.4" strokeLinecap="round" fill="none">
+        <path d="M148 40q5-6 10 0q5-6 10 0" />
+        <path d="M168 54q4-5 8 0q4-5 8 0" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionParque({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <defs>
+        <clipPath id="card-parque">
+          <rect x="6" y="14" width="188" height="118" rx="30" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#card-parque)">
+        <rect x="6" y="14" width="188" height="118" fill="#cfe8f6" />
+        <path d="M120 40c0-10 12-16 22-10 6-8 20-6 22 4 8 0 12 6 10 10h-54Z" fill="#fff" opacity=".9" />
+        <path d="M6 104c30-12 60-10 92-6 40-8 64-6 96 0v34H6Z" fill="#8cbc72" />
+        <path d="M6 118c40-8 80-6 188-2v16H6Z" fill="#79ac64" />
+        {/* árbol izquierdo */}
+        <path d="M44 120c2-18 2-30 0-44h6c-2 14-2 26 0 44Z" fill="#7a4a2e" />
+        <circle cx="46" cy="62" r="26" fill="#5f9a4e" />
+        <circle cx="30" cy="74" r="16" fill="#6fa95a" />
+        <circle cx="62" cy="72" r="17" fill="#6fa95a" />
+        <circle cx="48" cy="50" r="13" fill="#86b86f" />
+        {/* árbol derecho */}
+        <path d="M168 112c1-10 1-18 0-28h5c-1 10-1 18 0 28Z" fill="#7a4a2e" />
+        <circle cx="170" cy="72" r="19" fill="#5f9a4e" />
+        <circle cx="182" cy="80" r="11" fill="#6fa95a" />
+        {/* banco */}
+        <g transform="translate(88 92)">
+          <path d="M0 0h42l2 6H-2Z" fill="#b46a34" />
+          <path d="M-2 8h46l2 6H-4Z" fill="#a5612f" />
+          <path d="M2 14h3l-2 14H0ZM38 14h3l3 14h-3Z" fill="#2a2f45" />
+        </g>
+        <path d="M110 112h8M126 116h8" stroke="#a5d08c" strokeWidth="3" strokeLinecap="round" />
+        <g stroke="#2b3550" strokeWidth="2.2" strokeLinecap="round" fill="none">
+          <path d="M104 40q4-5 8 0q4-5 8 0" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionSalidas({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="126" rx="72" ry="7" fill="#131e30" opacity=".1" />
+      {/* vaso de jugo */}
+      <path d="M76 22 70 8 62 4" stroke="#f26422" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path d="M44 38h52l-6 82a6 6 0 0 1-6 5H56a6 6 0 0 1-6-5Z" fill="#fff" opacity=".85" />
+      <path d="M47 56h46l-4 64a6 6 0 0 1-6 5H57a6 6 0 0 1-6-5Z" fill="#f7a52b" />
+      <path d="M47 56h46l-.6 9H47.6Z" fill="#fbc65b" />
+      <rect x="40" y="32" width="60" height="9" rx="4.5" fill="#fff" />
+      <path d="M58 76v34" stroke="#fde0a0" strokeWidth="4" strokeLinecap="round" opacity=".8" />
+      {/* vaso oscuro */}
+      <path d="M134 40V8" stroke="#131e30" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path d="M106 44h60l-6 76a7 7 0 0 1-7 6h-34a7 7 0 0 1-7-6Z" fill="#fff" opacity=".85" />
+      <path d="M109 62h54l-4 58a7 7 0 0 1-7 6h-32a7 7 0 0 1-7-6Z" fill="#4a2a1d" />
+      <path d="M109 62h54l-.7 8H109.7Z" fill="#6b3f2b" />
+      <rect x="102" y="38" width="68" height="10" rx="5" fill="#fff" />
+      <g fill="#fff" opacity=".25">
+        <rect x="118" y="82" width="10" height="10" rx="2" transform="rotate(-10 118 82)" />
+        <rect x="136" y="98" width="10" height="10" rx="2" transform="rotate(12 136 98)" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionCafe({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="22 10 156 124" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="124" rx="74" ry="8" fill="#131e30" opacity=".1" />
+      <g stroke="#f26422" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".85">
+        <path d="M80 54c-8-10 8-16 0-28M104 50c-8-10 8-16 0-30M128 54c-8-10 8-16 0-28" />
+      </g>
+      {/* taza */}
+      <path d="M52 66h96v22c0 22-16 36-38 36h-20c-22 0-38-14-38-36Z" fill="#fff" />
+      <path d="M148 74h8c12 0 18 8 18 16s-6 16-18 16h-12" stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none" />
+      <ellipse cx="100" cy="66" rx="48" ry="9" fill="#e8d4bf" />
+      <ellipse cx="100" cy="67" rx="42" ry="6.5" fill="#6b3f2b" />
+      <path d="M62 92c0 14 8 22 22 26" stroke="#fcebd9" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path d="M92 66c4-3 12-3 16 0" stroke="#f6c67a" strokeWidth="3" strokeLinecap="round" fill="none" />
+      {/* plato */}
+      <ellipse cx="100" cy="124" rx="62" ry="9" fill="#fcd8b0" />
+    </svg>
+  );
+}
+
+export function IlustracionHelado({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="40 -8 120 144" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="128" rx="40" ry="5" fill="#131e30" opacity=".1" />
+      {/* cono */}
+      <path d="M72 72h56L100 128Z" fill="#e9a24a" />
+      <path d="M80 72l20 56M96 72l4 56M112 72 100 128M120 72 100 128M72 90h56M80 106h40" stroke="#c9822f" strokeWidth="2.2" fill="none" opacity=".8" />
+      {/* bochas */}
+      <circle cx="100" cy="58" r="30" fill="#f7a8b8" />
+      <path d="M74 66c4 8 8 8 12 0 4 8 8 8 12 0 4 8 8 8 12 0 4 8 8 8 12 0 4 8 8 8 12 0v6c-8 8-16 4-22 0-6 4-14 8-24 4-10 4-18 0-26-4Z" fill="#f7a8b8" />
+      <circle cx="100" cy="32" r="24" fill="#fff0d8" />
+      <path d="M86 24a16 16 0 0 1 14-10" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <circle cx="100" cy="10" r="7" fill="#e0452b" />
+      <path d="M100 4c0-6 4-8 8-8" stroke="#3f8a4f" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      <g fill="#fff" opacity=".7">
+        <circle cx="84" cy="52" r="2.4" />
+        <circle cx="108" cy="62" r="2.4" />
+        <circle cx="116" cy="48" r="2.4" />
+      </g>
+    </svg>
+  );
+}
+
+const POR_SECCION = {
+  comidas: IlustracionComida,
+  paisajes: IlustracionAtardecer,
+  lugares: IlustracionParque,
+  salidas: IlustracionSalidas,
+} as const;
+
+const POR_CATEGORIA = {
+  cafeterias: IlustracionCafe,
+  heladerias: IlustracionHelado,
+  atardeceres: IlustracionAtardecer,
+  "plazas-y-parques": IlustracionParque,
+} as const;
+
+/** Ilustración de una sección (o categoría) por su slug. */
+export function IlustracionSeccion({ slug, className }: { slug: string; className?: string }) {
+  const Comp =
+    (POR_CATEGORIA as Record<string, (p: Props) => React.JSX.Element>)[slug] ??
+    (POR_SECCION as Record<string, (p: Props) => React.JSX.Element>)[slug] ??
+    IlustracionParque;
+  return <Comp className={className} />;
+}

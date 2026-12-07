@@ -18,7 +18,7 @@ export type TamanoBoton = "chico" | "medio" | "grande";
 
 const VARIANTES: Record<VarianteBoton, string> = {
   primario:
-    "bg-lapacho text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_8px_20px_-10px_rgb(201_52_102/0.7)] hover:bg-lapacho-hover",
+    "bg-lapacho text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_8px_20px_-10px_rgb(242_100_34/0.6)] hover:bg-lapacho-hover",
   monte: "bg-monte text-white hover:bg-monte-2",
   contorno: "bg-transparent text-monte ring-[1.5px] ring-inset ring-monte/25 hover:ring-monte hover:bg-hoja",
   suave: "bg-niebla-2 text-monte hover:bg-linea",

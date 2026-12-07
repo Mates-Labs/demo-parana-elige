@@ -30,43 +30,42 @@ type DefSeccion = { slug: string; nombre: string; categorias: { slug: string; no
 
 const DEF_SECCIONES: DefSeccion[] = [
   {
-    slug: "comer",
-    nombre: "Comer",
+    slug: "comidas",
+    nombre: "Comidas",
     categorias: [
-      { slug: "milanesa", nombre: "Milanesa", titulo: "La mejor milanesa de Paraná" },
-      { slug: "pizza", nombre: "Pizza", titulo: "La mejor pizza de Paraná" },
-      { slug: "lomito", nombre: "Lomito", titulo: "El mejor lomito de Paraná" },
-      { slug: "parrilla", nombre: "Parrilla", titulo: "La mejor parrilla de Paraná" },
+      { slug: "restaurantes", nombre: "Restaurantes y bodegones", titulo: "El mejor lugar para comer en Paraná" },
+      { slug: "pizzerias", nombre: "Pizzerías", titulo: "La mejor pizzería de Paraná" },
+      { slug: "parrillas", nombre: "Parrillas", titulo: "La mejor parrilla de Paraná" },
+      { slug: "cafeterias", nombre: "Cafeterías", titulo: "La mejor cafetería de Paraná" },
+      { slug: "heladerias", nombre: "Heladerías", titulo: "La mejor heladería de Paraná" },
     ],
   },
   {
-    slug: "pasear",
-    nombre: "Pasear",
+    slug: "paisajes",
+    nombre: "Paisajes",
     categorias: [
-      { slug: "atardecer", nombre: "Atardecer", titulo: "El mejor lugar para ver el atardecer" },
-      { slug: "plazas-y-parques", nombre: "Plazas y parques", titulo: "La mejor plaza o parque de Paraná" },
+      { slug: "atardeceres", nombre: "Atardeceres", titulo: "El mejor lugar para ver el atardecer" },
       { slug: "rio-y-playas", nombre: "Río y playas", titulo: "El mejor lugar para estar en el río" },
-      { slug: "para-las-visitas", nombre: "Para llevar visitas", titulo: "Adónde llevar a alguien que viene de afuera" },
+      { slug: "miradores", nombre: "Miradores", titulo: "El mejor mirador de Paraná" },
     ],
   },
   {
-    slug: "salir",
-    nombre: "Salir",
+    slug: "lugares",
+    nombre: "Lugares",
+    categorias: [
+      { slug: "plazas-y-parques", nombre: "Plazas y parques", titulo: "La mejor plaza o parque de Paraná" },
+      { slug: "para-las-visitas", nombre: "Para llevar visitas", titulo: "Adónde llevar a alguien que viene de afuera" },
+      { slug: "patrimonio", nombre: "Historia y cultura", titulo: "El lugar con más historia de Paraná" },
+    ],
+  },
+  {
+    slug: "salidas",
+    nombre: "Salidas",
     categorias: [
       { slug: "bares", nombre: "Bares", titulo: "El mejor bar de Paraná" },
       { slug: "cervecerias", nombre: "Cervecerías", titulo: "La mejor cervecería de Paraná" },
       { slug: "para-una-cita", nombre: "Para una cita", titulo: "El mejor lugar para una primera cita" },
     ],
-  },
-  {
-    slug: "cafeterias",
-    nombre: "Cafeterías",
-    categorias: [{ slug: "cafeterias", nombre: "Cafeterías", titulo: "La mejor cafetería de Paraná" }],
-  },
-  {
-    slug: "heladerias",
-    nombre: "Heladerías",
-    categorias: [{ slug: "heladerias", nombre: "Heladerías", titulo: "La mejor heladería de Paraná" }],
   },
 ];
 
@@ -264,19 +263,20 @@ export const LUGARES_SIM: LugarSim[] = [
 type Entrada = [lugar: string, votos: number, semana: number];
 
 export const VOTOS_SIM: Record<string, Entrada[]> = {
-  milanesa: [["bodegon-dona-irma", 412, 21], ["la-barranca-bodegon", 389, 46], ["el-tano-cocina", 301, 12], ["club-los-arenales", 244, 33], ["lo-de-chiche", 198, 9], ["el-patio-de-mirta", 151, 27], ["almacen-urquiza", 97, 4]],
-  pizza: [["horno-pietro", 356, 18], ["la-muzza-de-san-agustin", 341, 52], ["don-cosme", 277, 7], ["napoli-del-litoral", 230, 39], ["piedra-libre", 164, 11], ["la-esquina-de-bajada", 88, 14]],
-  lomito: [["lomiteria-el-tunel", 298, 25], ["carrito-la-costa", 263, 41], ["el-lomo-de-oro", 190, 6], ["lomitos-don-pocho", 171, 19], ["sandwicheria-ruben", 120, 3], ["parador-bajada", 76, 15]],
-  parrilla: [["parrilla-los-ceibos", 334, 14], ["el-fogon-entrerriano", 318, 31], ["brasas-del-puerto", 215, 44], ["rancho-el-espinillo", 187, 8], ["la-tranquera", 142, 12], ["asador-san-agustin", 93, 5]],
-  atardecer: [["costanera-alta", 621, 38], ["mirador-bajada-grande", 498, 57], ["puerto-sanchez", 402, 22], ["costanera-baja", 377, 16], ["mirador-puerto-nuevo", 254, 29], ["parque-urquiza", 199, 6], ["balneario-thompson", 131, 11]],
-  "plazas-y-parques": [["parque-urquiza", 702, 24], ["rosedal-parque-urquiza", 388, 36], ["plaza-1-de-mayo", 265, 9], ["parque-gazzano", 211, 31], ["plaza-alvear", 176, 5], ["anfiteatro-hector-santangelo", 102, 8]],
+  restaurantes: [["bodegon-dona-irma", 412, 21], ["la-barranca-bodegon", 389, 46], ["el-tano-cocina", 301, 12], ["lomiteria-el-tunel", 298, 25], ["carrito-la-costa", 263, 41], ["club-los-arenales", 244, 33], ["lo-de-chiche", 198, 9], ["el-lomo-de-oro", 190, 6], ["lomitos-don-pocho", 171, 19], ["el-patio-de-mirta", 151, 27], ["sandwicheria-ruben", 120, 3], ["almacen-urquiza", 97, 4], ["parador-bajada", 76, 15]],
+  pizzerias: [["horno-pietro", 356, 18], ["la-muzza-de-san-agustin", 341, 52], ["don-cosme", 277, 7], ["napoli-del-litoral", 230, 39], ["piedra-libre", 164, 11], ["la-esquina-de-bajada", 88, 14]],
+  parrillas: [["parrilla-los-ceibos", 334, 14], ["el-fogon-entrerriano", 318, 31], ["brasas-del-puerto", 215, 44], ["rancho-el-espinillo", 187, 8], ["la-tranquera", 142, 12], ["asador-san-agustin", 93, 5]],
+  cafeterias: [["molienda", 368, 22], ["cafe-barranca", 352, 45], ["la-medialuna-de-oro", 296, 9], ["almendra", 241, 34], ["lapacho-cafe", 188, 16], ["cafe-del-puerto", 132, 7], ["tostado-sur", 104, 12]],
+  heladerias: [["helados-sauce", 445, 31], ["polar-del-rio", 410, 58], ["gelato-urquiza", 302, 24], ["la-cremeria", 247, 13], ["nieve-entrerriana", 199, 8], ["helados-bajada", 131, 10], ["el-cucurucho", 87, 6]],
+  atardeceres: [["costanera-alta", 621, 38], ["mirador-bajada-grande", 498, 57], ["puerto-sanchez", 402, 22], ["costanera-baja", 377, 16], ["mirador-puerto-nuevo", 254, 29], ["parque-urquiza", 199, 6], ["balneario-thompson", 131, 11]],
   "rio-y-playas": [["balneario-thompson", 455, 48], ["costanera-baja", 430, 17], ["playa-municipal", 318, 21], ["puerto-sanchez", 260, 12], ["mirador-bajada-grande", 149, 19], ["mirador-puerto-nuevo", 84, 3]],
+  miradores: [["mirador-bajada-grande", 512, 41], ["costanera-alta", 468, 22], ["mirador-puerto-nuevo", 301, 35], ["parque-urquiza", 214, 9], ["puerto-sanchez", 158, 14]],
+  "plazas-y-parques": [["parque-urquiza", 702, 24], ["rosedal-parque-urquiza", 388, 36], ["plaza-1-de-mayo", 265, 9], ["parque-gazzano", 211, 31], ["plaza-alvear", 176, 5], ["anfiteatro-hector-santangelo", 102, 8]],
   "para-las-visitas": [["parque-urquiza", 512, 18], ["tunel-subfluvial", 437, 40], ["costanera-alta", 402, 15], ["catedral-de-parana", 266, 12], ["puerto-sanchez", 198, 9], ["rosedal-parque-urquiza", 150, 22], ["anfiteatro-hector-santangelo", 91, 4]],
+  patrimonio: [["catedral-de-parana", 389, 17], ["plaza-1-de-mayo", 342, 26], ["tunel-subfluvial", 301, 33], ["anfiteatro-hector-santangelo", 176, 8], ["plaza-alvear", 142, 11]],
   bares: [["bar-nandubay", 287, 15], ["patio-sauce", 274, 49], ["la-ochava", 210, 12], ["bar-el-camalote", 195, 23], ["club-de-la-esquina", 133, 6], ["bar-mirasol", 101, 18]],
   cervecerias: [["cerveceria-surubi", 342, 28], ["lupulo-litoral", 301, 11], ["canilla-costera", 255, 43], ["la-birra-del-parque", 204, 17], ["fabrica-arenales", 166, 9], ["barril-sur", 98, 7]],
   "para-una-cita": [["mirador-bajada-grande", 233, 26], ["la-ochava", 219, 14], ["almendra", 180, 30], ["napoli-del-litoral", 162, 8], ["rosedal-parque-urquiza", 140, 19], ["bar-mirasol", 121, 12], ["brasas-del-puerto", 77, 5]],
-  cafeterias: [["molienda", 368, 22], ["cafe-barranca", 352, 45], ["la-medialuna-de-oro", 296, 9], ["almendra", 241, 34], ["lapacho-cafe", 188, 16], ["cafe-del-puerto", 132, 7], ["tostado-sur", 104, 12]],
-  heladerias: [["helados-sauce", 445, 31], ["polar-del-rio", 410, 58], ["gelato-urquiza", 302, 24], ["la-cremeria", 247, 13], ["nieve-entrerriana", 199, 8], ["helados-bajada", 131, 10], ["el-cucurucho", 87, 6]],
 };
 
 /** Persona simulada para el ingreso con Google de prueba. */

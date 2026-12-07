@@ -11,6 +11,7 @@ import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
 import { normalizar, type EntradaIndice, type RankingSim } from "@/lib/simulacion/consultas";
 import { formatearNumero } from "@/lib/visual";
@@ -85,11 +86,16 @@ export function ExploradorRanking({
     <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0">
         {/* Título del ranking */}
-        <header className="pt-5 sm:pt-8">
-          <h1 className="text-[1.625rem] leading-[1.1] sm:text-[2.25rem]">{categoria.titulo}</h1>
-          <p className="mt-1.5 text-[0.9375rem] text-musgo sm:text-base">
-            Ya votaron <Contador valor={total} className="font-bold text-monte" /> personas. Un voto por persona, y lo cambiás cuando quieras.
-          </p>
+        <header className="flex items-center justify-between gap-4 pt-5 sm:pt-8">
+          <div className="min-w-0">
+            <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.5rem]">{categoria.titulo}</h1>
+            <p className="mt-2 text-[0.9375rem] text-musgo sm:text-base">
+              Ya votaron <Contador valor={total} className="font-bold text-monte" /> personas. Un voto por persona, y lo cambiás cuando quieras.
+            </p>
+          </div>
+          <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
+            <IlustracionSeccion slug={["cafeterias", "heladerias", "plazas-y-parques"].includes(categoria.slug) ? categoria.slug : categoria.seccion_slug} className="h-20 w-auto" />
+          </div>
         </header>
 
         {/* Sub-categorías de la sección */}

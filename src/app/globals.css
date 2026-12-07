@@ -1,35 +1,42 @@
 @import "tailwindcss";
 
 /* =============================================================================
-   Paraná Elige · "La planilla del barrio"
+   Paraná Elige · "Costanera ilustrada"
    -----------------------------------------------------------------------------
-   Un ranking que se lee como el tablero de un club: superficies blancas sobre
-   cal fría, bordes de 1px, números de puesto con carácter y un único color de
-   acción (lapacho, el árbol rosa del Parque Urquiza). El marrón del Paraná solo
-   aparece para la tendencia de la semana.
+   Ilustración flat cálida: crema de fondo, azul marino para el texto, naranja
+   coral como único color de acción (token "lapacho") y durazno para tarjetas.
+   Los nombres de token se mantienen del sistema anterior para no tocar lógica.
    ========================================================================== */
 @theme {
   --color-*: initial;
 
   /* Paleta aprobada */
-  --color-cal: #f5f7f6; /* fondo general */
+  --color-cal: #faf6f0; /* fondo general */
   --color-hoja: #ffffff; /* tarjetas y paneles */
-  --color-linea: #dce2df; /* bordes y divisores */
-  --color-monte: #14231f; /* texto principal */
-  --color-musgo: #57655f; /* texto secundario (5.9:1 sobre cal) */
-  --color-lapacho: #b3215a; /* acento único: votar, voto activo, categoría elegida */
-  --color-rio: #8a5a2b; /* solo "Tendencia de la semana" */
+  --color-linea: #eadfd0; /* bordes y divisores */
+  --color-monte: #131e30; /* texto principal */
+  --color-musgo: #565d6e; /* texto secundario (6:1 sobre crema) */
+  --color-lapacho: #f26422; /* acento único: votar, voto activo, categoría elegida */
+  --color-rio: #a8480f; /* solo "Tendencia de la semana" */
 
   /* Derivados (mismo tono, para estados) */
-  --color-lapacho-hover: #9a1b4d;
-  --color-lapacho-oscuro: #8f1a48;
-  --color-lapacho-claro: #f9ebf0;
-  --color-linea-2: #c2ccc7; /* bordes de campos y hover */
-  --color-cal-2: #ebefed; /* bloques neutros, esqueletos */
-  --color-musgo-2: #6b7872; /* solo íconos y texto grande */
+  --color-lapacho-hover: #dc5513;
+  --color-lapacho-oscuro: #b9430c; /* texto naranja legible sobre crema/blanco */
+  --color-lapacho-claro: #fcebd9;
+  --color-linea-2: #d6c7b3; /* bordes de campos y hover */
+  --color-cal-2: #f4eadc; /* bloques neutros, esqueletos */
+  --color-musgo-2: #6f7686; /* solo íconos y texto grande */
   --color-white: #ffffff;
   --color-transparent: transparent;
   --color-current: currentColor;
+
+  /* Paleta ilustrada */
+  --color-durazno: #fcebd9;
+  --color-durazno-2: #f9e0c7;
+  --color-sol: #f7b32b;
+  --color-cielo: #bfe0f5;
+  --color-hoja-verde: #6fa05a;
+  --color-marino: #131e30;
 
   /* Estados */
   --color-error: #b3261e;
@@ -40,31 +47,31 @@
   --color-ok-claro: #e5f1e9;
 
   /* Alias del sistema anterior (los usa el panel /admin, que no se rediseñó) */
-  --color-niebla: #f5f7f6;
-  --color-niebla-2: #ebefed;
-  --color-tinta-2: #57655f;
-  --color-tinta-3: #6b7872;
-  --color-monte-2: #24362f;
-  --color-rio-oscuro: #8a5a2b;
-  --color-rio-claro: #f5ede4;
+  --color-niebla: #faf6f0;
+  --color-niebla-2: #f4eadc;
+  --color-tinta-2: #565d6e;
+  --color-tinta-3: #6f7686;
+  --color-monte-2: #24324b;
+  --color-rio-oscuro: #a8480f;
+  --color-rio-claro: #fcebd9;
   --color-isla: #2f6b45;
   --color-isla-oscuro: #2f6b45;
   --color-isla-claro: #e5f1e9;
 
   /* Tipografías (las carga next/font en layout.tsx) */
-  --font-titulo: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   /* Radios con jerarquía (exterior = interior + padding) */
   --radius-chico: 0.5rem;
-  --radius-medio: 0.75rem;
-  --radius-tarjeta: 1rem;
-  --radius-grande: 1.5rem;
+  --radius-medio: 1rem;
+  --radius-tarjeta: 1.5rem;
+  --radius-grande: 2rem;
 
   /* Sombras: casi nada. Solo lo que flota (hojas, menús, avisos) se despega. */
-  --shadow-suave: 0 1px 2px rgb(20 35 31 / 0.05);
-  --shadow-tarjeta: 0 1px 2px rgb(20 35 31 / 0.05);
-  --shadow-flotante: 0 1px 3px rgb(20 35 31 / 0.08), 0 16px 32px -16px rgb(20 35 31 / 0.28);
+  --shadow-suave: 0 1px 2px rgb(19 30 48 / 0.05);
+  --shadow-tarjeta: 0 1px 2px rgb(19 30 48 / 0.05);
+  --shadow-flotante: 0 1px 3px rgb(19 30 48 / 0.08), 0 16px 32px -16px rgb(19 30 48 / 0.28);
 
   /* Curvas */
   --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
@@ -98,9 +105,9 @@ h2,
 h3,
 h4 {
   font-family: var(--font-titulo);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   text-wrap: balance;
 }
 
@@ -131,7 +138,7 @@ p {
 
 /* Contorno finito en fotos */
 @utility foto-borde {
-  outline: 1px solid rgb(20 35 31 / 0.08);
+  outline: 1px solid rgb(19 30 48 / 0.08);
   outline-offset: -1px;
 }
 
@@ -166,6 +173,15 @@ p {
   &:active:not(:disabled):not([aria-disabled="true"]) {
     transform: scale(0.97);
   }
+}
+
+/* Pin del hero: único movimiento espontáneo de la portada */
+@keyframes flotar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes ola {
+  to { transform: translateX(-50%); }
 }
 
 @keyframes barrido {
@@ -204,7 +220,7 @@ p {
 
 /* Diálogos nativos: fondo y entrada */
 dialog::backdrop {
-  background: rgb(20 35 31 / 0.4);
+  background: rgb(19 30 48 / 0.4);
 }
 
 /* Leaflet con la tipografía y los bordes del sistema */
@@ -229,7 +245,7 @@ dialog::backdrop {
   background: var(--color-hoja) !important;
 }
 .mapa-mosaicos {
-  filter: saturate(0.35) brightness(1.03);
+  filter: saturate(0.55) sepia(0.15) brightness(1.03);
 }
 .pin-lugar {
   background: none !important;

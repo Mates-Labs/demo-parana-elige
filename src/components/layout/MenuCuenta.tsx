@@ -4,6 +4,7 @@
 // círculo que abre un menú con "Mis votos" y "Cerrar sesión".
 
 import { ChevronDown, LogOut, UserRound } from "lucide-react";
+import { LogoGoogle } from "@/components/ui/Icono";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useParticipacion } from "@/components/participacion/Participacion";
@@ -33,17 +34,20 @@ export function MenuCuenta() {
     };
   }, [abierto]);
 
-  if (!listo) return <span className="block h-10 w-[6.5rem]" aria-hidden="true" />;
+  if (!listo) return <span className="block h-12 w-[7.5rem] sm:w-[10.5rem]" aria-hidden="true" />;
 
   if (!sesion) {
     return (
       <button
         type="button"
         onClick={() => pedirIngreso()}
-        className="presionable inline-flex h-10 items-center gap-2 rounded-full border border-linea-2 bg-hoja px-4 text-[0.9375rem] font-bold hover:border-monte"
+        className="presionable inline-flex h-12 items-center gap-2.5 rounded-full bg-monte pr-4 pl-2 text-[0.9375rem] font-bold text-white hover:bg-monte-2 sm:pr-6 sm:pl-3 sm:text-[1rem]"
       >
-        <UserRound className="size-[1.125rem]" aria-hidden="true" />
-        Ingresar
+        <span className="flex size-8 items-center justify-center rounded-full bg-white">
+          <LogoGoogle className="size-[1.125rem]" />
+        </span>
+        <span className="hidden sm:inline">Iniciar sesión</span>
+        <span className="sm:hidden">Ingresar</span>
       </button>
     );
   }
@@ -57,15 +61,15 @@ export function MenuCuenta() {
         aria-expanded={abierto}
         aria-haspopup="menu"
         aria-label={`Tu cuenta: ${sesion.nombre}`}
-        className="presionable flex h-10 items-center gap-1 rounded-full border border-linea bg-hoja py-1 pr-2.5 pl-1 hover:border-linea-2"
+        className="presionable flex h-12 items-center gap-1 rounded-full border border-linea bg-hoja py-1 pr-2.5 pl-1 hover:border-linea-2"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-monte text-[0.9375rem] font-bold text-white">{inicial}</span>
+        <span className="flex size-10 items-center justify-center rounded-full bg-lapacho text-[1rem] font-bold text-white">{inicial}</span>
         <ChevronDown className={`size-4 text-musgo transition-transform duration-150 ${abierto ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {abierto && (
         <div
           role="menu"
-          className="absolute top-12 right-0 z-50 w-64 origin-top-right rounded-tarjeta border border-linea bg-hoja p-1.5 shadow-flotante motion-safe:animate-[aparecer_140ms_var(--ease-salida)]"
+          className="absolute top-14 right-0 z-50 w-64 origin-top-right rounded-tarjeta border border-linea bg-hoja p-1.5 shadow-flotante motion-safe:animate-[aparecer_140ms_var(--ease-salida)]"
         >
           <div className="px-3 pt-2 pb-2.5">
             <p className="truncate font-bold">{sesion.nombre}</p>

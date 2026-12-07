@@ -18,7 +18,7 @@ const PREGUNTAS = [
   },
   {
     p: "¿Cuántas veces puedo votar?",
-    r: "Una vez por categoría. Podés votar en todas: tu milanesa, tu atardecer, tu cafetería.",
+    r: "Una vez por categoría. Podés votar en todas: tu restaurante, tu atardecer, tu cafetería.",
   },
   {
     p: "¿Qué es la tendencia de la semana?",
