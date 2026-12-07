@@ -56,6 +56,13 @@ export type Temporada = {
 /** Temporada activa + si en este momento se puede votar. */
 export type TemporadaActual = Temporada & { abierta: boolean };
 
+/** Campos de Google Maps compartidos por `Lugar` y `LugarResumen`. */
+export type DatosGoogle = {
+  ratingGoogle: number | null;
+  resenasGoogle: number | null;
+  mapsUrl: string | null;
+};
+
 export type Lugar = {
   id: string;
   slug: string;
@@ -69,6 +76,12 @@ export type Lugar = {
   instagram: string | null;
   estado: EstadoModeracion;
   es_ejemplo: boolean;
+  /** Valoración promedio en Google Maps (1 decimal, 1 a 5). null = sin dato. */
+  ratingGoogle: number | null;
+  /** Cantidad de reseñas en Google Maps (entero). null = sin dato. */
+  resenasGoogle: number | null;
+  /** Link a la ficha del lugar en Google Maps. null = sin dato. */
+  mapsUrl: string | null;
 };
 
 /** Foto pública (bucket "fotos"). `url` ya es la URL pública lista para <Image>. */
@@ -91,6 +104,12 @@ export type LugarResumen = {
   lat: number | null;
   lng: number | null;
   es_ejemplo: boolean;
+  /** Valoración promedio en Google Maps (1 decimal, 1 a 5). null = sin dato. */
+  ratingGoogle: number | null;
+  /** Cantidad de reseñas en Google Maps (entero). null = sin dato. */
+  resenasGoogle: number | null;
+  /** Link a la ficha del lugar en Google Maps. null = sin dato. */
+  mapsUrl: string | null;
   /** Foto de portada aprobada (o la primera aprobada). null = usar ilustración / foto de ejemplo. */
   foto: Foto | null;
 };

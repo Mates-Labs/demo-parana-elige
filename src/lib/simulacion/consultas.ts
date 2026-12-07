@@ -52,6 +52,9 @@ export function resumenLugar(l: LugarSim): LugarResumen {
     lat: l.lat,
     lng: l.lng,
     es_ejemplo: l.es_ejemplo,
+    ratingGoogle: l.ratingGoogle,
+    resenasGoogle: l.resenasGoogle,
+    mapsUrl: l.mapsUrl,
     foto: l.foto,
   };
 }

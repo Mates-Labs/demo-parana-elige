@@ -1,13 +1,18 @@
 // MODO SIMULACIÓN · Datos con la misma forma que la base real.
 //
-// Los LUGARES son reales de Paraná, Entre Ríos: nombre, dirección y coordenadas
-// salen de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL). El link
-// "Cómo llegar" usa esas coordenadas en Google Maps. Las descripciones se apoyan
-// solo en lo que dice OSM (tipo de local, cocina, horarios). No hay valoraciones
-// de Google: no se pueden traer sin su API. Las fotos son libres de Wikimedia
-// Commons, con autor y licencia. Los VOTOS son de demostración, no de gente real.
+// Los LUGARES son reales de Paraná, Entre Ríos. Sus datos (nombre, dirección,
+// coordenadas, valoración y cantidad de reseñas) se consultaron en Google Maps el
+// 07/12/2026 (ver FECHA_CONSULTA_GOOGLE); `maps` guarda el link a cada ficha.
+// Los lugares que todavía no tienen `rating`/`maps` conservan nombre, dirección
+// y coordenadas de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL), y sus
+// descripciones se apoyan solo en lo que dice OSM (tipo de local, cocina,
+// horarios). El link "Cómo llegar" usa las coordenadas en Google Maps. Las fotos
+// son libres de Wikimedia Commons, con autor y licencia. Los VOTOS son de
+// demostración, no de gente real.
 
 import type { CategoriaConSeccion, Foto, Lugar, Seccion } from "@/lib/tipos";
+
+export { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
 
 /** Etiquetas de contexto (chips) que ayudan a decidir sin leer. */
 export const ETIQUETAS = [
@@ -158,6 +163,12 @@ type DefLugar = {
   /** Coordenadas de OpenStreetMap: dan el pin del mapa y el link "Cómo llegar". */
   lat?: number;
   lng?: number;
+  /** Valoración en Google Maps (1 decimal) al FECHA_CONSULTA_GOOGLE. */
+  rating?: number;
+  /** Cantidad de reseñas en Google Maps al FECHA_CONSULTA_GOOGLE. */
+  resenas?: number;
+  /** Link a la ficha del lugar en Google Maps. */
+  maps?: string;
 };
 
 const PUBLICOS: DefLugar[] = [
@@ -229,6 +240,9 @@ function crearLugar(d: DefLugar): LugarSim {
     instagram: null,
     estado: "aprobado",
     es_ejemplo: false,
+    ratingGoogle: d.rating ?? null,
+    resenasGoogle: d.resenas ?? null,
+    mapsUrl: d.maps ?? null,
     foto: foto(d.slug),
     etiquetas: d.etiquetas,
   };
