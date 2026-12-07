@@ -18,6 +18,9 @@ export default function PaginaMapa() {
     lng: l.lng,
     mejorPosicion: l.mejorPosicion,
     mejorCategoria: l.mejorCategoria,
+    ratingGoogle: l.ratingGoogle,
+    resenasGoogle: l.resenasGoogle,
+    mapsUrl: l.mapsUrl,
   }));
   return <ExploradorMapa lugares={lugares} />;
 }

@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
+import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
 import { Contenedor } from "@/components/ui/Varios";
 import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
 
@@ -115,6 +116,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
                   <span>{[lugar.barrio, lugar.direccion].filter(Boolean).join(" · ")}</span>
                 </p>
               )}
+              <EstrellasGoogle rating={lugar.ratingGoogle} resenas={lugar.resenasGoogle} variante="completa" className="mt-3" />
               {lugar.descripcion && <p className="mt-3 max-w-[56ch] text-[1.0625rem]">{lugar.descripcion}</p>}
               {lugar.es_ejemplo && <p className="mt-2 text-[0.875rem] text-musgo">Lugar de ejemplo para la versión de prueba.</p>}
             </div>
@@ -129,7 +131,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
               </ul>
             )}
 
-            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} />
+            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} mapsUrl={lugar.mapsUrl} />
 
             {rankings.length > 0 && (
               <section aria-labelledby="en-rankings" className="mt-2">

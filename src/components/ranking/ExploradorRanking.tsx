@@ -13,6 +13,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
+import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
+import { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
 import { normalizar, type EntradaIndice, type RankingSim } from "@/lib/simulacion/consultas";
 import { formatearNumero } from "@/lib/visual";
 import { useRankingVivo, type PuestoVivo } from "./useRankingVivo";
@@ -79,6 +81,7 @@ export function ExploradorRanking({
     });
   }
 
+  const hayValoraciones = useMemo(() => puestos.some((p) => p.lugar.ratingGoogle !== null), [puestos]);
   const lider = puestos[0];
   const votadoNombre = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar.nombre : null;
 
@@ -159,9 +162,20 @@ export function ExploradorRanking({
           {q ? `${visibles.length} ${visibles.length === 1 ? "resultado" : "resultados"}` : ""}
         </div>
 
+        {visibles.length > 0 && hayValoraciones && (
+          <p className="mt-4 flex items-start gap-1.5 text-[0.8125rem] leading-snug text-musgo">
+            <svg viewBox="0 0 20 20" className="mt-px size-3.5 shrink-0" aria-hidden="true" focusable="false">
+              <path d="M10 1.6l2.47 5.3 5.8.68-4.29 3.96 1.15 5.73L10 14.4l-5.13 2.87 1.15-5.73L1.73 7.58l5.8-.68L10 1.6z" className="fill-sol" />
+            </svg>
+            <span>
+              Valoración de Google Maps, consultada el {FECHA_CONSULTA_GOOGLE}.<span className="lg:hidden"> Los votos iniciales son de demostración.</span>
+            </span>
+          </p>
+        )}
+
         {visibles.length > 0 ? (
           <LayoutGroup>
-            <ol className="mt-4 overflow-hidden rounded-tarjeta border border-linea bg-hoja" aria-label={`Ranking: ${categoria.nombre}`}>
+            <ol className={`${hayValoraciones ? "mt-2.5" : "mt-4"} overflow-hidden rounded-tarjeta border border-linea bg-hoja`} aria-label={`Ranking: ${categoria.nombre}`}>
               {visibles.map((p) => (
                 <motion.li
                   key={p.lugar.id}
@@ -387,6 +401,11 @@ function Fila({ puesto: p, orden, alVotar }: { puesto: PuestoVivo; orden: Orden;
             <Contador valor={p.votos} /> {p.votos === 1 ? "voto" : "votos"}
           </span>
         </p>
+        {p.lugar.ratingGoogle !== null && (
+          <p className="mt-1" title={`Valoración de Google Maps, consultada el ${FECHA_CONSULTA_GOOGLE}`}>
+            <EstrellasGoogle rating={p.lugar.ratingGoogle} resenas={p.lugar.resenasGoogle} />
+          </p>
+        )}
         {orden === "semana" && (
           <p className="mt-0.5 inline-flex items-center gap-1 text-[0.9375rem] font-bold text-rio">
             <TrendingUp className="size-3.5" aria-hidden="true" />

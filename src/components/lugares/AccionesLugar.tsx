@@ -9,8 +9,20 @@ import { useToast } from "@/components/ui/Toasts";
 const claseAccion =
   "presionable inline-flex h-11 items-center justify-center gap-2 rounded-full border border-linea-2 bg-hoja px-4 text-[0.9375rem] font-bold hover:border-monte";
 
-export function AccionesLugar({ nombre, lat, lng }: { nombre: string; lat: number | null; lng: number | null }) {
+export function AccionesLugar({
+  nombre,
+  lat,
+  lng,
+  mapsUrl = null,
+}: {
+  nombre: string;
+  lat: number | null;
+  lng: number | null;
+  /** Ficha del lugar en Google Maps. Si no hay, se arma la ruta por coordenadas. */
+  mapsUrl?: string | null;
+}) {
   const toast = useToast();
+  const destino = mapsUrl ?? (lat !== null && lng !== null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : null);
 
   async function compartir() {
     const url = window.location.href;
@@ -32,15 +44,15 @@ export function AccionesLugar({ nombre, lat, lng }: { nombre: string; lat: numbe
 
   return (
     <div className="flex flex-wrap gap-2">
-      {lat !== null && lng !== null && (
+      {destino && (
         <a
-          href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+          href={destino}
           target="_blank"
           rel="noopener noreferrer"
           className={claseAccion}
         >
           <Navigation className="size-4" aria-hidden="true" />
-          Cómo llegar
+          {mapsUrl ? "Ver en Google Maps" : "Cómo llegar"}
         </a>
       )}
       <button type="button" onClick={compartir} className={claseAccion}>
