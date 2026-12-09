@@ -1,15 +1,18 @@
 // Vista de un ranking (Server Component): arma los datos y monta el selector
-// de secciones y el explorador. La usan la portada (/) y /ranking/[slug].
+// de secciones y el explorador. La usa /ranking/[slug].
 
 import { Contenedor } from "@/components/ui/Varios";
-import { obtenerIndiceBusqueda, obtenerRanking, obtenerSecciones, type RankingSim } from "@/lib/simulacion/consultas";
+import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
+import { obtenerIndiceBusqueda } from "@/lib/datos/lugares";
+import type { RankingCategoria } from "@/lib/tipos";
 import { ExploradorRanking } from "./ExploradorRanking";
 import { SelectorSecciones } from "./SelectorSecciones";
 
-export function VistaRanking({ ranking }: { ranking: RankingSim }) {
-  const secciones = obtenerSecciones();
-  const seccion = secciones.find((s) => s.slug === ranking.categoria.seccion_slug);
-  const selector = secciones.map((s) => ({ slug: s.slug, nombre: s.nombre, href: `/ranking/${s.categorias[0]?.slug ?? ""}` }));
+export async function VistaRanking({ ranking }: { ranking: RankingCategoria }) {
+  const [secciones, indice] = await Promise.all([obtenerSeccionesConCategorias(), obtenerIndiceBusqueda()]);
+  const lista = secciones ?? [];
+  const seccion = lista.find((s) => s.slug === ranking.categoria.seccion_slug);
+  const selector = lista.map((s) => ({ slug: s.slug, nombre: s.nombre, href: `/ranking/${s.categorias[0]?.slug ?? ""}` }));
 
   return (
     <>
@@ -18,18 +21,13 @@ export function VistaRanking({ ranking }: { ranking: RankingSim }) {
         <Contenedor>
           <ExploradorRanking
             ranking={ranking}
-            indice={obtenerIndiceBusqueda()}
+            indice={indice}
             otrasCategorias={(seccion?.categorias ?? []).map((c) => ({ slug: c.slug, nombre: c.nombre }))}
           />
         </Contenedor>
       </main>
     </>
   );
-}
-
-/** Ranking para un slug, o null (la página decide el 404). */
-export function rankingPara(slug: string) {
-  return obtenerRanking(slug);
 }
 
 /** Esqueleto con la forma del ranking (mientras llega una categoría nueva). */

@@ -54,7 +54,11 @@ export default function PaginaSobre() {
           ))}
         </dl>
         <p className="mt-6 text-[0.9375rem] text-musgo">
-          Esta es una versión de prueba: los votos y el ingreso con Google son simulados y se guardan solo en tu navegador.{" "}
+          Para votar ingresás con Google y confirmás que tenés 18 años o más.{" "}
+          <Link href="/terminos" className="font-bold text-monte underline underline-offset-4">
+            Términos
+          </Link>{" "}
+          ·{" "}
           <Link href="/privacidad" className="font-bold text-monte underline underline-offset-4">
             Privacidad
           </Link>

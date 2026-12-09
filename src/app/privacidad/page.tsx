@@ -24,8 +24,7 @@ export default function PaginaPrivacidad() {
             cuando quieras.
           </p>
           <p className="rounded-tarjeta border border-linea bg-hoja px-5 py-4 text-[0.9375rem] text-musgo">
-            Versión de prueba: por ahora no se envía nada a ningún servidor. La sesión, los votos y las propuestas se guardan solo
-            en este navegador (localStorage) y se borran si limpiás los datos del sitio.
+            Borrador: este texto se va a reemplazar por la política de privacidad completa antes del lanzamiento.
           </p>
         </div>
       </Contenedor>

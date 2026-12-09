@@ -8,9 +8,9 @@ import { useVotar } from "@/components/participacion/Participacion";
 import { IconoCategoria } from "@/components/ranking/iconos";
 import { useRankingVivo } from "@/components/ranking/useRankingVivo";
 import { BotonVoto, Contador } from "@/components/ranking/Voto";
-import type { RankingSim } from "@/lib/simulacion/consultas";
+import type { RankingCategoria } from "@/lib/tipos";
 
-export function RankingsDeLugar({ rankings, lugarId }: { rankings: RankingSim[]; lugarId: string }) {
+export function RankingsDeLugar({ rankings, lugarId }: { rankings: RankingCategoria[]; lugarId: string }) {
   return (
     <ul className="divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
       {rankings.map((r) => (
@@ -20,8 +20,8 @@ export function RankingsDeLugar({ rankings, lugarId }: { rankings: RankingSim[];
   );
 }
 
-function FilaRankingLugar({ ranking, lugarId }: { ranking: RankingSim; lugarId: string }) {
-  const { puestos } = useRankingVivo(ranking);
+function FilaRankingLugar({ ranking, lugarId }: { ranking: RankingCategoria; lugarId: string }) {
+  const { puestos, total } = useRankingVivo(ranking);
   const votar = useVotar();
   const p = puestos.find((x) => x.lugar.id === lugarId);
   if (!p) return null;
@@ -35,11 +35,21 @@ function FilaRankingLugar({ ranking, lugarId }: { ranking: RankingSim; lugarId: 
       </span>
       <div className="min-w-0 flex-1">
         <Link href={`/ranking/${categoria.slug}`} className="font-bold hover:underline hover:underline-offset-4">
-          <span className="font-titulo text-[1.125rem] font-semibold num">#{p.posicion}</span> en {categoria.nombre}
+          {total === 0 ? (
+            <>Ranking de {categoria.nombre.toLowerCase()}</>
+          ) : (
+            <>
+              <span className="font-titulo text-[1.125rem] font-semibold num">#{p.posicion}</span> en {categoria.nombre}
+            </>
+          )}
         </Link>
         <p className="flex flex-wrap items-center gap-x-1.5 text-[0.9375rem] text-musgo">
           <span>
-            <Contador valor={p.votos} /> votos
+            {total === 0 ? "Todavía sin votos" : (
+              <>
+                <Contador valor={p.votos} /> {p.votos === 1 ? "voto" : "votos"}
+              </>
+            )}
           </span>
           {p.votosSemana > 0 && (
             <span className="inline-flex items-center gap-1 text-rio">

@@ -1,20 +1,44 @@
 "use client";
 
-// Participación: ingreso con Google (simulado), voto y propuesta de lugares.
-// Un solo proveedor en el layout monta la hoja de ingreso y la de propuesta,
-// y expone:
-//   useVotar()          → votar / cambiar / quitar, con ingreso si hace falta
-//   useParticipacion()  → pedirIngreso(), abrirPropuesta()
+// Participación: ingreso con Google, aceptación de Términos, voto y propuesta de
+// lugares. Un solo proveedor en el layout monta las hojas y expone:
+//   useVotar()          → votar / cambiar el voto (pide ingreso y Términos si hace falta)
+//   useParticipacion()  → pedirIngreso(), abrirPropuesta(), secciones para el formulario
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useSesion } from "@/components/auth/SesionProvider";
 import { useToast } from "@/components/ui/Toasts";
-import { iniciarSesion, useSimulacion, votar, type DatosVoto } from "@/lib/simulacion/store";
+import { aceptarTerminos } from "@/lib/acciones/cuenta";
+import { votar as votarEnServidor } from "@/lib/acciones/votar";
+import { VERSION_TERMINOS } from "@/lib/terminos";
+import { HojaConsentimiento } from "./HojaConsentimiento";
 import { HojaIngreso } from "./HojaIngreso";
 import { HojaPropuesta, type PrefillPropuesta } from "./HojaPropuesta";
 
+/** Secciones y categorías ACTIVAS para el selector del formulario de propuesta. */
+export type SeccionParaPropuesta = {
+  slug: string;
+  nombre: string;
+  categorias: { id: string; slug: string; nombre: string }[];
+};
+
+export type DatosVoto = {
+  categoriaId: string;
+  categoriaSlug: string;
+  categoriaNombre: string;
+  lugarId: string;
+  lugarSlug: string;
+  lugarNombre: string;
+};
+
 type Api = {
-  pedirIngreso: (opciones?: { motivo?: string; despues?: () => void }) => void;
+  /** Abre la hoja de ingreso con Google. `motivo` = lugar que quería votar. Al volver del login el voto pendiente sale solo. */
+  pedirIngreso: (opciones?: { motivo?: string }) => void;
+  /** Exige haber aceptado los Términos: si falta, abre la hoja y llama a `despues` al aceptar. */
+  pedirConsentimiento: (despues?: () => void) => void;
   abrirPropuesta: (prefill?: PrefillPropuesta) => void;
+  votar: (datos: DatosVoto) => void;
+  secciones: SeccionParaPropuesta[];
 };
 
 const Contexto = createContext<Api | null>(null);
@@ -25,15 +49,52 @@ export function useParticipacion(): Api {
   return api;
 }
 
-export function ProveedorParticipacion({ children }: { children: ReactNode }) {
+const CLAVE_PENDIENTE = "parana-elige:voto-pendiente";
+
+function guardarPendiente(datos: DatosVoto) {
+  try {
+    window.sessionStorage.setItem(CLAVE_PENDIENTE, JSON.stringify(datos));
+  } catch {
+    // Sin sessionStorage (modo privado estricto): la persona vuelve a tocar "Votar" al regresar.
+  }
+}
+
+function tomarPendiente(): DatosVoto | null {
+  try {
+    const crudo = window.sessionStorage.getItem(CLAVE_PENDIENTE);
+    if (!crudo) return null;
+    window.sessionStorage.removeItem(CLAVE_PENDIENTE);
+    const d = JSON.parse(crudo) as Partial<DatosVoto>;
+    if (typeof d.categoriaId === "string" && typeof d.lugarId === "string" && typeof d.lugarNombre === "string") {
+      return {
+        categoriaId: d.categoriaId,
+        categoriaSlug: d.categoriaSlug ?? "",
+        categoriaNombre: d.categoriaNombre ?? "",
+        lugarId: d.lugarId,
+        lugarSlug: d.lugarSlug ?? "",
+        lugarNombre: d.lugarNombre,
+      };
+    }
+  } catch {
+    // Dato corrupto: se descarta.
+  }
+  return null;
+}
+
+export function ProveedorParticipacion({ secciones, children }: { secciones: SeccionParaPropuesta[]; children: ReactNode }) {
   const toast = useToast();
+  const { sesion, listo, perfilListo, votos, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, marcarConsentimiento } = useSesion();
   const [ingreso, setIngreso] = useState<{ abierto: boolean; motivo?: string }>({ abierto: false });
-  const [conectando, setConectando] = useState(false);
-  const despues = useRef<(() => void) | null>(null);
+  const [consentimiento, setConsentimiento] = useState<{ abierto: boolean; enviando: boolean; error: string | null }>({
+    abierto: false,
+    enviando: false,
+    error: null,
+  });
+  const despuesConsentimiento = useRef<(() => void) | null>(null);
+  const votando = useRef(false);
   const [propuesta, setPropuesta] = useState<{ abierta: boolean; prefill?: PrefillPropuesta; clave: number }>({ abierta: false, clave: 0 });
 
   const pedirIngreso = useCallback<Api["pedirIngreso"]>((opciones) => {
-    despues.current = opciones?.despues ?? null;
     setIngreso({ abierto: true, motivo: opciones?.motivo });
   }, []);
 
@@ -41,31 +102,140 @@ export function ProveedorParticipacion({ children }: { children: ReactNode }) {
     setPropuesta((p) => ({ abierta: true, prefill, clave: p.clave + 1 }));
   }, []);
 
-  async function conectar() {
-    setConectando(true);
-    const r = await iniciarSesion();
-    setConectando(false);
-    setIngreso({ abierto: false });
-    const accion = despues.current;
-    despues.current = null;
-    if (accion) accion();
-    else if (r.ok) toast.exito(r.mensaje);
+  const abrirConsentimiento = useCallback((despues?: () => void) => {
+    despuesConsentimiento.current = despues ?? null;
+    setConsentimiento({ abierto: true, enviando: false, error: null });
+  }, []);
+
+  const pedirConsentimiento = useCallback<Api["pedirConsentimiento"]>(
+    (despues) => {
+      if (sesion?.consentimiento) despues?.();
+      else abrirConsentimiento(despues);
+    },
+    [sesion?.consentimiento, abrirConsentimiento],
+  );
+
+  const enviarVotoRef = useRef<(datos: DatosVoto) => Promise<void>>(async () => {});
+
+  // El voto en sí: voto optimista, servidor, y reversa si el servidor lo rechaza.
+  const enviarVoto = useCallback(
+    async (datos: DatosVoto) => {
+      if (votando.current) return;
+      if (votos[datos.categoriaId] === datos.lugarId) {
+        toast.info(`Ya votaste por ${datos.lugarNombre}. Para cambiarlo, votá otro lugar.`);
+        return;
+      }
+      votando.current = true;
+      const { lugarAnteriorId } = aplicarVotoLocal(datos.categoriaId, datos.lugarId);
+      try {
+        const r = await votarEnServidor(datos.categoriaId, datos.lugarId);
+        if (r.ok) {
+          confirmarVoto(datos.categoriaId, r.datos.conteos);
+          if (r.datos.resultado === "cambio") toast.exito(`Cambiaste tu voto: ahora es para ${datos.lugarNombre}.`);
+          else toast.exito(`Votaste por ${datos.lugarNombre}.`);
+          return;
+        }
+        revertirVotoLocal(datos.categoriaId, datos.lugarId, lugarAnteriorId);
+        if (r.codigo === "sin_sesion") {
+          guardarPendiente(datos);
+          pedirIngreso({ motivo: datos.lugarNombre });
+        } else if (r.codigo === "sin_consentimiento") {
+          abrirConsentimiento(() => void enviarVotoRef.current(datos));
+        } else {
+          // baneado, limite, temporada_cerrada, categoria_inactiva, error...: el servidor ya redactó el mensaje.
+          toast.error(r.mensaje);
+        }
+      } catch {
+        revertirVotoLocal(datos.categoriaId, datos.lugarId, lugarAnteriorId);
+        toast.error("No pudimos registrar tu voto. Revisá tu conexión y probá de nuevo.");
+      } finally {
+        votando.current = false;
+      }
+    },
+    [votos, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, toast, pedirIngreso, abrirConsentimiento],
+  );
+  useEffect(() => {
+    enviarVotoRef.current = enviarVoto;
+  }, [enviarVoto]);
+
+  const votar = useCallback<Api["votar"]>(
+    (datos) => {
+      if (!listo) return;
+      if (!sesion) {
+        guardarPendiente(datos);
+        pedirIngreso({ motivo: datos.lugarNombre });
+        return;
+      }
+      if (!perfilListo) {
+        // Todavía se está leyendo el perfil: el voto sale solo en cuanto llega.
+        guardarPendiente(datos);
+        return;
+      }
+      if (sesion.baneado) {
+        toast.error("Tu cuenta está suspendida y no puede votar. Si creés que es un error, escribinos.");
+        return;
+      }
+      if (!sesion.consentimiento) {
+        abrirConsentimiento(() => void enviarVotoRef.current(datos));
+        return;
+      }
+      void enviarVoto(datos);
+    },
+    [listo, sesion, perfilListo, toast, pedirIngreso, abrirConsentimiento, enviarVoto],
+  );
+
+  // Volvió del login con Google con un voto pendiente: se completa solo.
+  const votarRef = useRef(votar);
+  useEffect(() => {
+    votarRef.current = votar;
+  }, [votar]);
+  const hayPerfil = Boolean(sesion) && perfilListo;
+  useEffect(() => {
+    if (!listo || !hayPerfil) return;
+    const pendiente = tomarPendiente();
+    if (pendiente) votarRef.current(pendiente);
+  }, [listo, hayPerfil]);
+
+  async function aceptar() {
+    setConsentimiento((c) => ({ ...c, enviando: true, error: null }));
+    try {
+      const r = await aceptarTerminos({ version: VERSION_TERMINOS, mayorDe18: true });
+      if (!r.ok) {
+        setConsentimiento((c) => ({ ...c, enviando: false, error: r.mensaje }));
+        return;
+      }
+      marcarConsentimiento();
+      setConsentimiento({ abierto: false, enviando: false, error: null });
+      const accion = despuesConsentimiento.current;
+      despuesConsentimiento.current = null;
+      accion?.();
+    } catch {
+      setConsentimiento((c) => ({ ...c, enviando: false, error: "No pudimos guardar tu aceptación. Revisá tu conexión y probá de nuevo." }));
+    }
   }
 
-  const api = useMemo(() => ({ pedirIngreso, abrirPropuesta }), [pedirIngreso, abrirPropuesta]);
+  const api = useMemo(
+    () => ({ pedirIngreso, pedirConsentimiento, abrirPropuesta, votar, secciones }),
+    [pedirIngreso, pedirConsentimiento, abrirPropuesta, votar, secciones],
+  );
 
   return (
     <Contexto.Provider value={api}>
       {children}
       <HojaIngreso
-        abierto={ingreso.abierto}
+        abierto={ingreso.abierto && !sesion}
         motivo={ingreso.motivo}
-        conectando={conectando}
-        alConectar={conectar}
+        alCerrar={() => setIngreso({ abierto: false })}
+      />
+      <HojaConsentimiento
+        abierto={consentimiento.abierto}
+        enviando={consentimiento.enviando}
+        error={consentimiento.error}
+        alAceptar={() => void aceptar()}
         alCerrar={() => {
-          if (conectando) return;
-          despues.current = null;
-          setIngreso({ abierto: false });
+          if (consentimiento.enviando) return;
+          despuesConsentimiento.current = null;
+          setConsentimiento({ abierto: false, enviando: false, error: null });
         }}
       />
       <HojaPropuesta
@@ -78,34 +248,7 @@ export function ProveedorParticipacion({ children }: { children: ReactNode }) {
   );
 }
 
-/** Vota, cambia o quita el voto. Sin sesión, abre el ingreso y vota al volver. */
+/** Vota o cambia el voto. Sin sesión abre el ingreso y vota al volver; sin Términos los pide antes. */
 export function useVotar() {
-  const { sesion } = useSimulacion();
-  const { pedirIngreso } = useParticipacion();
-  const toast = useToast();
-
-  return useCallback(
-    (datos: DatosVoto) => {
-      const ejecutar = () => {
-        const r = votar(datos);
-        if (!r.ok) {
-          toast.error(r.mensaje);
-          return;
-        }
-        if (r.datos.resultado === "quitado")
-          toast.info(`Quitaste tu voto a ${datos.lugarNombre}.`, {
-            texto: "Deshacer",
-            alHacer: () => {
-              const otra = votar(datos);
-              if (otra.ok) toast.exito(`Tu voto vuelve a ser para ${datos.lugarNombre}.`);
-            },
-          });
-        else if (r.datos.resultado === "cambio") toast.exito(`Cambiaste tu voto: ahora es para ${datos.lugarNombre}.`);
-        else toast.exito(`Votaste por ${datos.lugarNombre}.`);
-      };
-      if (!sesion) pedirIngreso({ motivo: datos.lugarNombre, despues: ejecutar });
-      else ejecutar();
-    },
-    [sesion, pedirIngreso, toast],
-  );
+  return useParticipacion().votar;
 }
