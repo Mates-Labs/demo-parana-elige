@@ -2,16 +2,14 @@
 
 // Mapa + lista. Tocar un pin marca el lugar en la lista y viceversa.
 // Celular: mapa arriba, lista abajo. Escritorio: lista a la izquierda.
-// El lugar elegido se muestra en una tarjeta flotante sobre el mapa, con la
-// valoración de Google Maps (si la hay) y los accesos a la ficha y a Maps.
+// El lugar elegido se muestra en una tarjeta flotante sobre el mapa, con los
+// accesos a la ficha y a "Cómo llegar".
 
 import { ChevronRight, Navigation, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
-import { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
 import { normalizar } from "@/lib/simulacion/consultas";
 
 /** Lugares que muestra la lista por tanda. */
@@ -30,14 +28,11 @@ export type LugarMapaVista = {
   lng: number;
   mejorPosicion: number | null;
   mejorCategoria: string | null;
-  ratingGoogle: number | null;
-  resenasGoogle: number | null;
-  mapsUrl: string | null;
 };
 
-/** Link a Google Maps: la ficha del lugar si la tenemos; si no, la ruta por coordenadas. */
+/** Link a Maps con la ruta por coordenadas. */
 function linkMaps(l: LugarMapaVista) {
-  return l.mapsUrl ?? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`;
 }
 
 export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
@@ -148,12 +143,6 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
                   <X className="size-[1.125rem]" aria-hidden="true" />
                 </button>
               </div>
-              {lugarElegido.ratingGoogle !== null && (
-                <div className="mt-2">
-                  <EstrellasGoogle rating={lugarElegido.ratingGoogle} resenas={lugarElegido.resenasGoogle} />
-                  <p className="mt-1 text-[0.75rem] leading-snug text-musgo">Valoración de Google Maps, consultada el {FECHA_CONSULTA_GOOGLE}</p>
-                </div>
-              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href={`/lugar/${lugarElegido.slug}`}
@@ -169,7 +158,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
                   className="presionable inline-flex h-11 items-center gap-2 rounded-full border border-linea-2 bg-hoja px-4 text-[0.9375rem] font-bold hover:border-monte"
                 >
                   <Navigation className="size-4" aria-hidden="true" />
-                  {lugarElegido.mapsUrl ? "Google Maps" : "Cómo llegar"}
+                  Cómo llegar
                 </a>
               </div>
             </motion.section>
@@ -242,7 +231,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
                     href={linkMaps(l)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={l.mapsUrl ? `Ver ${l.nombre} en Google Maps` : `Cómo llegar a ${l.nombre}`}
+                    aria-label={`Cómo llegar a ${l.nombre}`}
                     className="flex size-11 shrink-0 items-center justify-center rounded-full text-musgo hover:bg-cal hover:text-monte"
                   >
                     <Navigation className="size-[1.125rem]" aria-hidden="true" />

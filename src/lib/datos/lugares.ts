@@ -13,11 +13,10 @@ import {
   COLUMNAS_FOTO,
   COLUMNAS_LUGAR_RESUMEN,
   porcentaje,
-  SIN_DATOS_GOOGLE,
   type FilaFoto,
   type FilaLugarResumen,
 } from "@/lib/datos/mapeos";
-import type { DatosGoogle, Lugar, LugarDetalle, LugarMapa, RankingDeLugar } from "@/lib/tipos";
+import type { Lugar, LugarDetalle, LugarMapa, RankingDeLugar } from "@/lib/tipos";
 
 export const TAG_LUGARES = "lugares";
 export const tagLugar = (slug: string) => `lugar:${slug}`;
@@ -25,7 +24,7 @@ export const tagLugar = (slug: string) => `lugar:${slug}`;
 const COLUMNAS_LUGAR =
   "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, estado, es_ejemplo";
 
-type FilaLugar = Omit<Lugar, keyof DatosGoogle | "rubroGoogle"> & { fotos: FilaFoto[] | null };
+type FilaLugar = Omit<Lugar, "rubro"> & { fotos: FilaFoto[] | null };
 
 /**
  * Perfil público de un lugar APROBADO: datos, fotos aprobadas (portada primero)
@@ -92,7 +91,7 @@ export async function obtenerLugar(slug: string): Promise<LugarDetalle | null> {
 
   const { fotos: _sinFotos, ...lugar } = fila;
   void _sinFotos;
-  return { ...lugar, ...SIN_DATOS_GOOGLE, rubroGoogle: null, fotos, rankings };
+  return { ...lugar, rubro: null, fotos, rankings };
 }
 
 /** Slugs de todos los lugares aprobados (para generateStaticParams o sitemap). */

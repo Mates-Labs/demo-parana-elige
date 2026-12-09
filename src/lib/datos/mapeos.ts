@@ -5,7 +5,6 @@ import { SUPABASE_URL } from "@/lib/supabase/config";
 import type {
   Categoria,
   CategoriaConSeccion,
-  DatosGoogle,
   Foto,
   ImagenPortada,
   LugarResumen,
@@ -178,16 +177,9 @@ export function aLugarResumen(fila: FilaLugarResumen, fotos?: FilaFoto[] | null)
     lat: fila.lat,
     lng: fila.lng,
     es_ejemplo: fila.es_ejemplo,
-    ...SIN_DATOS_GOOGLE,
     foto: elegirPortada(fotos),
   };
 }
-
-/**
- * La base todavía no tiene columnas de Google Maps (rating, reseñas, link):
- * hasta que exista la migración, los lugares leídos de Supabase van sin esos datos.
- */
-export const SIN_DATOS_GOOGLE: DatosGoogle = { ratingGoogle: null, resenasGoogle: null, mapsUrl: null };
 
 /** Supabase devuelve una relación "a uno" como objeto o como array según el caso. */
 export function uno<T>(valor: T | T[] | null | undefined): T | null {

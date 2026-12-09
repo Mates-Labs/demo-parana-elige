@@ -1,18 +1,20 @@
-// Importa los lugares relevados en Google Maps a la simulación.
+// Importa los lugares del relevamiento propio a la simulación.
 //   node scripts/importar-google.mjs <lugares.json>
 //
 // Lee el JSON del relevamiento (nombre, categoriaGoogle, categoria, direccion,
-// lat, lng, rating, resenas, maps, barrio) y genera
+// lat, lng, barrio; cualquier otro campo se ignora) y genera
 // src/lib/simulacion/lugares-google.ts con:
-//   - LUGARES_GOOGLE: los lugares nuevos (DefLugarGoogle[]).
-//   - ACTUALIZACIONES_GOOGLE: rating/reseñas/link para lugares que ya estaban
-//     en PUBLICOS (src/lib/simulacion/datos.ts), así no se duplican.
+//   - LUGARES_RELEVADOS: los lugares nuevos (DefLugarRelevado[]).
+//   - AJUSTES_RELEVAMIENTO: dirección o ranking extra para lugares que ya
+//     estaban en PUBLICOS (src/lib/simulacion/datos.ts), así no se duplican.
+// No se emite ningún dato de valoración ni link de terceros: solo nombre,
+// dirección, coordenadas, rubro y barrio.
 // Los lugares nuevos no llevan descripción: el rubro (traducido con la tabla
-// RUBROS) se muestra como dato corto y la valoración con las estrellas.
+// RUBROS) se muestra como dato corto.
 // Los nombres pasan por una curaduría (tabla CURADOS + normalización de
 // mayúsculas y tildes evidentes); los slugs se calculan con el nombre previo a
 // la curaduría para no romper enlaces.
-// Imprime un resumen (fusionados, descartados, sin rating, nombres) por stderr.
+// Imprime un resumen (fusionados, descartados, nombres) por stderr.
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -417,9 +419,7 @@ for (const c of crudos) {
       candidatos.push(g);
       continue;
     }
-    const act = { maps: c.maps };
-    if (rating !== undefined) act.rating = rating;
-    if (resenas !== undefined) act.resenas = resenas;
+    const act = {};
     if (direccion && !/\d/.test(e.direccion) && /\d/.test(direccion)) act.direccion = direccion;
     if (CATEGORIAS_NUEVAS.has(categoria)) act.categoria = categoria;
     actualizaciones[e.slug] = act;
@@ -472,17 +472,13 @@ const lugares = nuevos.map((g) => {
     slug,
     nombre: g.visible,
     barrio: g.barrio,
-    // Sin descripción: lo único que aportaría Google (rubro y puntaje) ya se
-    // muestra como dato corto y con las estrellas.
+    // Sin descripción: el rubro ya se muestra como dato corto.
     descripcion: null,
     rubro: rubro(g.categoriaGoogle),
     etiquetas: [],
     ...(g.direccion ? { direccion: g.direccion } : {}),
     lat: g.lat,
     lng: g.lng,
-    ...(g.rating !== undefined ? { rating: g.rating } : {}),
-    ...(g.resenas !== undefined ? { resenas: g.resenas } : {}),
-    maps: g.maps,
     categoria: g.categoria,
   };
   return def;
@@ -501,9 +497,6 @@ function lineaLugar(l) {
     ...(l.direccion ? [`direccion: ${J(l.direccion)}`] : []),
     `lat: ${l.lat}`,
     `lng: ${l.lng}`,
-    ...(l.rating !== undefined ? [`rating: ${l.rating}`] : []),
-    ...(l.resenas !== undefined ? [`resenas: ${l.resenas}`] : []),
-    `maps: ${J(l.maps)}`,
     `categoria: ${J(l.categoria)}`,
     `descripcion: ${J(l.descripcion)}`,
     `rubro: ${J(l.rubro)}`,
@@ -514,9 +507,6 @@ function lineaLugar(l) {
 
 function lineaActualizacion([slug, a]) {
   const partes = [
-    ...(a.rating !== undefined ? [`rating: ${a.rating}`] : []),
-    ...(a.resenas !== undefined ? [`resenas: ${a.resenas}`] : []),
-    `maps: ${J(a.maps)}`,
     ...(a.direccion ? [`direccion: ${J(a.direccion)}`] : []),
     ...(a.categoria ? [`categoria: ${J(a.categoria)}`] : []),
   ];
@@ -526,20 +516,20 @@ function lineaActualizacion([slug, a]) {
 const salida = `// ARCHIVO GENERADO por scripts/importar-google.mjs. No editar a mano:
 // corregir el script (o el relevamiento) y volver a correrlo.
 //
-// Lugares de Paraná relevados en Google Maps el 07/12/2026 (FECHA_CONSULTA_GOOGLE).
-// Sin descripción (sería repetir rubro y puntaje); el rubro va como dato corto
-// traducido a mano (tabla RUBROS del script). No tienen foto libre: se muestra la
-// ilustración de su categoría.
+// Lugares de Paraná del relevamiento propio. Solo datos factuales: nombre,
+// dirección, coordenadas, rubro y barrio. Sin descripción; el rubro va como dato
+// corto traducido a mano (tabla RUBROS del script). No tienen foto libre: se
+// muestra la ilustración de su categoría.
 
-import type { ActualizacionGoogle, DefLugarGoogle } from "./tipos-sim";
+import type { AjusteRelevamiento, DefLugarRelevado } from "./tipos-sim";
 
 /** Lugares nuevos, cada uno con el ranking donde compite. */
-export const LUGARES_GOOGLE: DefLugarGoogle[] = [
+export const LUGARES_RELEVADOS: DefLugarRelevado[] = [
 ${lugares.map(lineaLugar).join("\n")}
 ];
 
-/** Datos de Google Maps para lugares que ya estaban en PUBLICOS (por slug). */
-export const ACTUALIZACIONES_GOOGLE: Record<string, ActualizacionGoogle> = {
+/** Dirección o ranking extra para lugares que ya estaban en PUBLICOS (por slug). */
+export const AJUSTES_RELEVAMIENTO: Record<string, AjusteRelevamiento> = {
 ${Object.entries(actualizaciones).map(lineaActualizacion).join("\n")}
 };
 `;
@@ -559,6 +549,5 @@ console.error(JSON.stringify({
   porCategoria,
   fusionados,
   descartados,
-  sinRating: lugares.filter((l) => l.rating === undefined).map((l) => l.nombre),
   nombresCurados: nuevos.filter((g) => g.visible !== g.crudo).map((g) => `${g.crudo} → ${g.visible}`),
 }, null, 2));

@@ -1,6 +1,6 @@
 "use client";
 
-// Acciones del perfil de un lugar: cómo llegar (Google Maps) y compartir
+// Acciones del perfil de un lugar: cómo llegar (ruta por coordenadas en Maps) y compartir
 // (hoja nativa del celular o, si no existe, copiar el link).
 
 import { Navigation, Share2 } from "lucide-react";
@@ -13,16 +13,13 @@ export function AccionesLugar({
   nombre,
   lat,
   lng,
-  mapsUrl = null,
 }: {
   nombre: string;
   lat: number | null;
   lng: number | null;
-  /** Ficha del lugar en Google Maps. Si no hay, se arma la ruta por coordenadas. */
-  mapsUrl?: string | null;
 }) {
   const toast = useToast();
-  const destino = mapsUrl ?? (lat !== null && lng !== null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : null);
+  const destino = lat !== null && lng !== null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : null;
 
   async function compartir() {
     const url = window.location.href;
@@ -52,7 +49,7 @@ export function AccionesLugar({
           className={claseAccion}
         >
           <Navigation className="size-4" aria-hidden="true" />
-          {mapsUrl ? "Ver en Google Maps" : "Cómo llegar"}
+          Cómo llegar
         </a>
       )}
       <button type="button" onClick={compartir} className={claseAccion}>
