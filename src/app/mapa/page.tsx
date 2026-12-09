@@ -2,12 +2,14 @@
 
 import type { Metadata } from "next";
 import { obtenerLugaresMapa } from "@/lib/simulacion/consultas";
+import { metadatosPagina } from "@/lib/seo";
 import { ExploradorMapa } from "./ExploradorMapa";
 
-export const metadata: Metadata = {
-  title: "Mapa",
-  description: "Los lugares de Paraná que se votan, en un mapa, con cómo llegar.",
-};
+export const metadata: Metadata = metadatosPagina({
+  titulo: "Mapa",
+  descripcion: "Los lugares de Paraná que se votan, en un mapa, con cómo llegar.",
+  ruta: "/mapa",
+});
 
 export default function PaginaMapa() {
   const lugares = obtenerLugaresMapa().map((l) => ({
