@@ -11,6 +11,7 @@ export function FotoLugar({
   url,
   alt,
   ilustracion,
+  seccion,
   sizes,
   prioridad = false,
   className = "",
@@ -19,6 +20,8 @@ export function FotoLugar({
   alt: string;
   /** Slug de sección o categoría para la ilustración de respaldo. */
   ilustracion: string;
+  /** Sección de respaldo si la categoría no tiene ilustración propia. */
+  seccion?: string;
   sizes: string;
   /** Solo para la foto principal visible al abrir la página (no es lazy). */
   prioridad?: boolean;
@@ -29,7 +32,7 @@ export function FotoLugar({
   if (!url || falla) {
     return (
       <div role="img" aria-label={`${alt} (sin foto)`} className={`flex items-center justify-center bg-durazno ${className}`}>
-        <IlustracionSeccion slug={ilustracion} className="h-[78%] max-h-40 w-auto" />
+        <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[78%] max-h-40 w-auto" />
       </div>
     );
   }

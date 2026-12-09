@@ -97,7 +97,7 @@ export function ExploradorRanking({
             </p>
           </div>
           <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
-            <IlustracionSeccion slug={["cafeterias", "heladerias", "plazas-y-parques"].includes(categoria.slug) ? categoria.slug : categoria.seccion_slug} className="h-20 w-auto" />
+            <IlustracionSeccion slug={categoria.slug} seccion={categoria.seccion_slug} className="h-20 w-auto" />
           </div>
         </header>
 
@@ -268,7 +268,8 @@ export function ExploradorRanking({
                 <FotoLugar
                   url={lider.lugar.foto?.url ?? null}
                   alt={lider.lugar.foto?.textoAlt ?? lider.lugar.nombre}
-                  ilustracion={categoria.seccion_slug ?? "lugares"}
+                  ilustracion={categoria.slug}
+                  seccion={categoria.seccion_slug}
                   sizes="304px"
                   className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />

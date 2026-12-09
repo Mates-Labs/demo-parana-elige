@@ -3,14 +3,18 @@
 import { createElement } from "react";
 
 import {
+  Beef,
   Clapperboard,
   Coffee,
   Croissant,
+  Drumstick,
+  Hamburger,
   Heart,
   IceCreamCone,
   Landmark,
   MapPin,
   Mountain,
+  Pizza,
   Sunset,
   Trees,
   UtensilsCrossed,
@@ -21,6 +25,10 @@ import {
 
 const POR_CATEGORIA: Record<string, LucideIcon> = {
   restaurantes: UtensilsCrossed,
+  parrillas: Beef,
+  pizzerias: Pizza,
+  hamburgueserias: Hamburger,
+  rotiserias: Drumstick,
   panaderias: Croissant,
   cafeterias: Coffee,
   heladerias: IceCreamCone,

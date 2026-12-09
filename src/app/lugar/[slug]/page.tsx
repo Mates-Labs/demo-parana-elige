@@ -83,7 +83,8 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
                 <FotoLugar
                   url={foto?.url ?? null}
                   alt={foto?.textoAlt ?? lugar.nombre}
-                  ilustracion={principal?.seccion_slug ?? "lugares"}
+                  ilustracion={principal?.slug ?? "lugares"}
+                  seccion={principal?.seccion_slug}
                   sizes="(min-width: 1024px) 600px, 100vw"
                   prioridad
                   className="absolute inset-0"

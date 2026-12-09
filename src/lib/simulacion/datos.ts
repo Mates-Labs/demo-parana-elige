@@ -32,6 +32,10 @@ const DEF_SECCIONES: DefSeccion[] = [
     nombre: "Comidas",
     categorias: [
       { slug: "restaurantes", nombre: "Restaurantes", titulo: "El mejor lugar para comer en Paraná" },
+      { slug: "parrillas", nombre: "Parrillas", titulo: "La mejor parrilla de Paraná" },
+      { slug: "pizzerias", nombre: "Pizzerías", titulo: "La mejor pizzería de Paraná" },
+      { slug: "hamburgueserias", nombre: "Hamburgueserías y lomiterías", titulo: "La mejor hamburguesa o lomito de Paraná" },
+      { slug: "rotiserias", nombre: "Rotiserías y para llevar", titulo: "La mejor rotisería de Paraná" },
       { slug: "cafeterias", nombre: "Cafeterías", titulo: "La mejor cafetería de Paraná" },
       { slug: "panaderias", nombre: "Panaderías y confiterías", titulo: "La mejor panadería o confitería de Paraná" },
       { slug: "heladerias", nombre: "Heladerías", titulo: "La mejor heladería de Paraná" },
