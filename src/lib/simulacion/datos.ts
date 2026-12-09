@@ -1,31 +1,22 @@
 // MODO SIMULACIÓN · Datos con la misma forma que la base real.
 //
-// Los LUGARES son reales de Paraná, Entre Ríos. Sus datos (nombre, dirección,
-// coordenadas, valoración y cantidad de reseñas) se consultaron en Google Maps el
-// 07/12/2026 (ver FECHA_CONSULTA_GOOGLE); `maps` guarda el link a cada ficha.
-// Los lugares que todavía no tienen `rating`/`maps` conservan nombre, dirección
-// y coordenadas de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL), y sus
-// descripciones se apoyan solo en lo que dice OSM (tipo de local, cocina,
-// horarios). El link "Cómo llegar" usa las coordenadas en Google Maps. Las fotos
-// son libres de Wikimedia Commons, con autor y licencia. Los VOTOS son de
-// demostración, no de gente real.
+// Los LUGARES son reales de Paraná, Entre Ríos. PUBLICOS son los cargados a mano
+// con datos de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): nombre,
+// dirección, coordenadas y descripciones apoyadas solo en lo que dice OSM. Los
+// relevados en Google Maps el 07/12/2026 (ver FECHA_CONSULTA_GOOGLE) están en
+// `lugares-google.ts` (generado por scripts/importar-google.mjs): los nuevos van
+// en LUGARES_GOOGLE y los que ya estaban acá reciben su valoración, reseñas y
+// link desde ACTUALIZACIONES_GOOGLE. El link "Cómo llegar" usa la ficha de Maps
+// o las coordenadas. Las fotos son libres de Wikimedia Commons, con autor y
+// licencia; los lugares sin foto muestran la ilustración de su categoría. Los
+// VOTOS son de demostración, no de gente real.
 
 import type { CategoriaConSeccion, Foto, Lugar, Seccion } from "@/lib/tipos";
+import { ACTUALIZACIONES_GOOGLE, LUGARES_GOOGLE } from "./lugares-google";
+import type { DefLugar, Etiqueta } from "./tipos-sim";
 
 export { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
-
-/** Etiquetas de contexto (chips) que ayudan a decidir sin leer. */
-export const ETIQUETAS = [
-  "Ideal en pareja",
-  "Con amigos",
-  "Con chicos",
-  "Al aire libre",
-  "Precio accesible",
-  "Abre tarde",
-  "Vista al río",
-  "Acepta mascotas",
-] as const;
-export type Etiqueta = (typeof ETIQUETAS)[number];
+export { ETIQUETAS, type DefLugar, type DefLugarGoogle, type Etiqueta } from "./tipos-sim";
 
 /** Lugar simulado: el `Lugar` real + su foto de portada + etiquetas. */
 export type LugarSim = Lugar & { foto: Foto | null; etiquetas: Etiqueta[] };
@@ -153,24 +144,6 @@ function foto(slug: string): Foto | null {
 // ---------------------------------------------------------------------------
 // Lugares
 // ---------------------------------------------------------------------------
-type DefLugar = {
-  slug: string;
-  nombre: string;
-  barrio: string;
-  descripcion: string;
-  etiquetas: Etiqueta[];
-  direccion?: string;
-  /** Coordenadas de OpenStreetMap: dan el pin del mapa y el link "Cómo llegar". */
-  lat?: number;
-  lng?: number;
-  /** Valoración en Google Maps (1 decimal) al FECHA_CONSULTA_GOOGLE. */
-  rating?: number;
-  /** Cantidad de reseñas en Google Maps al FECHA_CONSULTA_GOOGLE. */
-  resenas?: number;
-  /** Link a la ficha del lugar en Google Maps. */
-  maps?: string;
-};
-
 const PUBLICOS: DefLugar[] = [
   { slug: "costanera-alta", nombre: "Costanera Alta", barrio: "Costanera", direccion: "Sobre la barranca del Parque Urquiza", lat: -31.7172393, lng: -60.5374932, descripcion: "El paseo sobre la barranca, con la vista más abierta al río y a las islas.", etiquetas: ["Vista al río", "Al aire libre"] },
   { slug: "costanera-baja", nombre: "Costanera Baja", barrio: "Costanera", direccion: "Al pie del Parque Urquiza", lat: -31.720516, lng: -60.5240824, descripcion: "La costanera a la altura del agua: para caminar, andar en bici o tomar mate viendo pasar los barcos.", etiquetas: ["Al aire libre", "Acepta mascotas"] },
@@ -248,8 +221,22 @@ function crearLugar(d: DefLugar): LugarSim {
   };
 }
 
+/** Suma a un lugar existente los datos de Google Maps (si los hay). */
+function conGoogle(d: DefLugar): DefLugar {
+  const g = ACTUALIZACIONES_GOOGLE[d.slug];
+  if (!g) return d;
+  return {
+    ...d,
+    rating: g.rating ?? d.rating,
+    resenas: g.resenas ?? d.resenas,
+    maps: g.maps,
+    direccion: g.direccion ?? d.direccion,
+  };
+}
+
 export const LUGARES_SIM: LugarSim[] = [
-  ...PUBLICOS.map((d) => crearLugar(d)),
+  ...PUBLICOS.map((d) => crearLugar(conGoogle(d))),
+  ...LUGARES_GOOGLE.map((d) => crearLugar(d)),
 ];
 
 // ---------------------------------------------------------------------------
