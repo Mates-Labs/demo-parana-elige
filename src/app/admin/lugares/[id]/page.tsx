@@ -13,7 +13,7 @@ export default async function PaginaEditarLugar({ params }: PageProps<"/admin/lu
   if (!lugar) notFound();
   return (
     <>
-      <Link href="/admin/lugares" className="inline-flex items-center gap-1.5 self-start font-semibold text-tinta-2 hover:text-monte">
+      <Link href="/admin/lugares" className="inline-flex min-h-11 items-center gap-1.5 self-start font-semibold text-tinta-2 hover:text-monte">
         <Icono nombre="flecha-izquierda" className="size-4" />
         Lugares
       </Link>

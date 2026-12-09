@@ -46,7 +46,7 @@ export function TarjetaReporte({ reporte }: { reporte: ReporteAdmin }) {
           <div className="min-w-0">
             <p className="font-semibold">
               {o.enlace ? (
-                <Link href={o.enlace} target="_blank" className="hover:underline">
+                <Link href={o.enlace} target="_blank" className="inline-flex min-h-11 items-center hover:underline">
                   {o.titulo}
                 </Link>
               ) : (

@@ -32,7 +32,7 @@ export function TarjetaAlerta({ alerta }: { alerta: AlertaAdmin }) {
       </div>
       <p>
         {alerta.lugar ? (
-          <Link href={`/lugar/${alerta.lugar.slug}`} target="_blank" className="font-semibold hover:underline">
+          <Link href={`/lugar/${alerta.lugar.slug}`} target="_blank" className="inline-flex min-h-11 items-center font-semibold hover:underline">
             {alerta.lugar.nombre}
           </Link>
         ) : (

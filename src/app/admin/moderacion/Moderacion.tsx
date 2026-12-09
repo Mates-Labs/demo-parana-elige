@@ -148,7 +148,7 @@ export function FilaCategoriaPendiente({ item }: { item: CategoriaPendiente }) {
   return (
     <div className="flex flex-col gap-3 rounded-tarjeta bg-hoja p-4 shadow-suave sm:flex-row sm:items-center">
       <p className="flex-1">
-        <Link href={`/lugar/${item.lugar.slug}`} className="font-semibold hover:underline" target="_blank">
+        <Link href={`/lugar/${item.lugar.slug}`} className="inline-flex min-h-11 items-center font-semibold hover:underline" target="_blank">
           {item.lugar.nombre}
         </Link>{" "}
         <span className="text-tinta-2">en</span> <strong className="font-semibold">{item.categoria.nombre}</strong>

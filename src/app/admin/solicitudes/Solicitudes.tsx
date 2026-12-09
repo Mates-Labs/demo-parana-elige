@@ -39,7 +39,7 @@ export function TarjetaSolicitud({ solicitud }: { solicitud: SolicitudAdmin }) {
       </div>
       <h3 className="text-[1.25rem] font-bold">
         {solicitud.lugar ? (
-          <Link href={`/admin/lugares/${solicitud.lugar.id}`} className="hover:underline">
+          <Link href={`/admin/lugares/${solicitud.lugar.id}`} className="inline-flex min-h-11 items-center hover:underline">
             {solicitud.lugar.nombre}
           </Link>
         ) : (

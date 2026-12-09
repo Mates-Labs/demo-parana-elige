@@ -25,7 +25,7 @@ export function TarjetaResena({ resena }: { resena: ResenaAdmin }) {
           <span className="text-tinta-3">{"★".repeat(5 - resena.estrellas)}</span>
         </span>
         {resena.lugar && (
-          <Link href={`/lugar/${resena.lugar.slug}`} target="_blank" className="font-semibold hover:underline">
+          <Link href={`/lugar/${resena.lugar.slug}`} target="_blank" className="inline-flex min-h-11 items-center font-semibold hover:underline">
             {resena.lugar.nombre}
           </Link>
         )}

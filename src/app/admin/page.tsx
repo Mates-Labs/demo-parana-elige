@@ -32,7 +32,7 @@ export default async function PaginaAdmin() {
         <h1 className="text-[1.75rem] font-extrabold sm:text-[2.25rem]">Resumen</h1>
         <p className="text-tinta-2">
           {temporada ? `${temporada.nombre} · ${temporada.abierta ? "votación abierta" : "votación cerrada"}` : "No hay una temporada activa."}{" "}
-          <Link href="/admin/temporadas" className="font-semibold text-monte underline underline-offset-2">
+          <Link href="/admin/temporadas" className="inline-flex min-h-11 items-center font-semibold text-monte underline underline-offset-2">
             Gestionar
           </Link>
         </p>

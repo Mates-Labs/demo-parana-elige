@@ -32,6 +32,7 @@ export function FormularioTemporada({ temporada, alTerminar }: { temporada: Temp
   const [termina, setTermina] = useState(aLocal(temporada?.termina_en ?? null));
   const [activa, setActiva] = useState(temporada?.activa ?? false);
   const [errores, setErrores] = useState<Record<string, string>>({});
+  const yaActiva = temporada?.activa === true;
 
   function enviar(e: FormEvent) {
     e.preventDefault();
@@ -90,9 +91,11 @@ export function FormularioTemporada({ temporada, alTerminar }: { temporada: Temp
       </div>
       <p className="text-[0.8125rem] text-tinta-2">Dejá el cierre vacío para votar sin fecha límite. Las fechas son en tu hora local.</p>
       <label className="flex min-h-11 items-center gap-2 font-semibold">
-        <input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} className="size-4 accent-lapacho" />
+        <input type="checkbox" checked={activa} disabled={yaActiva} onChange={(e) => setActiva(e.target.checked)} className="size-4 accent-lapacho" />
         Temporada activa (al activarla se desactiva la actual)
       </label>
+      {yaActiva && <p className="text-[0.8125rem] text-tinta-2">Es la temporada activa: para cerrarla usá “Cerrar la votación ahora”, o activá otra.</p>}
+      <ErrorCampo id="activa-error">{errores.activa}</ErrorCampo>
       <button type="submit" aria-busy={pendiente || undefined} className={`${clasesBoton("monte", "medio")} self-start`}>
         {pendiente && <Spinner />}
         {temporada ? "Guardar cambios" : "Crear temporada"}

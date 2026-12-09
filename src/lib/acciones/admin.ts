@@ -540,6 +540,16 @@ export async function guardarTemporada(datos: DatosTemporada): Promise<Resultado
 
     const supabase = await crearClienteServidor();
     const activar = datos.activa === true;
+    if (id && datos.activa === false) {
+      // Solo una temporada puede estar activa: desactivar la activa dejaría el sitio sin temporada.
+      const { data: actual, error: errorActual } = await supabase.from("temporadas").select("activa").eq("id", id).maybeSingle();
+      if (errorActual) return falloBase(errorActual, "Leer temporada");
+      if (actual?.activa === true) {
+        return fallo("datos_invalidos", "Para cerrar la temporada usá Cerrar votación o activá otra.", {
+          activa: "Para cerrar la temporada usá Cerrar votación o activá otra.",
+        });
+      }
+    }
     const fila: Record<string, unknown> = { slug, nombre, inicia_en: inicia ?? null, termina_en: termina ?? null };
     // Orden seguro: primero se guarda la temporada SIN activarla (si falla, nada cambió) y recién
     // después se pasa la activación. El índice único "una sola activa" obliga a apagar la anterior primero.
