@@ -48,10 +48,10 @@ export function TarjetaAlerta({ alerta }: { alerta: AlertaAdmin }) {
       </p>
       {abierta && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => ejecutar(() => resolverAlerta(alerta.id, "normal"))} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+          <button type="button" onClick={() => ejecutar(() => resolverAlerta(alerta.id, "normal"))} disabled={pendiente} className={clasesBoton("suave", "medio")}>
             Es normal
           </button>
-          <button type="button" onClick={() => setAnular(true)} disabled={pendiente} className={clasesBoton("peligro", "chico")}>
+          <button type="button" onClick={() => setAnular(true)} disabled={pendiente} className={clasesBoton("peligro", "medio")}>
             Anular votos
           </button>
         </div>

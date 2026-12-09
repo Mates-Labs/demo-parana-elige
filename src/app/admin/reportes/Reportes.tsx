@@ -71,16 +71,16 @@ export function TarjetaReporte({ reporte }: { reporte: ReporteAdmin }) {
         <div className="flex flex-wrap gap-2">
           {esLugar ? (
             o && (
-              <Link href={`/admin/lugares/${reporte.objetivoId}`} className={clasesBoton("contorno", "chico")}>
+              <Link href={`/admin/lugares/${reporte.objetivoId}`} className={clasesBoton("contorno", "medio")}>
                 Editar el lugar
               </Link>
             )
           ) : (
-            <button type="button" onClick={() => setRetirar(true)} disabled={pendiente || !o} className={clasesBoton("peligro", "chico")}>
+            <button type="button" onClick={() => setRetirar(true)} disabled={pendiente || !o} className={clasesBoton("peligro", "medio")}>
               Retirar contenido
             </button>
           )}
-          <button type="button" onClick={() => ejecutar(() => resolverReporte(reporte.id, "resuelto"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "chico")}>
+          <button type="button" onClick={() => ejecutar(() => resolverReporte(reporte.id, "resuelto"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "medio")}>
             {pendiente && <Spinner />}
             Resuelto
           </button>
@@ -88,7 +88,7 @@ export function TarjetaReporte({ reporte }: { reporte: ReporteAdmin }) {
             type="button"
             onClick={() => ejecutar(() => resolverReporte(reporte.id, "descartado", { restaurarContenido: reporte.tipo === "resena" && o?.estadoActual === "oculta" }))}
             disabled={pendiente}
-            className={clasesBoton("suave", "chico")}
+            className={clasesBoton("suave", "medio")}
           >
             {reporte.tipo === "resena" && o?.estadoActual === "oculta" ? "Descartar y republicar" : "Descartar"}
           </button>

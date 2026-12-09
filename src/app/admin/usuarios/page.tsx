@@ -44,7 +44,7 @@ export default async function PaginaUsuarios({ searchParams }: PageProps<"/admin
                 key={o.v}
                 href={`/admin/usuarios?estado=${o.v}${busqueda ? `&q=${encodeURIComponent(busqueda)}` : ""}`}
                 aria-current={activo ? "page" : undefined}
-                className={`presionable rounded-full px-4 py-2 text-[0.9375rem] font-semibold ${activo ? "bg-monte text-white" : "bg-hoja ring-1 ring-linea ring-inset hover:bg-white"}`}
+                className={`presionable inline-flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold ${activo ? "bg-monte text-white" : "bg-hoja ring-1 ring-linea ring-inset hover:bg-white"}`}
               >
                 {o.t}
               </Link>

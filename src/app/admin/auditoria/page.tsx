@@ -34,7 +34,7 @@ export default async function PaginaAuditoria({ searchParams }: PageProps<"/admi
               key={o.v || "todo"}
               href={o.v ? `/admin/auditoria?entidad=${o.v}` : "/admin/auditoria"}
               aria-current={activo ? "page" : undefined}
-              className={`presionable shrink-0 rounded-full px-4 py-2 text-[0.9375rem] font-semibold ${activo ? "bg-monte text-white" : "bg-hoja ring-1 ring-linea ring-inset hover:bg-white"}`}
+              className={`presionable shrink-0 inline-flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold ${activo ? "bg-monte text-white" : "bg-hoja ring-1 ring-linea ring-inset hover:bg-white"}`}
             >
               {o.t}
             </Link>

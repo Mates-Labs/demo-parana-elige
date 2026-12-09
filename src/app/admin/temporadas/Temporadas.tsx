@@ -120,11 +120,11 @@ export function TarjetaTemporada({ temporada }: { temporada: Temporada }) {
         {temporada.inicia_en ? `Abre ${fechaHora(temporada.inicia_en)}` : "Abierta desde ya"} · {temporada.termina_en ? `cierra ${fechaHora(temporada.termina_en)}` : "sin fecha de cierre"}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setEditando((v) => !v)} className={clasesBoton("contorno", "chico")}>
+        <button type="button" onClick={() => setEditando((v) => !v)} className={clasesBoton("contorno", "medio")}>
           {editando ? "Cerrar editor" : "Editar fechas"}
         </button>
         {temporada.activa && abierta && (
-          <button type="button" onClick={() => ejecutar(() => cerrarTemporada(temporada.id))} disabled={pendiente} className={clasesBoton("peligro", "chico")}>
+          <button type="button" onClick={() => ejecutar(() => cerrarTemporada(temporada.id))} disabled={pendiente} className={clasesBoton("peligro", "medio")}>
             Cerrar la votación ahora
           </button>
         )}

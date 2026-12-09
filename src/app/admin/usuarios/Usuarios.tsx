@@ -30,12 +30,12 @@ export function FilaUsuario({ usuario, esYo }: { usuario: UsuarioAdmin; esYo: bo
       {!esYo && usuario.rol !== "admin" && (
         <div>
           {baneado ? (
-            <button type="button" onClick={() => ejecutar(() => cambiarBaneoUsuario(usuario.id, false))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "chico")}>
+            <button type="button" onClick={() => ejecutar(() => cambiarBaneoUsuario(usuario.id, false))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "medio")}>
               {pendiente && <Spinner />}
               Reactivar
             </button>
           ) : (
-            <button type="button" onClick={() => setModal(true)} disabled={pendiente} className={clasesBoton("peligro", "chico")}>
+            <button type="button" onClick={() => setModal(true)} disabled={pendiente} className={clasesBoton("peligro", "medio")}>
               Suspender
             </button>
           )}

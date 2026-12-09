@@ -38,18 +38,18 @@ export function TarjetaResena({ resena }: { resena: ResenaAdmin }) {
       </p>
       <div className="flex flex-wrap gap-2">
         {puedePublicar && (
-          <button type="button" onClick={() => ejecutar(() => moderarResena(resena.id, "publicada"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "chico")}>
+          <button type="button" onClick={() => ejecutar(() => moderarResena(resena.id, "publicada"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "medio")}>
             {pendiente ? <Spinner /> : <Icono nombre="check" className="size-4" />}
             Publicar
           </button>
         )}
         {resena.estado !== "rechazada" && (
-          <button type="button" onClick={() => setModal("rechazar")} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+          <button type="button" onClick={() => setModal("rechazar")} disabled={pendiente} className={clasesBoton("suave", "medio")}>
             Rechazar
           </button>
         )}
         {resena.estado === "publicada" && (
-          <button type="button" onClick={() => setModal("ocultar")} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+          <button type="button" onClick={() => setModal("ocultar")} disabled={pendiente} className={clasesBoton("suave", "medio")}>
             Ocultar
           </button>
         )}

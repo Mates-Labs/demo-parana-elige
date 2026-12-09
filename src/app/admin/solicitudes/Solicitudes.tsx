@@ -71,11 +71,11 @@ export function TarjetaSolicitud({ solicitud }: { solicitud: SolicitudAdmin }) {
         <>
           <p className="text-[0.8125rem] text-tinta-2">{EFECTO[solicitud.tipo]}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => ejecutar(() => resolverSolicitudLugar(solicitud.id, "aprobada"))} aria-busy={pendiente || undefined} className={clasesBoton(solicitud.tipo === "baja" ? "peligro" : "monte", "chico")}>
+            <button type="button" onClick={() => ejecutar(() => resolverSolicitudLugar(solicitud.id, "aprobada"))} aria-busy={pendiente || undefined} className={clasesBoton(solicitud.tipo === "baja" ? "peligro" : "monte", "medio")}>
               {pendiente && <Spinner />}
               Aprobar
             </button>
-            <button type="button" onClick={() => setRechazo(true)} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+            <button type="button" onClick={() => setRechazo(true)} disabled={pendiente} className={clasesBoton("suave", "medio")}>
               Rechazar
             </button>
           </div>

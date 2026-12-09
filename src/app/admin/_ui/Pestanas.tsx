@@ -10,7 +10,7 @@ export function Pestanas({ base, actual, opciones }: { base: string; actual: str
           key={o.valor}
           href={`${base}?estado=${o.valor}`}
           aria-current={o.valor === actual ? "page" : undefined}
-          className={`presionable shrink-0 rounded-full px-4 py-2 text-[0.9375rem] font-semibold ${
+          className={`presionable shrink-0 inline-flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold ${
             o.valor === actual ? "bg-monte text-white" : "bg-hoja ring-1 ring-linea ring-inset hover:bg-white"
           }`}
         >

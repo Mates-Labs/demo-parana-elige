@@ -37,9 +37,12 @@ export function EditorLugar({ lugar, categorias }: { lugar: LugarAdmin | null; c
 
   const cambiar = (clave: keyof typeof valores) => (v: string) => setValores((x) => ({ ...x, [clave]: v }));
 
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
+  const [votosEnRiesgo, setVotosEnRiesgo] = useState<number | null>(null);
+
+  async function enviar(e: FormEvent | null, confirmarBorrarVotos = false) {
+    e?.preventDefault();
     if (guardando) return;
+    setVotosEnRiesgo(null);
     setGuardando(true);
     setErrores({});
     try {
@@ -59,11 +62,16 @@ export function EditorLugar({ lugar, categorias }: { lugar: LugarAdmin | null; c
         etiquetas,
         categoriaIds: elegidas,
         estado,
+        confirmarBorrarVotos,
       });
       if (r.ok) {
         toast.exito(r.mensaje);
         router.push("/admin/lugares");
         router.refresh();
+        return;
+      }
+      if (r.codigo === "confirmar_votos") {
+        setVotosEnRiesgo(Number(r.campos?.votosPerdidos ?? 0));
         return;
       }
       setErrores(r.campos ?? {});
@@ -96,7 +104,7 @@ export function EditorLugar({ lugar, categorias }: { lugar: LugarAdmin | null; c
   );
 
   return (
-    <form onSubmit={enviar} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={(e) => enviar(e)} className="flex max-w-2xl flex-col gap-4">
       <h1 className="text-[1.75rem]">{lugar ? `Editar ${lugar.nombre}` : "Nuevo lugar"}</h1>
       {campo("nombre", "Nombre")}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -151,7 +159,10 @@ export function EditorLugar({ lugar, categorias }: { lugar: LugarAdmin | null; c
               <input
                 type="checkbox"
                 checked={elegidas.includes(c.id)}
-                onChange={(e) => setElegidas((x) => (e.target.checked ? [...x, c.id] : x.filter((y) => y !== c.id)))}
+                onChange={(e) => {
+                  setVotosEnRiesgo(null);
+                  setElegidas((x) => (e.target.checked ? [...x, c.id] : x.filter((y) => y !== c.id)));
+                }}
                 className="size-4 accent-lapacho"
               />
               {c.seccion} · {c.nombre}
@@ -161,6 +172,22 @@ export function EditorLugar({ lugar, categorias }: { lugar: LugarAdmin | null; c
         </div>
         <ErrorCampo id="categorias-error">{errores.categoriaIds}</ErrorCampo>
       </fieldset>
+      {votosEnRiesgo !== null && (
+        <div role="alert" className="flex flex-col gap-3 rounded-tarjeta border-[1.5px] border-error/40 bg-error-claro/50 p-4">
+          <p className="font-semibold">
+            Quitaste categorías en las que este lugar tiene {votosEnRiesgo} {votosEnRiesgo === 1 ? "voto" : "votos"}.
+          </p>
+          <p className="text-[0.9375rem]">Si guardás, esos votos se borran para siempre y el ranking cambia. No se puede deshacer; queda registrado en la auditoría.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={() => enviar(null, true)} disabled={guardando} className={clasesBoton("peligro", "medio")}>
+              Guardar y borrar {votosEnRiesgo} {votosEnRiesgo === 1 ? "voto" : "votos"}
+            </button>
+            <button type="button" onClick={() => setVotosEnRiesgo(null)} className={clasesBoton("suave", "medio")}>
+              Volver y revisar las categorías
+            </button>
+          </div>
+        </div>
+      )}
       <button type="submit" aria-busy={guardando || undefined} className={`${clasesBoton("monte", "grande")} self-start`}>
         {guardando && <Spinner />}
         {guardando ? "Guardando…" : "Guardar"}
