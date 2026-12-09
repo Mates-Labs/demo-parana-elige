@@ -203,7 +203,7 @@ export async function obtenerLugaresAdmin(opciones: {
   const { data, error } = await consulta;
   if (error) {
     console.error("[datos/admin] lugares:", error.message);
-    return [];
+    return null;
   }
   return mapearLugares(supabase, data as unknown as FilaLugarAdmin[]);
 }
@@ -238,7 +238,7 @@ export async function obtenerCategoriasPendientes(): Promise<CategoriaPendiente[
     .order("creado_en");
   if (error) {
     console.error("[datos/admin] categorías pendientes:", error.message);
-    return [];
+    return null;
   }
   type Fila = {
     creado_en: string;
@@ -282,7 +282,7 @@ export async function obtenerFotosAdmin(estado: EstadoModeracion = "pendiente"):
     .limit(200);
   if (error) {
     console.error("[datos/admin] fotos:", error.message);
-    return [];
+    return null;
   }
   type Fila = {
     id: string;
@@ -348,7 +348,7 @@ export async function obtenerCategoriasAdmin(): Promise<CategoriaAdmin[] | null>
   ]);
   if (error) {
     console.error("[datos/admin] categorías:", error.message);
-    return [];
+    return null;
   }
   const totales = new Map<string, { votos: number; lugares: number }>();
   if (temporada) {
@@ -399,7 +399,7 @@ export async function obtenerTemporadasAdmin(): Promise<Temporada[] | null> {
     .order("creado_en", { ascending: false });
   if (error) {
     console.error("[datos/admin] temporadas:", error.message);
-    return [];
+    return null;
   }
   return data as Temporada[];
 }
@@ -435,7 +435,7 @@ export async function obtenerAlertasAdmin(estado: EstadoAlerta | "todas" = "abie
   const { data, error } = await consulta;
   if (error) {
     console.error("[datos/admin] alertas:", error.message);
-    return [];
+    return null;
   }
   type Ref = { slug: string; nombre: string };
   type Fila = {

@@ -15,13 +15,15 @@ import { useAccion } from "../_ui/piezas";
 
 const MOTIVOS = ["Ya existe en el sitio", "No está en Paraná", "Datos incompletos o confusos", "No corresponde a la categoría", "Contenido inapropiado"];
 
-function ModalMotivo({
+export function ModalMotivo({
   abierto,
   titulo,
   alCerrar,
   alConfirmar,
   pendiente,
   motivosSugeridos = MOTIVOS,
+  confirmar = "Rechazar",
+  etiqueta = "Motivo (lo ve quien lo envió)",
 }: {
   abierto: boolean;
   titulo: string;
@@ -29,6 +31,8 @@ function ModalMotivo({
   alConfirmar: (motivo: string) => void;
   pendiente: boolean;
   motivosSugeridos?: string[];
+  confirmar?: string;
+  etiqueta?: string;
 }) {
   const [motivo, setMotivo] = useState("");
   return (
@@ -55,7 +59,7 @@ function ModalMotivo({
         </div>
         <div>
           <label htmlFor="motivo" className={claseEtiquetaCampo}>
-            Motivo <span className="font-normal text-tinta-2">(lo ve quien lo envió)</span>
+            {etiqueta}
           </label>
           <textarea id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={300} className={claseCampo} />
         </div>
@@ -65,7 +69,7 @@ function ModalMotivo({
           </button>
           <button type="submit" aria-busy={pendiente || undefined} className={clasesBoton("peligro", "medio")}>
             {pendiente && <Spinner />}
-            Rechazar
+            {confirmar}
           </button>
         </div>
       </form>

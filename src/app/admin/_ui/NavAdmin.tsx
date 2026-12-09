@@ -7,10 +7,15 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/admin", texto: "Resumen" },
   { href: "/admin/moderacion", texto: "Moderación" },
+  { href: "/admin/resenas", texto: "Reseñas" },
+  { href: "/admin/reportes", texto: "Reportes" },
+  { href: "/admin/solicitudes", texto: "Solicitudes" },
   { href: "/admin/lugares", texto: "Lugares" },
   { href: "/admin/categorias", texto: "Categorías" },
   { href: "/admin/temporadas", texto: "Temporadas" },
   { href: "/admin/alertas", texto: "Alertas" },
+  { href: "/admin/usuarios", texto: "Usuarios" },
+  { href: "/admin/auditoria", texto: "Auditoría" },
 ];
 
 export function NavAdmin() {

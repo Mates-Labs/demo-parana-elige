@@ -6,7 +6,8 @@ import Link from "next/link";
 import { clasesBoton } from "@/components/ui/Boton";
 import { EtiquetaEstado, MarcaEjemplo } from "@/components/ui/Etiqueta";
 import { Icono } from "@/components/ui/Icono";
-import { EstadoVacio } from "@/components/ui/Varios";
+import { Aviso, EstadoVacio } from "@/components/ui/Varios";
+import { MENSAJE_ERROR_CARGA } from "../_ui/Pestanas";
 import { obtenerLugaresAdmin } from "@/lib/datos/admin";
 import type { EstadoModeracion } from "@/lib/tipos";
 import { TituloSeccion } from "../_ui/piezas";
@@ -67,7 +68,9 @@ export default async function PaginaLugaresAdmin({ searchParams }: PageProps<"/a
         </div>
       </form>
 
-      {!lugares || lugares.length === 0 ? (
+      {lugares === null ? (
+        <Aviso tono="error">{MENSAJE_ERROR_CARGA}</Aviso>
+      ) : lugares.length === 0 ? (
         <EstadoVacio titulo="No hay lugares con ese filtro">Probá con otra búsqueda o cargá uno nuevo.</EstadoVacio>
       ) : (
         <ul className="flex flex-col gap-2">
