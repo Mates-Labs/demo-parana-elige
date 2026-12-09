@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Destacado, Enlace, Lista, PaginaLegal, Seccion, type SeccionIndice } from "@/components/legal/PaginaLegal";
+import { Destacado, Enlace, EnlaceExterno, Lista, PaginaLegal, Seccion, type SeccionIndice } from "@/components/legal/PaginaLegal";
 import { SITIO } from "@/lib/legal";
 import { metadatosPagina } from "@/lib/seo";
 
@@ -53,6 +53,13 @@ export default function PaginaCookies() {
           <li>Píxeles de seguimiento de redes sociales.</li>
           <li>Herramientas de analítica de terceros que usen cookies.</li>
         </Lista>
+        <p>
+          Para mostrar fotos de portada y el mapa, tu navegador se conecta con Wikimedia Commons (upload.wikimedia.org) y con OpenStreetMap
+          (tile.openstreetmap.org), lo que les expone tu dirección IP. Según sus políticas (
+          <EnlaceExterno href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</EnlaceExterno> y{" "}
+          <EnlaceExterno href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap</EnlaceExterno>) no los usamos para seguirte; no enviamos cookies
+          nuestras a esos servicios.
+        </p>
         <p>
           El inicio de sesión con Google lleva a una página de Google, que puede usar sus propias cookies según su política. Eso ocurre en el sitio de Google, no en el
           nuestro.

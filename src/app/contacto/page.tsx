@@ -12,7 +12,7 @@ export const metadata: Metadata = metadatosPagina({
 const SECCIONES: SeccionIndice[] = [
   { id: "titular", titulo: "Datos del titular" },
   { id: "escribinos", titulo: "Cómo escribirnos" },
-  { id: "derechos", titulo: "Derechos sobre tus datos" },
+  { id: "derechos", titulo: "Derechos sobre tus datos (ARCO)" },
   { id: "duenios", titulo: "Dueños de locales" },
 ];
 

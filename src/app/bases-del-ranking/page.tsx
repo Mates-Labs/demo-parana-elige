@@ -49,7 +49,7 @@ export default function PaginaBases() {
           semana&quot; muestra la actividad de los últimos 7 días y es independiente del ranking de la temporada.
         </p>
         <p>
-          Las reseñas y estrellas de las fichas son opiniones individuales y <strong>no modifican</strong> el ranking, que se define únicamente por los votos.
+          Las reseñas de las fichas son opiniones individuales y <strong>no modifican</strong> el ranking, que se define únicamente por los votos.
         </p>
       </Seccion>
 

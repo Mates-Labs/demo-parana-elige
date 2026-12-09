@@ -106,7 +106,7 @@ export default function PaginaTerminos() {
 
       <Seccion id="contenido" numero={5} titulo="Reseñas, fotos y contenido tuyo">
         <p>
-          Podés enviar reseñas, valoraciones, fotos, textos y propuestas (&quot;tu contenido&quot;). Seguís siendo autor y titular de tu contenido. Declarás que es tuyo
+          Podés enviar reseñas, fotos, textos y propuestas (&quot;tu contenido&quot;). Seguís siendo autor y titular de tu contenido. Declarás que es tuyo
           o que tenés derecho a compartirlo, que dice la verdad según tu experiencia y que no infringe derechos de nadie.
         </p>
         <p>

@@ -57,8 +57,8 @@ export default function PaginaPrivacidad() {
             contactos, correos o archivos de Google.
           </li>
           <li>
-            <strong>Tu actividad en el sitio</strong>: tus votos (a qué lugar votaste en cada categoría y temporada, y cuándo los cambiaste), tus reseñas y
-            valoraciones, los lugares y fotos que proponés, los reportes que hagas y, si sos responsable de un local, tu vínculo con él.
+            <strong>Tu actividad en el sitio</strong>: tus votos (a qué lugar votaste en cada categoría y temporada, y cuándo los cambiaste), tus reseñas,
+            los lugares y fotos que proponés, los reportes que hagas y, si sos responsable de un local, tu vínculo con él.
           </li>
           <li>
             <strong>Constancia de aceptación</strong>: fecha y versión de los Términos que aceptaste y confirmación de que sos mayor de 18 años.
@@ -126,6 +126,20 @@ export default function PaginaPrivacidad() {
           </li>
         </Lista>
         <p>
+          Además, <strong>tu navegador se conecta directamente</strong> con otros servicios para mostrarte contenido, lo que les expone tu dirección IP y datos
+          técnicos del navegador (nosotros no se los enviamos):
+        </p>
+        <Lista>
+          <li>
+            <strong>Wikimedia Commons</strong> (upload.wikimedia.org): fotos de portadas de categorías y secciones. Ver su{" "}
+            <EnlaceExterno href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">política de privacidad</EnlaceExterno>.
+          </li>
+          <li>
+            <strong>OpenStreetMap</strong> (tile.openstreetmap.org): mosaicos del mapa. Ver la{" "}
+            <EnlaceExterno href="https://osmfoundation.org/wiki/Privacy_Policy">política de privacidad de la Fundación OpenStreetMap</EnlaceExterno>.
+          </li>
+        </Lista>
+        <p>
           Podemos comunicar datos a autoridades judiciales o administrativas cuando una norma o una orden fundada lo exija. Fuera de esos casos no cedemos tus
           datos a terceros. Las personas que administran el sitio acceden a lo necesario para moderar y resolver reclamos.
         </p>
@@ -134,7 +148,7 @@ export default function PaginaPrivacidad() {
       <Seccion id="transferencia" numero={5} titulo="Transferencia internacional">
         <p>
           Nuestros proveedores operan fuera de Argentina: los datos se alojan en Brasil (Supabase, São Paulo) y parte del procesamiento técnico puede hacerse en
-          Estados Unidos u otros países donde Vercel y Google tienen infraestructura. Esa transferencia es necesaria para brindar el servicio. Al aceptar los
+          Estados Unidos u otros países donde Vercel y Google tienen infraestructura. Además, la Fundación Wikimedia (Estados Unidos) y la Fundación OpenStreetMap (Reino Unido) reciben tu IP cuando tu navegador pide las fotos de portada y los mosaicos del mapa. Esa transferencia es necesaria para brindar el servicio. Al aceptar los
           Términos y esta política consentís expresamente esa transferencia, y elegimos proveedores que se comprometen a proteger los datos con medidas de seguridad
           y confidencialidad contractuales.
         </p>
