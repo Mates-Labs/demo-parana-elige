@@ -6,7 +6,7 @@
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Contenedor } from "@/components/ui/Varios";
 import { Logo } from "./Logo";
 import { MenuCuenta } from "./MenuCuenta";
@@ -26,16 +26,30 @@ export function Encabezado() {
   const abierto = abiertoEn === pathname;
   const setAbierto = (v: boolean | ((a: boolean) => boolean)) => setAbiertoEn((prev) => ((typeof v === "function" ? v(prev === pathname) : v) ? pathname : null));
 
-  // Escape cierra el panel.
+  const cabecera = useRef<HTMLElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+
+  // Escape cierra el panel y devuelve el foco al botón; tocar fuera también lo cierra.
   useEffect(() => {
     if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbiertoEn(null);
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAbiertoEn(null);
+      boton.current?.focus();
+    };
+    const fuera = (e: PointerEvent) => {
+      if (e.target instanceof Node && !cabecera.current?.contains(e.target)) setAbiertoEn(null);
+    };
     document.addEventListener("keydown", tecla);
-    return () => document.removeEventListener("keydown", tecla);
+    document.addEventListener("pointerdown", fuera);
+    return () => {
+      document.removeEventListener("keydown", tecla);
+      document.removeEventListener("pointerdown", fuera);
+    };
   }, [abierto]);
 
   return (
-    <header className="relative z-40 bg-cal">
+    <header ref={cabecera} className="relative z-40 bg-cal">
       <Contenedor className="flex h-[4.5rem] items-center justify-between gap-2 border-b min-[380px]:gap-3 border-linea/70 lg:h-24">
         <Link href="/" aria-label="Paraná Elige, ir al inicio" className="-m-1 shrink-0 rounded-medio p-1">
           <Logo />
@@ -65,6 +79,7 @@ export function Encabezado() {
         <div className="flex items-center gap-1.5 min-[380px]:gap-2">
           <MenuCuenta />
           <button
+            ref={boton}
             type="button"
             onClick={() => setAbierto((a) => !a)}
             aria-expanded={abierto}
