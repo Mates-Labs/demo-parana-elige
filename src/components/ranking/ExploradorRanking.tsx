@@ -325,7 +325,7 @@ export function ExploradorRanking({
           <p className="px-1 text-[0.875rem] text-musgo">
             {formatearNumero(ranking.puestos.length)} lugares compiten en {categoria.nombre.toLowerCase()}. Los votos se cuentan al instante.
           </p>
-          <p className="px-1 text-[0.8125rem] text-musgo">Los votos iniciales son de demostración. Los lugares y sus datos son reales, de OpenStreetMap.</p>
+          <p className="px-1 text-[0.8125rem] text-musgo">Los votos iniciales son de demostración. Los lugares y sus datos son reales, de Google Maps y OpenStreetMap.</p>
         </div>
       </aside>
     </div>
