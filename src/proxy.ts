@@ -24,8 +24,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Todo menos archivos estáticos, imágenes y las imágenes para compartir.
+  // Todo menos archivos estáticos, imágenes, las imágenes para compartir y los chequeos (salud, cron).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/og|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/og|api/salud|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };
