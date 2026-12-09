@@ -41,7 +41,7 @@ export function MenuCuenta() {
       <button
         type="button"
         onClick={() => pedirIngreso()}
-        className="presionable inline-flex h-12 items-center gap-2.5 rounded-full bg-monte pr-4 pl-2 text-[0.9375rem] font-bold text-white hover:bg-monte-2 sm:pr-6 sm:pl-3 sm:text-[1rem]"
+        className="presionable inline-flex h-12 items-center gap-1.5 rounded-full bg-monte pr-3 pl-2 text-[0.9375rem] min-[380px]:gap-2.5 min-[380px]:pr-4 font-bold text-white hover:bg-monte-2 sm:pr-6 sm:pl-3 sm:text-[1rem]"
       >
         <span className="flex size-8 items-center justify-center rounded-full bg-white">
           <LogoGoogle className="size-[1.125rem]" />

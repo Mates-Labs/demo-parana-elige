@@ -29,7 +29,7 @@ function Estrella({ relleno, tamano }: { relleno: number; tamano: string }) {
         <path d={TRAZO_ESTRELLA} className="fill-linea-2" />
       </svg>
       {relleno > 0 && (
-        <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${relleno * 100}%` }}>
+        <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(relleno * 1000) / 10}%` }}>
           <svg viewBox="0 0 20 20" className={`h-full ${tamano}`} focusable="false">
             <path d={TRAZO_ESTRELLA} className="fill-sol stroke-aviso/40" strokeWidth={0.75} strokeLinejoin="round" />
           </svg>
