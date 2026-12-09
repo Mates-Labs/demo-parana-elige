@@ -241,6 +241,12 @@ dialog::backdrop {
   flex-direction: column;
   gap: 8px;
 }
+/* En pantallas angostas el zoom es con pellizco y doble toque: el control taparía pines. */
+@media (max-width: 639px) {
+  .leaflet-control-zoom {
+    display: none;
+  }
+}
 .leaflet-bar a {
   width: 44px !important;
   height: 44px !important;
