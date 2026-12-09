@@ -14,6 +14,5 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: `${URL_SITIO}/sitemap.xml`,
-    host: URL_SITIO,
   };
 }
