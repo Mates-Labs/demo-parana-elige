@@ -170,7 +170,7 @@ export function MapaLeaflet({
       keyboard={interactivo}
       zoomControl={false}
       attributionControl
-      className={`h-full w-full ${className}`}
+      className={`isolate h-full w-full ${className}`}
       maxBounds={[
         [-32.05, -60.95],
         [-31.45, -60.15],
