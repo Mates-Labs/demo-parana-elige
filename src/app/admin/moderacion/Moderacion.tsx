@@ -15,13 +15,15 @@ import { useAccion } from "../_ui/piezas";
 
 const MOTIVOS = ["Ya existe en el sitio", "No está en Paraná", "Datos incompletos o confusos", "No corresponde a la categoría", "Contenido inapropiado"];
 
-function ModalMotivo({
+export function ModalMotivo({
   abierto,
   titulo,
   alCerrar,
   alConfirmar,
   pendiente,
   motivosSugeridos = MOTIVOS,
+  confirmar = "Rechazar",
+  etiqueta = "Motivo (lo ve quien lo envió)",
 }: {
   abierto: boolean;
   titulo: string;
@@ -29,6 +31,8 @@ function ModalMotivo({
   alConfirmar: (motivo: string) => void;
   pendiente: boolean;
   motivosSugeridos?: string[];
+  confirmar?: string;
+  etiqueta?: string;
 }) {
   const [motivo, setMotivo] = useState("");
   return (
@@ -47,7 +51,7 @@ function ModalMotivo({
               key={m}
               type="button"
               onClick={() => setMotivo(m)}
-              className={`presionable rounded-full px-3 py-1.5 text-[0.875rem] font-semibold ${motivo === m ? "bg-monte text-white" : "bg-niebla ring-1 ring-linea ring-inset"}`}
+              className={`presionable min-h-11 rounded-full px-3.5 text-[0.875rem] font-semibold ${motivo === m ? "bg-monte text-white" : "bg-niebla ring-1 ring-linea ring-inset"}`}
             >
               {m}
             </button>
@@ -55,7 +59,7 @@ function ModalMotivo({
         </div>
         <div>
           <label htmlFor="motivo" className={claseEtiquetaCampo}>
-            Motivo <span className="font-normal text-tinta-2">(lo ve quien lo envió)</span>
+            {etiqueta}
           </label>
           <textarea id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={300} className={claseCampo} />
         </div>
@@ -65,7 +69,7 @@ function ModalMotivo({
           </button>
           <button type="submit" aria-busy={pendiente || undefined} className={clasesBoton("peligro", "medio")}>
             {pendiente && <Spinner />}
-            Rechazar
+            {confirmar}
           </button>
         </div>
       </form>
@@ -114,15 +118,15 @@ export function TarjetaLugarPendiente({ lugar }: { lugar: LugarAdmin }) {
             type="button"
             onClick={() => ejecutar(() => moderarLugar(lugar.id, "aprobado"))}
             aria-busy={pendiente || undefined}
-            className={clasesBoton("monte", "chico")}
+            className={clasesBoton("monte", "medio")}
           >
             {pendiente ? <Spinner /> : <Icono nombre="check" className="size-4" />}
             Aprobar
           </button>
-          <button type="button" onClick={() => setRechazo(true)} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+          <button type="button" onClick={() => setRechazo(true)} disabled={pendiente} className={clasesBoton("suave", "medio")}>
             Rechazar
           </button>
-          <Link href={`/admin/lugares/${lugar.id}`} className={`${clasesBoton("contorno", "chico")} ml-auto`}>
+          <Link href={`/admin/lugares/${lugar.id}`} className={`${clasesBoton("contorno", "medio")} ml-auto`}>
             <Icono nombre="editar" className="size-4" />
             Editar
           </Link>
@@ -144,18 +148,18 @@ export function FilaCategoriaPendiente({ item }: { item: CategoriaPendiente }) {
   return (
     <div className="flex flex-col gap-3 rounded-tarjeta bg-hoja p-4 shadow-suave sm:flex-row sm:items-center">
       <p className="flex-1">
-        <Link href={`/lugar/${item.lugar.slug}`} className="font-semibold hover:underline" target="_blank">
+        <Link href={`/lugar/${item.lugar.slug}`} className="inline-flex min-h-11 items-center font-semibold hover:underline" target="_blank">
           {item.lugar.nombre}
         </Link>{" "}
         <span className="text-tinta-2">en</span> <strong className="font-semibold">{item.categoria.nombre}</strong>
         <span className="block text-[0.8125rem] text-tinta-2">{fechaHora(item.creadoEn)}</span>
       </p>
       <div className="flex gap-2">
-        <button type="button" onClick={() => ejecutar(() => moderarCategoriaDeLugar(item.lugar.id, item.categoria.id, "aprobado"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "chico")}>
+        <button type="button" onClick={() => ejecutar(() => moderarCategoriaDeLugar(item.lugar.id, item.categoria.id, "aprobado"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "medio")}>
           {pendiente ? <Spinner /> : <Icono nombre="check" className="size-4" />}
           Aprobar
         </button>
-        <button type="button" onClick={() => ejecutar(() => moderarCategoriaDeLugar(item.lugar.id, item.categoria.id, "rechazado"))} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+        <button type="button" onClick={() => ejecutar(() => moderarCategoriaDeLugar(item.lugar.id, item.categoria.id, "rechazado"))} disabled={pendiente} className={clasesBoton("suave", "medio")}>
           Rechazar
         </button>
       </div>
@@ -190,15 +194,15 @@ export function TarjetaFotoPendiente({ foto }: { foto: FotoAdmin }) {
         </p>
         {foto.textoAlt && <p className="text-[0.875rem] italic text-tinta-2">“{foto.textoAlt}”</p>}
         <div className="mt-auto flex flex-wrap gap-2 pt-2">
-          <button type="button" onClick={() => ejecutar(() => moderarFoto(foto.id, "aprobado"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "chico")}>
+          <button type="button" onClick={() => ejecutar(() => moderarFoto(foto.id, "aprobado"))} aria-busy={pendiente || undefined} className={clasesBoton("monte", "medio")}>
             {pendiente ? <Spinner /> : <Icono nombre="check" className="size-4" />}
             Aprobar
           </button>
-          <button type="button" onClick={() => ejecutar(() => moderarFoto(foto.id, "aprobado", { comoPortada: true }))} disabled={pendiente} className={clasesBoton("contorno", "chico")}>
+          <button type="button" onClick={() => ejecutar(() => moderarFoto(foto.id, "aprobado", { comoPortada: true }))} disabled={pendiente} className={clasesBoton("contorno", "medio")}>
             <Icono nombre="corona" className="size-4" />
             Como portada
           </button>
-          <button type="button" onClick={() => setRechazo(true)} disabled={pendiente} className={clasesBoton("suave", "chico")}>
+          <button type="button" onClick={() => setRechazo(true)} disabled={pendiente} className={clasesBoton("suave", "medio")}>
             Rechazar
           </button>
         </div>

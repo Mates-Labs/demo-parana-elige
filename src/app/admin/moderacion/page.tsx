@@ -1,7 +1,8 @@
 // Moderación: lugares propuestos, categorías sugeridas y fotos subidas.
 
 import type { Metadata } from "next";
-import { EstadoVacio } from "@/components/ui/Varios";
+import { Aviso, EstadoVacio } from "@/components/ui/Varios";
+import { MENSAJE_ERROR_CARGA } from "../_ui/Pestanas";
 import { obtenerCategoriasPendientes, obtenerFotosAdmin, obtenerLugaresAdmin } from "@/lib/datos/admin";
 import { TituloSeccion } from "../_ui/piezas";
 import { FilaCategoriaPendiente, TarjetaFotoPendiente, TarjetaLugarPendiente } from "./Moderacion";
@@ -15,6 +16,7 @@ export default async function PaginaModeracion() {
 
   return (
     <>
+      {(!lugares || !categorias || !fotos) && <Aviso tono="error">{MENSAJE_ERROR_CARGA}</Aviso>}
       <section id="lugares" className="flex scroll-mt-24 flex-col gap-4">
         <TituloSeccion titulo="Lugares propuestos" cantidad={lugares?.length ?? 0} descripcion="Al aprobar, el lugar se publica y entra a competir en las categorías elegidas." />
         {!lugares || lugares.length === 0 ? (

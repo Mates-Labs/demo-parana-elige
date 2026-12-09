@@ -4,20 +4,24 @@
 import Link from "next/link";
 import { Icono, type NombreIcono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/Varios";
-import { obtenerLugaresAdmin, obtenerResumenAdmin } from "@/lib/datos/admin";
+import { contarLugaresEjemplo, obtenerResumenAdmin } from "@/lib/datos/admin";
 import { obtenerTemporadaActual } from "@/lib/datos/temporada";
 import { formatearNumero } from "@/lib/visual";
 import { BorrarEjemplo } from "./_ui/BorrarEjemplo";
 
 export default async function PaginaAdmin() {
-  const [resumen, temporada, todos] = await Promise.all([obtenerResumenAdmin(), obtenerTemporadaActual(), obtenerLugaresAdmin({ estado: "todos", limite: 500 })]);
-  if (!resumen) return <Aviso tono="error">No se pudo cargar el resumen. Revisá la conexión con Supabase.</Aviso>;
-  const ejemplos = (todos ?? []).filter((l) => l.esEjemplo).length;
+  const [resumen, temporada, ejemplos] = await Promise.all([obtenerResumenAdmin(), obtenerTemporadaActual(), contarLugaresEjemplo()]);
+  if (!resumen) {
+    return <Aviso tono="error">No se pudo cargar el resumen. Revisá la conexión con Supabase y que la migración 8 (resumen_admin) esté aplicada; el detalle está en el log del servidor.</Aviso>;
+  }
 
   const pendientes: { href: string; texto: string; cantidad: number; icono: NombreIcono }[] = [
     { href: "/admin/moderacion#lugares", texto: "Lugares propuestos", cantidad: resumen.lugares_pendientes, icono: "ubicacion" },
     { href: "/admin/moderacion#categorias", texto: "Categorías sugeridas", cantidad: resumen.categorias_pendientes, icono: "categorias" },
     { href: "/admin/moderacion#fotos", texto: "Fotos subidas", cantidad: resumen.fotos_pendientes, icono: "foto" },
+    { href: "/admin/resenas", texto: "Reseñas pendientes", cantidad: resumen.resenas_pendientes, icono: "corazon" },
+    { href: "/admin/reportes", texto: "Reportes abiertos", cantidad: resumen.reportes_abiertos, icono: "escudo" },
+    { href: "/admin/solicitudes", texto: "Solicitudes de dueños", cantidad: resumen.solicitudes_pendientes, icono: "usuario" },
     { href: "/admin/alertas", texto: "Alertas de votos", cantidad: resumen.alertas_abiertas, icono: "alerta" },
   ];
   const totalPendiente = pendientes.reduce((s, p) => s + p.cantidad, 0);
@@ -28,7 +32,7 @@ export default async function PaginaAdmin() {
         <h1 className="text-[1.75rem] font-extrabold sm:text-[2.25rem]">Resumen</h1>
         <p className="text-tinta-2">
           {temporada ? `${temporada.nombre} · ${temporada.abierta ? "votación abierta" : "votación cerrada"}` : "No hay una temporada activa."}{" "}
-          <Link href="/admin/temporadas" className="font-semibold text-monte underline underline-offset-2">
+          <Link href="/admin/temporadas" className="inline-flex min-h-11 items-center font-semibold text-monte underline underline-offset-2">
             Gestionar
           </Link>
         </p>

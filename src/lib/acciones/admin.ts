@@ -14,7 +14,9 @@ import { TAG_TEMPORADA } from "@/lib/datos/temporada";
 import { TAG_RANKINGS } from "@/lib/datos/ranking";
 import { TAG_LUGARES, tagLugar } from "@/lib/datos/lugares";
 import { BUCKET_FOTOS, BUCKET_FOTOS_PENDIENTES } from "@/lib/datos/mapeos";
-import { exito, fallo, type Resultado } from "@/lib/resultado";
+import { auditar } from "@/lib/acciones/auditoria";
+import { esEtiqueta } from "@/lib/tipos";
+import { exito, fallo, type CodigoErrorComun, type Resultado } from "@/lib/resultado";
 
 type Decision = "aprobado" | "rechazado";
 const esDecision = (d: unknown): d is Decision => d === "aprobado" || d === "rechazado";
@@ -65,12 +67,19 @@ export async function moderarLugar(lugarId: string, decision: Decision, motivo?:
     if (error) return falloBase(error, "Moderar lugar");
     if (!data) return fallo("no_encontrado", "El lugar no existe.");
 
-    const { error: errorCats } = await supabase
+    const { data: categoriasModeradas, error: errorCats } = await supabase
       .from("lugar_categorias")
       .update({ estado: decision, revisado_por: admin.id, revisado_en: ahora })
       .eq("lugar_id", lugarId)
-      .eq("estado", "pendiente");
+      .eq("estado", "pendiente")
+      .select("categoria_id");
     if (errorCats) return falloBase(errorCats, "Moderar categorías del lugar");
+
+    // El estado del lugar lo audita un trigger; las categorías resueltas en masa se registran acá.
+    const categoriasResueltas = ((categoriasModeradas ?? []) as { categoria_id: string }[]).map((c) => c.categoria_id);
+    if (categoriasResueltas.length > 0) {
+      await auditar(admin.id, `lugar_categoria.${decision}_en_masa`, "lugar_categorias", lugarId, { categorias: categoriasResueltas });
+    }
 
     invalidarLugar(data.slug as string);
     return exito(null, decision === "aprobado" ? "Lugar aprobado: ya aparece en sus rankings." : "Lugar rechazado.");
@@ -95,6 +104,7 @@ export async function moderarCategoriaDeLugar(lugarId: string, categoriaId: stri
     if (error) return falloBase(error, "Moderar categoría de lugar");
     if (!data?.length) return fallo("no_encontrado", "Esa propuesta no existe.");
     invalidarLugar();
+    await auditar(admin.id, `lugar_categoria.${decision}`, "lugar_categorias", lugarId, { categoria_id: categoriaId });
     return exito(null, decision === "aprobado" ? "Aprobado." : "Rechazado.");
   } catch (e) {
     return capturar("moderarCategoriaDeLugar", e);
@@ -114,14 +124,20 @@ export type DatosLugarAdmin = {
   lng?: number | null;
   instagram?: string | null;
   whatsapp?: string | null;
+  rubro?: string | null;
+  telefono?: string | null;
+  web?: string | null;
+  etiquetas?: string[];
   /** Categorías en las que compite (quedan aprobadas). Reemplaza las actuales. */
   categoriaIds: string[];
   /** Por defecto 'aprobado' al crear; al editar se conserva si no se manda. */
   estado?: "pendiente" | "aprobado" | "rechazado";
+  /** Obligatorio en true si quitar categorías borra votos (la acción informa cuántos y no cambia nada sin esto). */
+  confirmarBorrarVotos?: boolean;
 };
 
 /** Carga o edita un lugar directamente (con lat/lng y categorías). */
-export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ id: string; slug: string }>> {
+export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ id: string; slug: string }, CodigoErrorComun | "confirmar_votos">> {
   try {
     const admin = await adminParaAccion();
     if ("ok" in admin) return admin;
@@ -138,10 +154,21 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     const categoriaIds = [...new Set(Array.isArray(datos?.categoriaIds) ? datos.categoriaIds : [])];
     if (!categoriaIds.every(esUuid)) campos.categoriaIds = "Hay una categoría inválida.";
 
-    const instagram = textoOpcional(datos?.instagram, 31)?.replace(/^@/, "") ?? null;
+    // Los campos de contacto que no vienen (undefined) no se tocan al editar: así no se borran por accidente.
+    const instagram = datos?.instagram === undefined ? undefined : (textoOpcional(datos.instagram, 31)?.replace(/^@/, "") ?? null);
     if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) campos.instagram = "Usuario de Instagram inválido.";
-    const whatsapp = textoOpcional(datos?.whatsapp, 25)?.replace(/[^0-9]/g, "") ?? null;
+    const whatsapp = datos?.whatsapp === undefined ? undefined : (textoOpcional(datos.whatsapp, 25)?.replace(/[^0-9]/g, "") ?? null);
     if (whatsapp && !/^[0-9]{8,15}$/.test(whatsapp)) campos.whatsapp = "Número inválido (solo dígitos con código de país).";
+    const telefono = datos?.telefono === undefined ? undefined : textoOpcional(datos.telefono, 20);
+    if (telefono && !/^\+?[0-9 ()-]{6,20}$/.test(telefono)) campos.telefono = "Teléfono inválido.";
+    const web = datos?.web === undefined ? undefined : textoOpcional(datos.web, 200);
+    if (web && !/^https?:\/\/\S+$/.test(web)) campos.web = "La web tiene que empezar con http:// o https://";
+    const rubro = datos?.rubro === undefined ? undefined : textoOpcional(datos.rubro, 60);
+    let etiquetas: string[] | undefined;
+    if (datos?.etiquetas !== undefined) {
+      etiquetas = [...new Set(Array.isArray(datos.etiquetas) ? datos.etiquetas : [])];
+      if (!etiquetas.every(esEtiqueta) || etiquetas.length > 8) campos.etiquetas = "Hay una etiqueta inválida.";
+    }
 
     let lat: number | null = null;
     let lng: number | null = null;
@@ -161,21 +188,46 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     if (Object.keys(campos).length > 0) return fallo("datos_invalidos", "Revisá los datos marcados.", campos);
 
     const supabase = await crearClienteServidor();
-    const fila = {
+    const fila: Record<string, unknown> = {
       nombre,
       descripcion: textoOpcional(datos?.descripcion, 1000),
       direccion: textoOpcional(datos?.direccion, 150),
       barrio: textoOpcional(datos?.barrio, 60),
       lat,
       lng,
-      instagram,
-      whatsapp,
     };
+    const opcionales = { instagram, whatsapp, telefono, web, rubro, etiquetas };
+    for (const [clave, valor] of Object.entries(opcionales)) if (valor !== undefined) fila[clave] = valor;
 
+    let sacar: string[] = [];
+    let votosPerdidos = 0;
     let resultado: { id: string; slug: string; slugAnterior?: string };
     if (id) {
       const { data: anterior } = await supabase.from("lugares").select("slug").eq("id", id).maybeSingle();
       if (!anterior) return fallo("no_encontrado", "El lugar no existe.");
+
+      // Sacar un lugar de una categoría borra sus votos ahí (FK compuesto con on delete cascade).
+      // Se cuentan ANTES de tocar nada: sin confirmación explícita, no se cambia nada.
+      const { data: actuales, error: errorActuales } = await supabase.from("lugar_categorias").select("categoria_id").eq("lugar_id", id);
+      if (errorActuales) return falloBase(errorActuales, "Leer categorías del lugar");
+      sacar = ((actuales ?? []) as { categoria_id: string }[]).map((f) => f.categoria_id).filter((c) => !categoriaIds.includes(c));
+      if (sacar.length > 0) {
+        const { count, error: errorVotos } = await supabase
+          .from("votos")
+          .select("id", { count: "exact", head: true })
+          .eq("lugar_id", id)
+          .in("categoria_id", sacar);
+        if (errorVotos) return falloBase(errorVotos, "Contar votos afectados");
+        votosPerdidos = count ?? 0;
+        if (votosPerdidos > 0 && datos.confirmarBorrarVotos !== true) {
+          return fallo(
+            "confirmar_votos",
+            `Quitar ${sacar.length === 1 ? "esa categoría" : "esas categorías"} borra ${votosPerdidos} ${votosPerdidos === 1 ? "voto" : "votos"} de este lugar. Confirmá para continuar.`,
+            { votosPerdidos: String(votosPerdidos) },
+          );
+        }
+      }
+
       const cambios: Record<string, unknown> = { ...fila };
       if (slug) cambios.slug = slug;
       if (estado) {
@@ -193,6 +245,7 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
         .insert({
           ...fila,
           slug,
+          origen: "admin",
           estado: estado ?? "aprobado",
           propuesto_por: admin.id,
           revisado_por: admin.id,
@@ -205,13 +258,11 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     }
 
     // Sincronizar categorías: borra las que ya no están, agrega/aprueba las nuevas.
-    const { data: actuales } = await supabase.from("lugar_categorias").select("categoria_id").eq("lugar_id", resultado.id);
-    const sacar = ((actuales ?? []) as { categoria_id: string }[])
-      .map((f) => f.categoria_id)
-      .filter((c) => !categoriaIds.includes(c));
     if (sacar.length > 0) {
       const { error } = await supabase.from("lugar_categorias").delete().eq("lugar_id", resultado.id).in("categoria_id", sacar);
       if (error) return falloBase(error, "Quitar categorías");
+      await auditar(admin.id, "lugar.quitar_categorias", "lugares", resultado.id, { categorias: sacar, votos_borrados: votosPerdidos });
+      updateTag(TAG_RANKINGS);
     }
     if (categoriaIds.length > 0) {
       const { error } = await supabase.from("lugar_categorias").upsert(
@@ -228,6 +279,7 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     }
 
     invalidarLugar(resultado.slug);
+    await auditar(admin.id, id ? "lugar.editar" : "lugar.crear", "lugares", resultado.id, { nombre, categorias: categoriaIds.length });
     if (resultado.slugAnterior && resultado.slugAnterior !== resultado.slug) updateTag(tagLugar(resultado.slugAnterior));
     return exito({ id: resultado.id, slug: resultado.slug }, id ? "Lugar actualizado." : "Lugar creado.");
   } catch (e) {
@@ -244,6 +296,7 @@ export async function borrarDatosEjemplo(): Promise<Resultado<{ borrados: number
     const { data, error } = await supabase.rpc("borrar_datos_ejemplo");
     if (error) return falloBase(error, "Borrar datos de ejemplo");
     invalidarLugar();
+    await auditar(admin.id, "ejemplos.borrar", "lugares", null, { borrados: Number(data ?? 0) });
     return exito({ borrados: Number(data ?? 0) }, `Se borraron ${Number(data ?? 0)} lugares de ejemplo.`);
   } catch (e) {
     return capturar("borrarDatosEjemplo", e);
@@ -437,6 +490,7 @@ export async function actualizarCategoria(categoriaId: string, cambios: CambiosC
     updateTag(TAG_CATEGORIAS);
     updateTag(TAG_RANKINGS);
     updateTag(TAG_LUGARES);
+    await auditar(admin.id, "categoria.actualizar", "categorias", categoriaId, { cambios: fila });
     return exito(null, "Categoría actualizada.");
   } catch (e) {
     return capturar("actualizarCategoria", e);
@@ -485,25 +539,58 @@ export async function guardarTemporada(datos: DatosTemporada): Promise<Resultado
     if (Object.keys(campos).length > 0) return fallo("datos_invalidos", "Revisá los datos marcados.", campos);
 
     const supabase = await crearClienteServidor();
-    if (datos.activa === true) {
-      let q = supabase.from("temporadas").update({ activa: false }).eq("activa", true);
-      if (id) q = q.neq("id", id);
-      const { error } = await q;
-      if (error) return falloBase(error, "Desactivar temporada anterior");
+    const activar = datos.activa === true;
+    if (id && datos.activa === false) {
+      // Solo una temporada puede estar activa: desactivar la activa dejaría el sitio sin temporada.
+      const { data: actual, error: errorActual } = await supabase.from("temporadas").select("activa").eq("id", id).maybeSingle();
+      if (errorActual) return falloBase(errorActual, "Leer temporada");
+      if (actual?.activa === true) {
+        return fallo("datos_invalidos", "Para cerrar la temporada usá Cerrar votación o activá otra.", {
+          activa: "Para cerrar la temporada usá Cerrar votación o activá otra.",
+        });
+      }
     }
     const fila: Record<string, unknown> = { slug, nombre, inicia_en: inicia ?? null, termina_en: termina ?? null };
-    if (datos.activa !== undefined) fila.activa = Boolean(datos.activa);
+    // Orden seguro: primero se guarda la temporada SIN activarla (si falla, nada cambió) y recién
+    // después se pasa la activación. El índice único "una sola activa" obliga a apagar la anterior primero.
+    if (activar) {
+      if (!id) fila.activa = false;
+    } else if (datos.activa !== undefined) {
+      fila.activa = Boolean(datos.activa);
+    }
 
     const consulta = id
       ? supabase.from("temporadas").update(fila).eq("id", id).select("id").single()
       : supabase.from("temporadas").insert(fila).select("id").single();
     const { data, error } = await consulta;
     if (error || !data) return falloBase(error, "Guardar temporada");
+    const temporadaId = data.id as string;
+
+    if (activar) {
+      const { data: previas, error: errorPrevias } = await supabase.from("temporadas").select("id").eq("activa", true).neq("id", temporadaId);
+      if (errorPrevias) return falloBase(errorPrevias, "Leer temporada activa");
+      const idsPrevios = ((previas ?? []) as { id: string }[]).map((t) => t.id);
+      if (idsPrevios.length > 0) {
+        const { error: errorApagar } = await supabase.from("temporadas").update({ activa: false }).in("id", idsPrevios);
+        if (errorApagar) return falloBase(errorApagar, "Desactivar temporada anterior");
+      }
+      const { error: errorActivar } = await supabase.from("temporadas").update({ activa: true }).eq("id", temporadaId);
+      if (errorActivar) {
+        // Si no se pudo activar la nueva, se devuelve la activa anterior para no dejar el sitio sin temporada.
+        if (idsPrevios.length > 0) {
+          const { error: errorRevertir } = await supabase.from("temporadas").update({ activa: true }).in("id", idsPrevios);
+          if (errorRevertir) console.error("[admin] No se pudo revertir la temporada anterior:", errorRevertir.message);
+        }
+        return falloBase(errorActivar, "Activar temporada");
+      }
+      fila.activa = true;
+    }
 
     updateTag(TAG_TEMPORADA);
     updateTag(TAG_RANKINGS);
     updateTag(TAG_LUGARES);
-    return exito({ id: data.id as string }, "Temporada guardada.");
+    await auditar(admin.id, id ? "temporada.editar" : "temporada.crear", "temporadas", temporadaId, fila);
+    return exito({ id: temporadaId }, "Temporada guardada.");
   } catch (e) {
     return capturar("guardarTemporada", e);
   }
@@ -524,6 +611,8 @@ export async function cerrarTemporada(temporadaId: string): Promise<Resultado<nu
     const { error } = await supabase.from("temporadas").update(cambios).eq("id", temporadaId);
     if (error) return falloBase(error, "Cerrar temporada");
     updateTag(TAG_TEMPORADA);
+    updateTag(TAG_RANKINGS);
+    await auditar(admin.id, "temporada.cerrar", "temporadas", temporadaId, cambios);
     return exito(null, "Votación cerrada.");
   } catch (e) {
     return capturar("cerrarTemporada", e);
@@ -558,6 +647,7 @@ export async function resolverAlerta(
       updateTag(TAG_RANKINGS);
       updateTag(TAG_LUGARES);
       const n = Number(data ?? 0);
+      await auditar(admin.id, "alerta.anular_votos", "alertas_votos", alertaId, { votos_anulados: n });
       return exito({ votosAnulados: n }, `Se anularon ${n} votos.`);
     }
 
@@ -568,6 +658,7 @@ export async function resolverAlerta(
       .select("id");
     if (error) return falloBase(error, "Descartar alerta");
     if (!data?.length) return fallo("no_encontrado", "La alerta no existe.");
+    await auditar(admin.id, "alerta.descartar", "alertas_votos", alertaId, {});
     return exito({ votosAnulados: 0 }, "Alerta marcada como normal.");
   } catch (e) {
     return capturar("resolverAlerta", e);

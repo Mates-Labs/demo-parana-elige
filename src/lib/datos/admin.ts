@@ -9,15 +9,16 @@ import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { BUCKET_FOTOS_PENDIENTES, uno, urlFotoPublica } from "@/lib/datos/mapeos";
 import type { EstadoAlerta, EstadoModeracion, Temporada } from "@/lib/tipos";
 
-async function clienteAdmin() {
+export async function clienteAdmin() {
   const usuario = await obtenerUsuarioActual();
   if (!usuario?.esAdmin) return null;
   return crearClienteServidor();
 }
 
-type Cliente = NonNullable<Awaited<ReturnType<typeof clienteAdmin>>>;
+export type ClienteAdminSesion = NonNullable<Awaited<ReturnType<typeof clienteAdmin>>>;
+type Cliente = ClienteAdminSesion;
 
-async function firmarPendientes(supabase: Cliente, rutas: string[]): Promise<Map<string, string>> {
+export async function firmarPendientes(supabase: Cliente, rutas: string[]): Promise<Map<string, string>> {
   const mapa = new Map<string, string>();
   if (rutas.length === 0) return mapa;
   const { data } = await supabase.storage.from(BUCKET_FOTOS_PENDIENTES).createSignedUrls(rutas, 3600);
@@ -40,6 +41,9 @@ export type ResumenAdmin = {
   categorias_pendientes: number;
   fotos_pendientes: number;
   alertas_abiertas: number;
+  resenas_pendientes: number;
+  reportes_abiertos: number;
+  solicitudes_pendientes: number;
 };
 
 export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
@@ -50,7 +54,36 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
     console.error("[datos/admin] resumen:", error.message);
     return null;
   }
-  return data as ResumenAdmin;
+  const r = data as Partial<ResumenAdmin>;
+  // Si la base todavía no tiene la migración 8, los contadores nuevos faltan: se muestran en 0.
+  return {
+    temporada_id: r.temporada_id ?? null,
+    votos_temporada: r.votos_temporada ?? 0,
+    votos_anulados: r.votos_anulados ?? 0,
+    votos_ultimas_24h: r.votos_ultimas_24h ?? 0,
+    personas_votaron: r.personas_votaron ?? 0,
+    personas_registradas: r.personas_registradas ?? 0,
+    lugares_aprobados: r.lugares_aprobados ?? 0,
+    lugares_pendientes: r.lugares_pendientes ?? 0,
+    categorias_pendientes: r.categorias_pendientes ?? 0,
+    fotos_pendientes: r.fotos_pendientes ?? 0,
+    alertas_abiertas: r.alertas_abiertas ?? 0,
+    resenas_pendientes: r.resenas_pendientes ?? 0,
+    reportes_abiertos: r.reportes_abiertos ?? 0,
+    solicitudes_pendientes: r.solicitudes_pendientes ?? 0,
+  };
+}
+
+/** Cantidad de lugares marcados como ejemplo (consulta liviana, sin traer filas). */
+export async function contarLugaresEjemplo(): Promise<number> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return 0;
+  const { count, error } = await supabase.from("lugares").select("id", { count: "exact", head: true }).eq("es_ejemplo", true);
+  if (error) {
+    console.error("[datos/admin] ejemplos:", error.message);
+    return 0;
+  }
+  return count ?? 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -67,6 +100,11 @@ export type LugarAdmin = {
   lng: number | null;
   whatsapp: string | null;
   instagram: string | null;
+  rubro: string | null;
+  telefono: string | null;
+  web: string | null;
+  etiquetas: string[];
+  origen: string;
   estado: EstadoModeracion;
   motivoRechazo: string | null;
   esEjemplo: boolean;
@@ -87,6 +125,11 @@ type FilaLugarAdmin = {
   lng: number | null;
   whatsapp: string | null;
   instagram: string | null;
+  rubro: string | null;
+  telefono: string | null;
+  web: string | null;
+  etiquetas: string[] | null;
+  origen: string;
   estado: EstadoModeracion;
   motivo_rechazo: string | null;
   es_ejemplo: boolean;
@@ -101,7 +144,7 @@ type FilaLugarAdmin = {
 };
 
 const SELECT_LUGAR_ADMIN =
-  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada)";
+  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, rubro, telefono, web, etiquetas, origen, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada)";
 
 async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promise<LugarAdmin[]> {
   const pendientes = filas.flatMap((f) => (f.fotos ?? []).filter((x) => x.estado !== "aprobado").map((x) => x.ruta));
@@ -117,6 +160,11 @@ async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promis
     lng: f.lng,
     whatsapp: f.whatsapp,
     instagram: f.instagram,
+    rubro: f.rubro,
+    telefono: f.telefono,
+    web: f.web,
+    etiquetas: f.etiquetas ?? [],
+    origen: f.origen,
     estado: f.estado,
     motivoRechazo: f.motivo_rechazo,
     esEjemplo: f.es_ejemplo,
@@ -155,7 +203,7 @@ export async function obtenerLugaresAdmin(opciones: {
   const { data, error } = await consulta;
   if (error) {
     console.error("[datos/admin] lugares:", error.message);
-    return [];
+    return null;
   }
   return mapearLugares(supabase, data as unknown as FilaLugarAdmin[]);
 }
@@ -190,7 +238,7 @@ export async function obtenerCategoriasPendientes(): Promise<CategoriaPendiente[
     .order("creado_en");
   if (error) {
     console.error("[datos/admin] categorías pendientes:", error.message);
-    return [];
+    return null;
   }
   type Fila = {
     creado_en: string;
@@ -234,7 +282,7 @@ export async function obtenerFotosAdmin(estado: EstadoModeracion = "pendiente"):
     .limit(200);
   if (error) {
     console.error("[datos/admin] fotos:", error.message);
-    return [];
+    return null;
   }
   type Fila = {
     id: string;
@@ -300,7 +348,7 @@ export async function obtenerCategoriasAdmin(): Promise<CategoriaAdmin[] | null>
   ]);
   if (error) {
     console.error("[datos/admin] categorías:", error.message);
-    return [];
+    return null;
   }
   const totales = new Map<string, { votos: number; lugares: number }>();
   if (temporada) {
@@ -351,7 +399,7 @@ export async function obtenerTemporadasAdmin(): Promise<Temporada[] | null> {
     .order("creado_en", { ascending: false });
   if (error) {
     console.error("[datos/admin] temporadas:", error.message);
-    return [];
+    return null;
   }
   return data as Temporada[];
 }
@@ -361,7 +409,7 @@ export async function obtenerTemporadasAdmin(): Promise<Temporada[] | null> {
 // ---------------------------------------------------------------------------
 export type AlertaAdmin = {
   id: string;
-  tipo: "pico_lugar" | "ip_repetida";
+  tipo: "pico_lugar" | "ip_repetida" | "cuentas_nuevas";
   estado: EstadoAlerta;
   cantidad: number;
   ventanaDesde: string;
@@ -387,7 +435,7 @@ export async function obtenerAlertasAdmin(estado: EstadoAlerta | "todas" = "abie
   const { data, error } = await consulta;
   if (error) {
     console.error("[datos/admin] alertas:", error.message);
-    return [];
+    return null;
   }
   type Ref = { slug: string; nombre: string };
   type Fila = {
