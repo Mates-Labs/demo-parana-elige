@@ -14,6 +14,8 @@ import { TAG_TEMPORADA } from "@/lib/datos/temporada";
 import { TAG_RANKINGS } from "@/lib/datos/ranking";
 import { TAG_LUGARES, tagLugar } from "@/lib/datos/lugares";
 import { BUCKET_FOTOS, BUCKET_FOTOS_PENDIENTES } from "@/lib/datos/mapeos";
+import { auditar } from "@/lib/acciones/auditoria";
+import { esEtiqueta } from "@/lib/tipos";
 import { exito, fallo, type Resultado } from "@/lib/resultado";
 
 type Decision = "aprobado" | "rechazado";
@@ -95,6 +97,7 @@ export async function moderarCategoriaDeLugar(lugarId: string, categoriaId: stri
     if (error) return falloBase(error, "Moderar categoría de lugar");
     if (!data?.length) return fallo("no_encontrado", "Esa propuesta no existe.");
     invalidarLugar();
+    await auditar(admin.id, `lugar_categoria.${decision}`, "lugar_categorias", lugarId, { categoria_id: categoriaId });
     return exito(null, decision === "aprobado" ? "Aprobado." : "Rechazado.");
   } catch (e) {
     return capturar("moderarCategoriaDeLugar", e);
@@ -114,6 +117,10 @@ export type DatosLugarAdmin = {
   lng?: number | null;
   instagram?: string | null;
   whatsapp?: string | null;
+  rubro?: string | null;
+  telefono?: string | null;
+  web?: string | null;
+  etiquetas?: string[];
   /** Categorías en las que compite (quedan aprobadas). Reemplaza las actuales. */
   categoriaIds: string[];
   /** Por defecto 'aprobado' al crear; al editar se conserva si no se manda. */
@@ -138,10 +145,21 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     const categoriaIds = [...new Set(Array.isArray(datos?.categoriaIds) ? datos.categoriaIds : [])];
     if (!categoriaIds.every(esUuid)) campos.categoriaIds = "Hay una categoría inválida.";
 
-    const instagram = textoOpcional(datos?.instagram, 31)?.replace(/^@/, "") ?? null;
+    // Los campos de contacto que no vienen (undefined) no se tocan al editar: así no se borran por accidente.
+    const instagram = datos?.instagram === undefined ? undefined : (textoOpcional(datos.instagram, 31)?.replace(/^@/, "") ?? null);
     if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) campos.instagram = "Usuario de Instagram inválido.";
-    const whatsapp = textoOpcional(datos?.whatsapp, 25)?.replace(/[^0-9]/g, "") ?? null;
+    const whatsapp = datos?.whatsapp === undefined ? undefined : (textoOpcional(datos.whatsapp, 25)?.replace(/[^0-9]/g, "") ?? null);
     if (whatsapp && !/^[0-9]{8,15}$/.test(whatsapp)) campos.whatsapp = "Número inválido (solo dígitos con código de país).";
+    const telefono = datos?.telefono === undefined ? undefined : textoOpcional(datos.telefono, 20);
+    if (telefono && !/^\+?[0-9 ()-]{6,20}$/.test(telefono)) campos.telefono = "Teléfono inválido.";
+    const web = datos?.web === undefined ? undefined : textoOpcional(datos.web, 200);
+    if (web && !/^https?:\/\/\S+$/.test(web)) campos.web = "La web tiene que empezar con http:// o https://";
+    const rubro = datos?.rubro === undefined ? undefined : textoOpcional(datos.rubro, 60);
+    let etiquetas: string[] | undefined;
+    if (datos?.etiquetas !== undefined) {
+      etiquetas = [...new Set(Array.isArray(datos.etiquetas) ? datos.etiquetas : [])];
+      if (!etiquetas.every(esEtiqueta) || etiquetas.length > 8) campos.etiquetas = "Hay una etiqueta inválida.";
+    }
 
     let lat: number | null = null;
     let lng: number | null = null;
@@ -161,16 +179,16 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     if (Object.keys(campos).length > 0) return fallo("datos_invalidos", "Revisá los datos marcados.", campos);
 
     const supabase = await crearClienteServidor();
-    const fila = {
+    const fila: Record<string, unknown> = {
       nombre,
       descripcion: textoOpcional(datos?.descripcion, 1000),
       direccion: textoOpcional(datos?.direccion, 150),
       barrio: textoOpcional(datos?.barrio, 60),
       lat,
       lng,
-      instagram,
-      whatsapp,
     };
+    const opcionales = { instagram, whatsapp, telefono, web, rubro, etiquetas };
+    for (const [clave, valor] of Object.entries(opcionales)) if (valor !== undefined) fila[clave] = valor;
 
     let resultado: { id: string; slug: string; slugAnterior?: string };
     if (id) {
@@ -193,6 +211,7 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
         .insert({
           ...fila,
           slug,
+          origen: "admin",
           estado: estado ?? "aprobado",
           propuesto_por: admin.id,
           revisado_por: admin.id,
@@ -228,6 +247,7 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
     }
 
     invalidarLugar(resultado.slug);
+    await auditar(admin.id, id ? "lugar.editar" : "lugar.crear", "lugares", resultado.id, { nombre, categorias: categoriaIds.length });
     if (resultado.slugAnterior && resultado.slugAnterior !== resultado.slug) updateTag(tagLugar(resultado.slugAnterior));
     return exito({ id: resultado.id, slug: resultado.slug }, id ? "Lugar actualizado." : "Lugar creado.");
   } catch (e) {
@@ -244,6 +264,7 @@ export async function borrarDatosEjemplo(): Promise<Resultado<{ borrados: number
     const { data, error } = await supabase.rpc("borrar_datos_ejemplo");
     if (error) return falloBase(error, "Borrar datos de ejemplo");
     invalidarLugar();
+    await auditar(admin.id, "ejemplos.borrar", "lugares", null, { borrados: Number(data ?? 0) });
     return exito({ borrados: Number(data ?? 0) }, `Se borraron ${Number(data ?? 0)} lugares de ejemplo.`);
   } catch (e) {
     return capturar("borrarDatosEjemplo", e);
@@ -437,6 +458,7 @@ export async function actualizarCategoria(categoriaId: string, cambios: CambiosC
     updateTag(TAG_CATEGORIAS);
     updateTag(TAG_RANKINGS);
     updateTag(TAG_LUGARES);
+    await auditar(admin.id, "categoria.actualizar", "categorias", categoriaId, { cambios: fila });
     return exito(null, "Categoría actualizada.");
   } catch (e) {
     return capturar("actualizarCategoria", e);
@@ -503,6 +525,7 @@ export async function guardarTemporada(datos: DatosTemporada): Promise<Resultado
     updateTag(TAG_TEMPORADA);
     updateTag(TAG_RANKINGS);
     updateTag(TAG_LUGARES);
+    await auditar(admin.id, id ? "temporada.editar" : "temporada.crear", "temporadas", data.id as string, fila);
     return exito({ id: data.id as string }, "Temporada guardada.");
   } catch (e) {
     return capturar("guardarTemporada", e);
@@ -524,6 +547,8 @@ export async function cerrarTemporada(temporadaId: string): Promise<Resultado<nu
     const { error } = await supabase.from("temporadas").update(cambios).eq("id", temporadaId);
     if (error) return falloBase(error, "Cerrar temporada");
     updateTag(TAG_TEMPORADA);
+    updateTag(TAG_RANKINGS);
+    await auditar(admin.id, "temporada.cerrar", "temporadas", temporadaId, cambios);
     return exito(null, "Votación cerrada.");
   } catch (e) {
     return capturar("cerrarTemporada", e);
@@ -558,6 +583,7 @@ export async function resolverAlerta(
       updateTag(TAG_RANKINGS);
       updateTag(TAG_LUGARES);
       const n = Number(data ?? 0);
+      await auditar(admin.id, "alerta.anular_votos", "alertas_votos", alertaId, { votos_anulados: n });
       return exito({ votosAnulados: n }, `Se anularon ${n} votos.`);
     }
 
@@ -568,6 +594,7 @@ export async function resolverAlerta(
       .select("id");
     if (error) return falloBase(error, "Descartar alerta");
     if (!data?.length) return fallo("no_encontrado", "La alerta no existe.");
+    await auditar(admin.id, "alerta.descartar", "alertas_votos", alertaId, {});
     return exito({ votosAnulados: 0 }, "Alerta marcada como normal.");
   } catch (e) {
     return capturar("resolverAlerta", e);
