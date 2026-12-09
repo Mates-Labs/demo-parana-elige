@@ -7,7 +7,8 @@ import Link from "next/link";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { IconoCategoria } from "@/components/ranking/iconos";
 import { Contenedor } from "@/components/ui/Varios";
-import { obtenerRanking, obtenerSecciones } from "@/lib/simulacion/consultas";
+import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
+import { obtenerRanking } from "@/lib/datos/ranking";
 import { formatearNumero } from "@/lib/visual";
 
 export const metadata: Metadata = metadatosPagina({
@@ -16,13 +17,21 @@ export const metadata: Metadata = metadatosPagina({
   ruta: "/categorias",
 });
 
-export default function PaginaCategorias() {
-  const secciones = obtenerSecciones();
+export default async function PaginaCategorias() {
+  const secciones = (await obtenerSeccionesConCategorias()) ?? [];
+  const slugs = secciones.flatMap((s) => s.categorias.map((c) => c.slug));
+  const rankings = new Map((await Promise.all(slugs.map(async (slug) => [slug, await obtenerRanking(slug)] as const))));
   return (
     <main className="flex-1 pb-16">
       <Contenedor className="pt-6 sm:pt-10">
         <h1 className="text-[2.25rem] sm:text-[3rem]">Todas las categorías</h1>
         <p className="mt-1.5 text-musgo">Elegí uno y votá tu favorito.</p>
+
+        {secciones.length === 0 && (
+          <p className="mt-8 rounded-tarjeta border border-linea bg-hoja px-5 py-6 text-musgo">
+            Todavía no hay rankings abiertos. Volvé en un rato.
+          </p>
+        )}
 
         <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-10">
           {secciones.map((s) => (
@@ -35,7 +44,7 @@ export default function PaginaCategorias() {
               </div>
               <ul className="mt-2.5 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
                 {s.categorias.map((c) => {
-                  const r = obtenerRanking(c.slug);
+                  const r = rankings.get(c.slug) ?? null;
                   const primero = r?.puestos[0];
                   return (
                     <li key={c.slug}>
@@ -47,7 +56,9 @@ export default function PaginaCategorias() {
                           <span className="block font-bold">{c.nombre}</span>
                           {primero && (
                             <span className="block truncate text-[0.875rem] text-musgo">
-                              Va primero: {primero.lugar.nombre} · {formatearNumero(r?.totalVotos ?? 0)} votos
+                              {(r?.totalVotos ?? 0) > 0
+                                ? `Va primero: ${primero.lugar.nombre} · ${formatearNumero(r?.totalVotos ?? 0)} ${r?.totalVotos === 1 ? "voto" : "votos"}`
+                                : `Sin votos todavía · ${formatearNumero(r?.puestos.length ?? 0)} lugares`}
                             </span>
                           )}
                         </span>

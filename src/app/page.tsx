@@ -14,7 +14,7 @@ import {
 } from "@/components/ilustraciones/Ilustraciones";
 import { Contenedor } from "@/components/ui/Varios";
 import { metadatosPagina } from "@/lib/seo";
-import { obtenerSecciones } from "@/lib/simulacion/consultas";
+import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
 
 export const metadata: Metadata = metadatosPagina({
   titulo: "Paraná Elige · Los rankings de Paraná",
@@ -23,8 +23,9 @@ export const metadata: Metadata = metadatosPagina({
   ruta: "/",
 });
 
-export default function Inicio() {
-  const secciones = obtenerSecciones();
+export default async function Inicio() {
+  // Solo secciones con categorías ACTIVAS (las demás no aparecen hasta que se abran).
+  const secciones = (await obtenerSeccionesConCategorias()) ?? [];
 
   return (
     <main className="flex-1 overflow-x-clip pb-16 lg:pb-20">

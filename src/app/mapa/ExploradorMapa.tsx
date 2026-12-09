@@ -10,7 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { normalizar } from "@/lib/simulacion/consultas";
+import { normalizar } from "@/lib/texto";
 
 /** Lugares que muestra la lista por tanda. */
 const POR_TANDA = 30;
