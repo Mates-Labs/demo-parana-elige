@@ -74,6 +74,42 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
   };
 }
 
+export type UsoAlmacenamiento = {
+  storageBytes: number;
+  dbBytes: number;
+  storageLimiteBytes: number;
+  dbLimiteBytes: number;
+  avisoStorageBytes: number;
+  porBucket: { bucket: string; bytes: number; archivos: number }[];
+};
+
+/** Uso de Storage y de la base (RPC uso_almacenamiento, migración 11). null si falta la migración o falla. */
+export async function obtenerUsoAlmacenamiento(): Promise<UsoAlmacenamiento | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("uso_almacenamiento");
+  if (error || !data) {
+    console.error("[datos/admin] uso de almacenamiento:", error?.message);
+    return null;
+  }
+  const d = data as {
+    storage_bytes?: number;
+    db_bytes?: number;
+    storage_limite_bytes?: number;
+    db_limite_bytes?: number;
+    aviso_storage_bytes?: number;
+    por_bucket?: Record<string, { bytes?: number; archivos?: number }>;
+  };
+  return {
+    storageBytes: Number(d.storage_bytes ?? 0),
+    dbBytes: Number(d.db_bytes ?? 0),
+    storageLimiteBytes: Number(d.storage_limite_bytes ?? 1073741824),
+    dbLimiteBytes: Number(d.db_limite_bytes ?? 536870912),
+    avisoStorageBytes: Number(d.aviso_storage_bytes ?? 734003200),
+    porBucket: Object.entries(d.por_bucket ?? {}).map(([bucket, v]) => ({ bucket, bytes: Number(v.bytes ?? 0), archivos: Number(v.archivos ?? 0) })),
+  };
+}
+
 /** Cantidad de lugares marcados como ejemplo (consulta liviana, sin traer filas). */
 export async function contarLugaresEjemplo(): Promise<number> {
   const supabase = await clienteAdmin();
@@ -103,6 +139,7 @@ export type LugarAdmin = {
   rubro: string | null;
   telefono: string | null;
   web: string | null;
+  horarioNota: string | null;
   etiquetas: string[];
   origen: string;
   estado: EstadoModeracion;
@@ -128,6 +165,7 @@ type FilaLugarAdmin = {
   rubro: string | null;
   telefono: string | null;
   web: string | null;
+  horario_nota: string | null;
   etiquetas: string[] | null;
   origen: string;
   estado: EstadoModeracion;
@@ -144,7 +182,7 @@ type FilaLugarAdmin = {
 };
 
 const SELECT_LUGAR_ADMIN =
-  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, rubro, telefono, web, etiquetas, origen, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada)";
+  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, rubro, telefono, web, horario_nota, etiquetas, origen, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada)";
 
 async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promise<LugarAdmin[]> {
   const pendientes = filas.flatMap((f) => (f.fotos ?? []).filter((x) => x.estado !== "aprobado").map((x) => x.ruta));
@@ -163,6 +201,7 @@ async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promis
     rubro: f.rubro,
     telefono: f.telefono,
     web: f.web,
+    horarioNota: f.horario_nota,
     etiquetas: f.etiquetas ?? [],
     origen: f.origen,
     estado: f.estado,

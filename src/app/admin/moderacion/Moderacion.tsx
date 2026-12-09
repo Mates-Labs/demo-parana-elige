@@ -109,6 +109,34 @@ export function TarjetaLugarPendiente({ lugar }: { lugar: LugarAdmin }) {
           ))}
         </div>
         {lugar.descripcion && <p className="line-clamp-3 text-[0.9375rem]">{lugar.descripcion}</p>}
+        {(lugar.telefono || lugar.whatsapp || lugar.web || lugar.horarioNota) && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[0.875rem]">
+            {lugar.telefono && (
+              <>
+                <dt className="text-tinta-2">Teléfono</dt>
+                <dd className="break-words">{lugar.telefono}</dd>
+              </>
+            )}
+            {lugar.whatsapp && (
+              <>
+                <dt className="text-tinta-2">WhatsApp</dt>
+                <dd className="break-words">{lugar.whatsapp}</dd>
+              </>
+            )}
+            {lugar.web && (
+              <>
+                <dt className="text-tinta-2">Web</dt>
+                <dd className="break-all">{lugar.web}</dd>
+              </>
+            )}
+            {lugar.horarioNota && (
+              <>
+                <dt className="text-tinta-2">Horarios</dt>
+                <dd className="break-words">{lugar.horarioNota}</dd>
+              </>
+            )}
+          </dl>
+        )}
         <p className="text-[0.8125rem] text-tinta-2">
           Propuesto por {lugar.propuestoPor?.nombre ?? "alguien"} · {fechaHora(lugar.creadoEn)}
           {lugar.instagram && ` · @${lugar.instagram}`}
