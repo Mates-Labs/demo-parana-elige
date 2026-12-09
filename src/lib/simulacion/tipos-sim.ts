@@ -19,7 +19,8 @@ export type DefLugar = {
   slug: string;
   nombre: string;
   barrio: string;
-  descripcion: string;
+  /** null: no hay nada real que decir (la ficha no muestra el bloque). */
+  descripcion: string | null;
   etiquetas: Etiqueta[];
   direccion?: string;
   /** Coordenadas: dan el pin del mapa y el link "Cómo llegar". */

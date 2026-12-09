@@ -7,8 +7,12 @@
 //   - LUGARES_GOOGLE: los lugares nuevos (DefLugarGoogle[]).
 //   - ACTUALIZACIONES_GOOGLE: rating/reseñas/link para lugares que ya estaban
 //     en PUBLICOS (src/lib/simulacion/datos.ts), así no se duplican.
-// Las descripciones salen SOLO de datos reales: rubro de Google, barrio y dirección.
-// Imprime un resumen (fusionados, descartados, sin rating) por stderr.
+// Las descripciones salen SOLO de datos reales: rubro, valoración y reseñas de
+// Google (la dirección y el barrio ya se muestran aparte en la ficha).
+// Los nombres pasan por una curaduría (tabla CURADOS + normalización de
+// mayúsculas y tildes evidentes); los slugs se calculan con el nombre previo a
+// la curaduría para no romper enlaces.
+// Imprime un resumen (fusionados, descartados, sin rating, nombres) por stderr.
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -74,6 +78,98 @@ const DESCARTES = {
 /** Rankings nuevos: un lugar existente que cae en uno de estos se suma ahí. */
 const CATEGORIAS_NUEVAS = new Set(["parrillas", "pizzerias", "hamburgueserias", "rotiserias"]);
 
+/**
+ * Curaduría de nombres visibles (clave: nombre crudo de Maps). Saca handles,
+ * sufijos de sucursal o de ubicación ("Paraná", "Suc Mate", "Av. Ramírez") y
+ * arregla mayúsculas que la regla general no resuelve bien. No corrige la
+ * ortografía de nombres propios (por ejemplo "Hamburgesas Ale" queda así).
+ * Los nombres que quedan iguales entre sucursales se distinguen después por la
+ * calle, como "Carnave (Av. Almafuerte)".
+ */
+const CURADOS = {
+  "Q'MELLEVO": "Q'Mellevo",
+  "San Martín club social parana": "San Martín Club Social",
+  "Rio Resto Bar (Paraná)": "Río Resto Bar",
+  "La Golondrina Pna": "La Golondrina",
+  "Comedor el COSTERO": "Comedor El Costero",
+  "iBÈRICO BAR": "Ibérico Bar",
+  "Tomasso Parana 1": "Tomasso",
+  "By Papas Parana": "By Papas",
+  "McDonald´s AutoMac Paraná": "McDonald's AutoMac",
+  "Mc Donalds": "McDonald's",
+  "BIG PIZZA PARANÁ 2": "Big Pizza",
+  "BIG PIZZA PARANÁ 1": "Big Pizza",
+  "John's Burgers Paraná": "John's Burgers",
+  "El Hornito Santiagueño Paraná": "El Hornito Santiagueño",
+  "Comedor el progreso paraná": "Comedor El Progreso",
+  "Lomitos 2x1 Parana Echague": "Lomitos 2x1",
+  "Lomitos 2x1 Parana Av. Ramirez": "Lomitos 2x1",
+  "Carnave Paraná 2": "Carnave",
+  "Carnave Parana": "Carnave",
+  "Las Mercedes Suc Mate": "Las Mercedes",
+  DELICIASDELOALTO7: "Delicias de lo Alto",
+  "Trincho - Club Nautico Paraná": "Trincho (Club Náutico)",
+  "Sándwich Club Paraná": "Sándwich Club",
+  "Pauletti av Americas": "Pauletti",
+  "Pauletti helados": "Pauletti",
+  "Empapizza almafuerte": "Empapizza",
+  "Empapizza Paracao": "Empapizza",
+  "Cayó amarillo 2": "Cayó Amarillo",
+  "De Cheto Burgers - Alameda": "De Cheto Burgers",
+  "Que Pinta Hoy? 1715 Cucina": "¿Qué Pinta Hoy? 1715 Cucina",
+  "El King De Los Mayorostas": "El King de los Mayorostas",
+  "Restaurante Y Bar \"Del Boulevard Bodegon\"": "Del Boulevard Bodegón",
+  "Delicias para el Finde!": "Delicias para el Finde",
+  "Cutral-Ko Americas Pizzas y Empanadas": "Cutral-Ko Américas Pizzas y Empanadas",
+  "Pizzería Cutral-ko": "Pizzería Cutral-Ko",
+  "Pizza Parana": "Pizza Paraná",
+  "Chimichangas Paraná": "Chimichangas",
+  "Consciente Paraná": "Consciente",
+  "Sushi Home Paraná": "Sushi Home",
+};
+
+/** Tildes evidentes en palabras comunes (no en apellidos ni marcas). */
+const TILDES = {
+  rotiseria: "rotisería", polleria: "pollería", pizzeria: "pizzería", fabrica: "fábrica",
+  nautico: "náutico", bodegon: "bodegón", rapidas: "rápidas", parana: "paraná", rio: "río",
+  avicola: "avícola", tia: "tía", julian: "julián", maipu: "maipú", americas: "américas",
+  america: "américa", destileria: "destilería", sandwiches: "sándwiches", sandwich: "sándwich",
+  bajon: "bajón", fenix: "fénix", benjamin: "benjamín", ensaladisima: "ensaladísima",
+  asiatica: "asiática", cafeteria: "cafetería", heladeria: "heladería", panaderia: "panadería",
+};
+
+/** Palabras que van en minúscula dentro de un nombre (salvo al principio). */
+const MENORES = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "a", "al", "en", "para", "con", "lo"]);
+
+/**
+ * Categoría corregida cuando el rubro de Google no refleja lo que el local es
+ * según su propio nombre (clave: nombre crudo de Maps).
+ */
+const CATEGORIAS = {
+  "Pizzería Cutral-ko": "pizzerias", // "comida para llevar" en Maps, pero es pizzería
+  "Cutral-Ko Americas Pizzas y Empanadas": "pizzerias",
+  "Mega Pizza": "pizzerias",
+  "Pizza Parana": "pizzerias",
+  "Amore e Pizza": "pizzerias",
+  "Empanadas XL (Pizzas y empanadas) Paraná": "pizzerias",
+  "Empapizza almafuerte": "pizzerias",
+  "ARDO EMPANADAS Y PIZZAS": "pizzerias",
+  "Las Américas - Pizzería y Restó": "pizzerias",
+  "Veronica Pizzeria & Rotiseria": "pizzerias",
+  "Soiomon's Pizzas & Minutas": "pizzerias",
+  "Todo Casero Pizzas Y Minutas": "pizzerias",
+  "Mangiare Parrilla": "parrillas",
+  "Parrilla Comedor El Rodeo": "parrillas",
+  "Parrilla Rolando": "parrillas",
+  "ROTISERIA CATALINA": "rotiserias",
+  "Roti los 2 hermanos": "rotiserias",
+  "Rotiseria Granja Americana": "rotiserias",
+  "La Martina Rotiseria": "rotiserias",
+  "La Chamba Rotiseria": "rotiserias",
+  "Polleria Doña Dora": "rotiserias",
+  "Llegó la burger": "hamburgueserias",
+};
+
 // ---------------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------------
@@ -125,6 +221,42 @@ function limpiarNombre(n) {
     .replace(/^Rotiseria\b/, "Rotisería");
 }
 
+const conMayuscula = (p) => p.charAt(0).toUpperCase() + p.slice(1);
+
+/** Aplica TILDES a una palabra respetando si empezaba en mayúscula. */
+function conTilde(palabra) {
+  const t = TILDES[palabra.toLowerCase()];
+  if (!t) return palabra;
+  return /^[A-ZÁÉÍÓÚÑ]/.test(palabra) ? conMayuscula(t) : t;
+}
+
+/**
+ * Nombre visible: curaduría puntual o, si no hay, mayúsculas tipo título para
+ * lo que viene TODO EN MAYÚSCULAS o con palabras en minúscula, más tildes
+ * evidentes. Las palabras con mayúsculas internas (AlToque, UNER, FC) se respetan.
+ */
+function curarNombre(crudo, limpio) {
+  if (CURADOS[crudo]) return CURADOS[crudo];
+  const palabras = limpio.split(" ");
+  const todoMayus = !/[a-záéíóúñü]/.test(limpio);
+  const conMinuscula = palabras.some((p, i) => /^[a-záéíóúñ]/.test(p) && (i === 0 || !MENORES.has(p)));
+  return palabras
+    .map((p, i) => {
+      let w = p;
+      if (todoMayus || conMinuscula) {
+        const interna = !todoMayus && /[a-záéíóúñ].*[A-ZÁÉÍÓÚÑ]|^[A-ZÁÉÍÓÚÑ]{2,}$/.test(p);
+        if (!interna) {
+          const baja = p.toLowerCase();
+          w = i > 0 && MENORES.has(baja) ? baja : conMayuscula(baja);
+        }
+      } else if (i > 0 && /^(Y|De|Del)$/.test(p)) {
+        w = p.toLowerCase(); // "Pimienta Y Sal" → "Pimienta y Sal"
+      }
+      return conTilde(w);
+    })
+    .join(" ");
+}
+
 function limpiarDireccion(nombreOriginal, d) {
   if (Object.prototype.hasOwnProperty.call(DIRECCIONES, nombreOriginal)) return DIRECCIONES[nombreOriginal];
   if (!d) return null;
@@ -161,21 +293,35 @@ function rubro(categoriaGoogle) {
   return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 }
 
-/** Descripción corta: solo rubro de Google, barrio y dirección. */
-function describir({ slug, categoriaGoogle, barrio, direccion }) {
+/** Rubros que no agregan nada al ranking donde ya está el lugar. */
+const RUBROS_GENERICOS = new Set([
+  "restaurante", "parrilla", "pizzería", "hamburguesería", "cafetería", "heladería", "bar", "panadería",
+]);
+
+const decimal = (n) => n.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const entero = (n) => n.toLocaleString("es-AR");
+
+/**
+ * Descripción corta con lo único real que aporta Google: el rubro y, si hay,
+ * la valoración y las reseñas. No repite dirección ni barrio (la ficha ya los
+ * muestra arriba). Sin valoración y con un rubro genérico, no hay nada que
+ * decir: null, y la ficha no muestra el bloque.
+ */
+function describir({ slug, categoriaGoogle, rating, resenas }) {
   const r = rubro(categoriaGoogle);
-  const h = hash(slug);
-  const enCiudad = barrio === "Paraná";
-  const esEsquina = direccion && / y /.test(direccion);
-  const donde = direccion ? `${esEsquina ? "en" : "sobre"} ${direccion}` : null;
-  if (enCiudad) return donde ? `${r} en Paraná, ${donde}.` : `${r} en Paraná.`;
-  // "Centro" se nombra con artículo: "en el Centro", no "en Centro".
-  const en = barrio === "Centro" ? "en el Centro" : `en ${barrio}`;
-  const del = barrio === "Centro" ? "del Centro" : `del barrio ${barrio}`;
-  const plantillas = donde
-    ? [`${r} ${en}, ${donde}.`, `${r} ${del}, ${donde}.`, `${r} ${donde}, ${en}.`]
-    : [`${r} ${en}.`, `${r} ${del}.`];
-  return plantillas[h % plantillas.length];
+  const generico = RUBROS_GENERICOS.has(r.toLowerCase());
+  if (rating === undefined || !resenas) {
+    return generico ? null : `Figura en Google Maps como ${r.toLowerCase()}.`;
+  }
+  const nota = decimal(rating);
+  const cuantas = resenas === 1 ? "una sola reseña" : `${entero(resenas)} reseñas`;
+  if (resenas < 10) return `${r} con ${nota} de puntaje en Google, por ahora con ${cuantas}.`;
+  const plantillas = [
+    `${r} con ${nota} de puntaje en Google sobre ${cuantas}.`,
+    `${r}: ${nota} de promedio en Google entre ${cuantas}.`,
+    `${r} que suma ${cuantas} en Google, con ${nota} de promedio.`,
+  ];
+  return plantillas[hash(slug) % plantillas.length];
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +391,8 @@ for (const c of crudos) {
   const direccion = limpiarDireccion(c.nombre, c.direccion);
   const rating = typeof c.rating === "number" ? Math.round(c.rating * 10) / 10 : undefined;
   const resenas = Number.isInteger(c.resenas) ? c.resenas : undefined;
-  const g = { ...c, nombre, direccion, rating, resenas, barrio: limpiarBarrio(c.barrio) };
+  const categoria = CATEGORIAS[c.nombre] ?? c.categoria;
+  const g = { ...c, crudo: c.nombre, nombre, categoria, direccion, rating, resenas, barrio: limpiarBarrio(c.barrio) };
 
   const match = buscarExistente(g, existentes);
   if (match) {
@@ -259,7 +406,7 @@ for (const c of crudos) {
     if (rating !== undefined) act.rating = rating;
     if (resenas !== undefined) act.resenas = resenas;
     if (direccion && !/\d/.test(e.direccion) && /\d/.test(direccion)) act.direccion = direccion;
-    if (CATEGORIAS_NUEVAS.has(c.categoria)) act.categoria = c.categoria;
+    if (CATEGORIAS_NUEVAS.has(categoria)) act.categoria = categoria;
     actualizaciones[e.slug] = act;
     fusionados.push(`${c.nombre} → ${e.slug} (${Math.round(match.distancia)} m)`);
     continue;
@@ -288,6 +435,19 @@ for (const g of nuevos) {
   if (repeticiones.get(g.nombre) > 1 && g.direccion) g.nombre = `${g.nombre} (${g.direccion.replace(/\s+\d+.*$/, "")})`;
 }
 
+// Nombre visible curado. Si dos sucursales quedan con el mismo nombre, se
+// distinguen por la calle (o por el barrio si no hay dirección).
+for (const g of nuevos) g.visible = curarNombre(g.crudo, limpiarNombre(g.crudo));
+const visibles = new Map();
+for (const g of nuevos) visibles.set(g.visible, (visibles.get(g.visible) ?? 0) + 1);
+for (const g of nuevos) {
+  if (visibles.get(g.visible) > 1) {
+    const calle = g.direccion ? g.direccion.replace(/\s+\d+.*$/, "").replace(/ y .*$/, "") : g.barrio;
+    g.visible = `${g.visible} (${calle})`;
+  }
+}
+
+// El slug sale del nombre previo a la curaduría: así no cambian los enlaces.
 const lugares = nuevos.map((g) => {
   let slug = slugificar(g.nombre);
   if (usados.has(slug)) slug = `${slug}-${slugificar(g.barrio)}`;
@@ -295,9 +455,9 @@ const lugares = nuevos.map((g) => {
   usados.add(slug);
   const def = {
     slug,
-    nombre: g.nombre,
+    nombre: g.visible,
     barrio: g.barrio,
-    descripcion: describir({ slug, categoriaGoogle: g.categoriaGoogle, barrio: g.barrio, direccion: g.direccion }),
+    descripcion: describir({ slug, categoriaGoogle: g.categoriaGoogle, rating: g.rating, resenas: g.resenas }),
     etiquetas: [],
     ...(g.direccion ? { direccion: g.direccion } : {}),
     lat: g.lat,
@@ -348,8 +508,9 @@ const salida = `// ARCHIVO GENERADO por scripts/importar-google.mjs. No editar a
 // corregir el script (o el relevamiento) y volver a correrlo.
 //
 // Lugares de Paraná relevados en Google Maps el 07/12/2026 (FECHA_CONSULTA_GOOGLE).
-// Las descripciones usan solo el rubro de Google, el barrio (OpenStreetMap) y la
-// dirección. No tienen foto libre: se muestra la ilustración de su categoría.
+// Las descripciones usan solo el rubro, la valoración y las reseñas de Google
+// (null si no hay nada que aportar). No tienen foto libre: se muestra la
+// ilustración de su categoría.
 
 import type { ActualizacionGoogle, DefLugarGoogle } from "./tipos-sim";
 
@@ -375,4 +536,5 @@ console.error(JSON.stringify({
   fusionados,
   descartados,
   sinRating: lugares.filter((l) => l.rating === undefined).map((l) => l.nombre),
+  nombresCurados: nuevos.filter((g) => g.visible !== g.crudo).map((g) => `${g.crudo} → ${g.visible}`),
 }, null, 2));
