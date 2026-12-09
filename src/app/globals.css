@@ -232,17 +232,29 @@ dialog::backdrop {
   font-size: 11px;
 }
 .leaflet-bar {
-  border: 1px solid var(--color-linea) !important;
-  border-radius: 12px !important;
-  overflow: hidden;
+  border: none !important;
   box-shadow: none !important;
+  background: none !important;
+}
+.leaflet-control-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* En pantallas angostas el zoom es con pellizco y doble toque: el control taparía pines. */
+@media (max-width: 639px) {
+  .leaflet-control-zoom {
+    display: none;
+  }
 }
 .leaflet-bar a {
-  width: 40px !important;
-  height: 40px !important;
-  line-height: 40px !important;
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
   color: var(--color-monte) !important;
   background: var(--color-hoja) !important;
+  border: 1px solid var(--color-linea) !important;
+  border-radius: 12px !important;
 }
 .mapa-mosaicos {
   filter: saturate(0.55) sepia(0.15) brightness(1.03);

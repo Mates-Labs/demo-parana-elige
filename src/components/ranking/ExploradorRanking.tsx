@@ -13,7 +13,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
-import { normalizar, type EntradaIndice, type RankingSim } from "@/lib/simulacion/consultas";
+import type { EntradaIndice } from "@/lib/datos/lugares";
+import { normalizar } from "@/lib/texto";
+import type { RankingCategoria } from "@/lib/tipos";
 import { formatearNumero } from "@/lib/visual";
 import { useRankingVivo, type PuestoVivo } from "./useRankingVivo";
 import { BotonVoto, Contador } from "./Voto";
@@ -25,7 +27,7 @@ export function ExploradorRanking({
   indice,
   otrasCategorias,
 }: {
-  ranking: RankingSim;
+  ranking: RankingCategoria;
   indice: EntradaIndice[];
   /** Categorías de la misma sección (sub-selector). */
   otrasCategorias: { slug: string; nombre: string }[];
@@ -79,7 +81,9 @@ export function ExploradorRanking({
     });
   }
 
-  const lider = puestos[0];
+  // Sin votos todavía: no hay puesto que mostrar (todos empatan); se ordena por nombre.
+  const sinVotos = total === 0;
+  const lider = sinVotos ? undefined : puestos[0];
   const votadoNombre = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar.nombre : null;
 
   return (
@@ -90,7 +94,13 @@ export function ExploradorRanking({
           <div className="min-w-0">
             <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.5rem]">{categoria.titulo}</h1>
             <p className="mt-2 text-[0.9375rem] text-musgo sm:text-base">
-              Ya votaron <Contador valor={total} className="font-bold text-monte" /> personas. Un voto por persona, y lo cambiás cuando quieras.
+              {sinVotos ? (
+                <>Todavía nadie votó en este ranking. Un voto por persona, y lo cambiás cuando quieras.</>
+              ) : (
+                <>
+                  Ya {total === 1 ? "votó" : "votaron"} <Contador valor={total} className="font-bold text-monte" /> {total === 1 ? "persona" : "personas"}. Un voto por persona, y lo cambiás cuando quieras.
+                </>
+              )}
             </p>
           </div>
           <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
@@ -137,7 +147,12 @@ export function ExploradorRanking({
           {q ? `${visibles.length} ${visibles.length === 1 ? "resultado" : "resultados"}` : ""}
         </div>
 
-        {visibles.length > 0 && <p className="mt-4 text-[0.8125rem] leading-snug text-musgo lg:hidden">Los votos iniciales son de demostración.</p>}
+        {sinVotos && puestos.length > 0 && (
+          <div className="mt-4 rounded-tarjeta border border-dashed border-linea-2 bg-hoja px-4 py-3.5">
+            <p className="font-bold">El ranking arranca en cero.</p>
+            <p className="mt-0.5 text-[0.9375rem] text-musgo">Por ahora los lugares van en orden alfabético. Tu voto decide quién va primero.</p>
+          </div>
+        )}
 
         {visibles.length > 0 ? (
           <LayoutGroup>
@@ -149,7 +164,7 @@ export function ExploradorRanking({
                   transition={{ type: "spring", duration: 0.45, bounce: 0 }}
                   className="relative border-b border-linea bg-hoja last:border-b-0"
                 >
-                  <Fila puesto={p} orden={orden} alVotar={() => alVotar(p)} />
+                  <Fila puesto={p} orden={orden} sinVotos={sinVotos} alVotar={() => alVotar(p)} />
                 </motion.li>
               ))}
             </ol>
@@ -194,7 +209,7 @@ export function ExploradorRanking({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold">{e.nombre}</span>
                       <span className="block text-[0.875rem] text-musgo">
-                        #{e.posicion} en {e.categoriaNombre}
+                        {e.posicion ? `#${e.posicion} en ${e.categoriaNombre}` : e.categoriaNombre}
                         {e.barrio ? ` · ${e.barrio}` : ""}
                       </span>
                     </span>
@@ -259,7 +274,7 @@ export function ExploradorRanking({
                   <span className="size-2 rounded-full bg-lapacho" aria-hidden="true" />
                   {votadoNombre}
                 </p>
-                <p className="mt-1 text-[0.9375rem] text-musgo">Para cambiarlo, votá otro lugar. Para quitarlo, tocá “Votado”.</p>
+                <p className="mt-1 text-[0.9375rem] text-musgo">Para cambiarlo, votá otro lugar.</p>
               </>
             ) : sesion ? (
               <p className="mt-2 text-[0.9375rem] text-musgo">Todavía no votaste en esta categoría. Elegí uno de la lista.</p>
@@ -289,9 +304,9 @@ export function ExploradorRanking({
             </button>
           </div>
           <p className="px-1 text-[0.875rem] text-musgo">
-            {formatearNumero(ranking.puestos.length)} lugares compiten en {categoria.nombre.toLowerCase()}. Los votos se cuentan al instante.
+            {formatearNumero(ranking.puestos.length)} {ranking.puestos.length === 1 ? "lugar compite" : "lugares compiten"} en {categoria.nombre.toLowerCase()}. Los votos se cuentan al instante.
           </p>
-          <p className="px-1 text-[0.8125rem] text-musgo">Los votos iniciales son de demostración. Los lugares y sus datos son reales, de relevamiento propio y OpenStreetMap.</p>
+          <p className="px-1 text-[0.8125rem] text-musgo">Los datos de los lugares son de relevamiento propio y de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).</p>
         </div>
       </aside>
     </div>
@@ -353,7 +368,7 @@ function PestanasCategorias({ categorias, activa }: { categorias: { slug: string
                 href={`/ranking/${c.slug}`}
                 scroll={false}
                 aria-current={esActiva ? "page" : undefined}
-                className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] whitespace-nowrap ${
+                className={`presionable flex h-11 items-center rounded-full px-3.5 text-[0.9375rem] whitespace-nowrap ${
                   esActiva ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
                 }`}
               >
@@ -374,7 +389,7 @@ function SelectorOrden({ orden, alCambiar }: { orden: Orden; alCambiar: (o: Orde
     { valor: "semana", corto: "Tendencia", largo: "Tendencia de la semana" },
   ];
   return (
-    <div role="group" aria-label="Ordenar" className="grid h-12 grid-cols-2 rounded-full border border-linea bg-cal-2 p-1 sm:inline-grid sm:w-auto">
+    <div role="group" aria-label="Ordenar" className="grid h-14 grid-cols-2 rounded-full border border-linea bg-cal-2 p-1 sm:inline-grid sm:w-auto">
       {opciones.map((o) => {
         const activo = orden === o.valor;
         return (
@@ -407,22 +422,28 @@ function SelectorOrden({ orden, alCambiar }: { orden: Orden; alCambiar: (o: Orde
   );
 }
 
-function Fila({ puesto: p, orden, alVotar }: { puesto: PuestoVivo; orden: Orden; alVotar: () => void }) {
+function Fila({ puesto: p, orden, sinVotos, alVotar }: { puesto: PuestoVivo; orden: Orden; sinVotos: boolean; alVotar: () => void }) {
   const posicion = orden === "semana" ? p.posicionSemana : p.posicion;
   return (
     <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 py-3.5 pr-3 pl-3.5 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-x-4 sm:py-4 sm:pr-4 sm:pl-5">
       {p.votado && <span className="absolute inset-y-0 left-0 w-[3px] bg-lapacho" aria-hidden="true" />}
-      <span className="pt-0.5 font-titulo text-[1.625rem] leading-none font-semibold tracking-[-0.03em] num sm:text-[1.875rem]" aria-label={`Puesto ${posicion}`}>
-        <span className="text-[0.6em] text-musgo-2" aria-hidden="true">
-          #
+      {sinVotos ? (
+        <span className="pt-0.5 font-titulo text-[1.625rem] leading-none font-semibold text-musgo-2 sm:text-[1.875rem]" aria-label="Sin puesto todavía">
+          –
         </span>
-        {posicion}
-      </span>
+      ) : (
+        <span className="pt-0.5 font-titulo text-[1.625rem] leading-none font-semibold tracking-[-0.03em] num sm:text-[1.875rem]" aria-label={`Puesto ${posicion}`}>
+          <span className="text-[0.6em] text-musgo-2" aria-hidden="true">
+            #
+          </span>
+          {posicion}
+        </span>
+      )}
 
       <div className="min-w-0 self-center">
         <Link
           href={`/lugar/${p.lugar.slug}`}
-          className="line-clamp-2 text-[1.0625rem] leading-snug font-bold after:absolute after:inset-0 hover:underline hover:decoration-linea-2 hover:underline-offset-4 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-lapacho"
+          className="-my-3 line-clamp-2 py-3 text-[1.0625rem] leading-snug font-bold after:absolute after:inset-0 hover:underline hover:decoration-linea-2 hover:underline-offset-4 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-lapacho"
         >
           {p.lugar.nombre}
         </Link>

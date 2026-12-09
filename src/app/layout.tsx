@@ -6,8 +6,10 @@ import { Suspense } from "react";
 import { Atkinson_Hyperlegible_Next, Plus_Jakarta_Sans, Roboto } from "next/font/google";
 import { Encabezado } from "@/components/layout/Encabezado";
 import { Pie } from "@/components/layout/Pie";
+import { SesionProvider } from "@/components/auth/SesionProvider";
 import { ProveedorParticipacion } from "@/components/participacion/Participacion";
 import { ProveedorToasts } from "@/components/ui/Toasts";
+import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
 import { IMAGEN_POR_DEFECTO, NOMBRE_SITIO, URL_SITIO } from "@/lib/seo";
 import "./globals.css";
 
@@ -66,7 +68,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function LayoutRaiz({ children }: LayoutProps<"/">) {
+export default async function LayoutRaiz({ children }: LayoutProps<"/">) {
+  // Categorías ACTIVAS para el formulario de propuesta (lectura cacheada).
+  const secciones = ((await obtenerSeccionesConCategorias()) ?? []).map((s) => ({
+    slug: s.slug,
+    nombre: s.nombre,
+    categorias: s.categorias.map((c) => ({ id: c.id, slug: c.slug, nombre: c.nombre })),
+  }));
   return (
     <html lang="es-AR" className={`${jakarta.variable} ${atkinson.variable} ${roboto.variable} h-full`}>
       <body className="flex min-h-full flex-col">
@@ -77,15 +85,17 @@ export default function LayoutRaiz({ children }: LayoutProps<"/">) {
           Saltar al contenido
         </a>
         <ProveedorToasts>
-          <ProveedorParticipacion>
-            <Suspense fallback={<div className="h-[4.5rem] bg-cal lg:h-24" />}>
-              <Encabezado />
-            </Suspense>
-            <div id="contenido" className="flex flex-1 flex-col">
-              {children}
-            </div>
-            <Pie />
-          </ProveedorParticipacion>
+          <SesionProvider>
+            <ProveedorParticipacion secciones={secciones}>
+              <Suspense fallback={<div className="h-[4.5rem] bg-cal lg:h-24" />}>
+                <Encabezado />
+              </Suspense>
+              <div id="contenido" className="flex flex-1 flex-col">
+                {children}
+              </div>
+              <Pie />
+            </ProveedorParticipacion>
+          </SesionProvider>
         </ProveedorToasts>
       </body>
     </html>

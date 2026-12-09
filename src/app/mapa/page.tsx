@@ -1,7 +1,7 @@
 // Mapa de los lugares públicos que compiten (los que tienen ubicación real).
 
 import type { Metadata } from "next";
-import { obtenerLugaresMapa } from "@/lib/simulacion/consultas";
+import { obtenerLugaresMapa } from "@/lib/datos/lugares";
 import { metadatosPagina } from "@/lib/seo";
 import { ExploradorMapa } from "./ExploradorMapa";
 
@@ -11,8 +11,8 @@ export const metadata: Metadata = metadatosPagina({
   ruta: "/mapa",
 });
 
-export default function PaginaMapa() {
-  const lugares = obtenerLugaresMapa().map((l) => ({
+export default async function PaginaMapa() {
+  const lugares = (await obtenerLugaresMapa()).map((l) => ({
     slug: l.slug,
     nombre: l.nombre,
     barrio: l.barrio,

@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/mapa", texto: "Mapa" },
   { href: "/proponer", texto: "Proponer un lugar" },
   { href: "/sobre", texto: "Sobre el proyecto" },
+  { href: "/terminos", texto: "Términos" },
   { href: "/privacidad", texto: "Privacidad" },
 ];
 
@@ -48,9 +49,6 @@ export function Pie() {
               Paraná &bull; Entre Ríos &bull; Argentina
             </p>
           </div>
-          <p className="mt-5 text-center text-[0.8125rem] text-white/60 sm:text-left">
-            Versión de prueba: los votos y las cuentas son simulados y se guardan solo en este navegador.
-          </p>
         </Contenedor>
       </div>
     </footer>

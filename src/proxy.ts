@@ -4,9 +4,27 @@
 //    El control real del rol admin se hace en el layout de /admin (lib/auth.ts).
 
 import { NextResponse, type NextRequest } from "next/server";
+import { existeSlug } from "@/lib/supabase/existe";
 import { actualizarSesion } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  // 404 real para rankings y fichas que no existen (la página ya sale con 200 al hacer streaming).
+  const ruta = /^\/(ranking|lugar)\/([^/]+)\/?$/.exec(request.nextUrl.pathname);
+  if (ruta) {
+    let slug = ruta[2];
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // slug mal codificado: no existe
+    }
+    if (!(await existeSlug(ruta[1] as "ranking" | "lugar", slug))) {
+      const destino = request.nextUrl.clone();
+      destino.pathname = "/no-encontrado-404";
+      destino.search = "";
+      return NextResponse.rewrite(destino, { status: 404 });
+    }
+  }
+
   const { respuesta, usuarioId } = await actualizarSesion(request);
 
   if (request.nextUrl.pathname.startsWith("/admin") && !usuarioId) {
@@ -24,8 +42,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Todo menos archivos estáticos, imágenes y las imágenes para compartir.
+  // Todo menos archivos estáticos, imágenes, las imágenes para compartir y los chequeos (salud, cron).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/og|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/og|api/salud|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };

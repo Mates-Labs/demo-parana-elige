@@ -25,7 +25,7 @@ export function BotonVoto({
       type="button"
       onClick={onClick}
       aria-pressed={votado}
-      aria-label={votado ? `Quitar tu voto a ${nombre}` : `Votar por ${nombre}`}
+      aria-label={votado ? `Tu voto es para ${nombre}` : `Votar por ${nombre}`}
       className={`presionable relative z-10 inline-flex h-11 w-[5.875rem] sm:w-[6.5rem] shrink-0 items-center justify-center gap-1.5 rounded-full border text-[0.9375rem] font-bold ${
         votado
           ? "border-lapacho bg-lapacho text-white hover:border-lapacho-hover hover:bg-lapacho-hover"

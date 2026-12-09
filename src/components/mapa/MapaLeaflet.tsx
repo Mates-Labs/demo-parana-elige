@@ -6,7 +6,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import { CENTRO_PARANA, opcionesGrupo, opcionesPin, TILES_ATRIBUCION, TILES_URL } from "./pines";
 
 export type PuntoMapa = { slug: string; nombre: string; lat: number; lng: number; posicion: number | null };
@@ -168,7 +168,7 @@ export function MapaLeaflet({
       touchZoom={interactivo}
       doubleClickZoom={interactivo}
       keyboard={interactivo}
-      zoomControl={interactivo}
+      zoomControl={false}
       attributionControl
       className={`h-full w-full ${className}`}
       maxBounds={[
@@ -177,6 +177,7 @@ export function MapaLeaflet({
       ]}
     >
       <TileLayer url={TILES_URL} attribution={TILES_ATRIBUCION} className="mapa-mosaicos" />
+      {interactivo && <ZoomControl position="bottomright" />}
       <Encuadre puntos={puntos} seleccionado={seleccionado} zoomSeleccion={zoomSeleccion} />
       <CapaPines puntos={puntos} seleccionado={seleccionado} alSeleccionar={alSeleccionar} interactivo={interactivo} />
     </MapContainer>

@@ -6,6 +6,7 @@ import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
+import { consentimientoVigente } from "@/lib/terminos";
 import { esEmailAdmin, listaAdminsConfigurada, sincronizarRol } from "@/lib/admins";
 
 export type UsuarioActual = {
@@ -14,6 +15,10 @@ export type UsuarioActual = {
   email: string;
   avatarUrl: string | null;
   esAdmin: boolean;
+  /** Aceptó los Términos vigentes y confirmó ser mayor de 18. */
+  consentimiento: boolean;
+  /** Cuenta suspendida: no puede votar ni participar. */
+  baneado: boolean;
 };
 
 /**
@@ -40,7 +45,7 @@ export const obtenerUsuarioActual = cache(async (): Promise<UsuarioActual | null
 
     const { data: perfil } = await supabase
       .from("perfiles")
-      .select("nombre, avatar_url, rol")
+      .select("nombre, avatar_url, rol, terminos_aceptados_en, terminos_version, mayor_18_confirmado_en, baneado_en")
       .eq("id", claims.sub)
       .maybeSingle();
 
@@ -62,6 +67,8 @@ export const obtenerUsuarioActual = cache(async (): Promise<UsuarioActual | null
       email,
       avatarUrl: perfil?.avatar_url ?? null,
       esAdmin: rol === "admin",
+      consentimiento: perfil ? consentimientoVigente(perfil) : false,
+      baneado: Boolean(perfil?.baneado_en),
     };
   }
 });

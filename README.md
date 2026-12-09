@@ -5,7 +5,7 @@ Un proyecto de **[Litoral Labs](https://www.instagram.com/litorallabs/)**.
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth con Google, Storage) · Leaflet + OpenStreetMap · Vercel.
 
-> **Estado:** Fase 1 terminada (estructura, base de datos y login con Google). La interfaz rediseñada funciona hoy en [modo simulación](#modo-simulación-versión-de-prueba-actual), sin backend. Ver [Fases](#11-fases).
+> **Estado:** Fase 1 terminada (estructura, base de datos y login con Google). La web lee y vota contra Supabase (ver [Datos reales](#datos-reales-corte-del-modo-simulación)); el modo simulación se eliminó. Ver [Fases](#11-fases).
 
 ### Qué se hizo hasta ahora
 
@@ -71,25 +71,15 @@ flowchart TB
 
 ---
 
-## Modo simulación (versión de prueba actual)
+## Datos reales (corte del modo simulación)
 
-Por ahora la web **no usa el backend**: todo lo que ve la gente sale de una capa de simulación que corre solo en el navegador. Se puede levantar con `npm run dev` sin Supabase ni variables de entorno.
+La web ya no tiene modo simulación: rankings, fichas, mapa y votos salen de Supabase.
 
-**Qué está simulado**
-
-- **Rankings, lugares, votos y tendencia semanal:** datos fijos en `src/lib/simulacion/datos.ts` (los lugares para pasear son reales, con fotos de Wikimedia Commons y su crédito; restaurantes, bares y cafés tienen nombres ficticios).
-- **Consultas:** `src/lib/simulacion/consultas.ts` devuelve lo mismo que devolverían `src/lib/datos/*` (mismas formas: `LugarDetalle`, ranking con puestos, índice de búsqueda, lugares del mapa).
-- **Sesión, votos y propuestas:** `src/lib/simulacion/store.ts` guarda todo en `localStorage` (clave `parana-elige:simulacion:v1`). "Continuar con Google" simula el ingreso (usuaria de prueba "Lucía Ferreyra") y completa el voto pendiente. Votar, cambiar o quitar el voto y proponer un lugar responden con el mismo formato `Resultado` que las acciones reales.
-- **Interfaz:** `ProveedorParticipacion` (`src/components/participacion/`) abre la hoja de ingreso y la de "Sumá un lugar"; `BotonGoogleSim` imita el botón oficial.
-
-**Qué no se tocó:** `src/lib/datos/*`, `src/lib/acciones/*`, `src/lib/supabase/*`, `src/lib/auth.ts`, `src/app/auth/*`, `supabase/*` y la lógica de `/admin` siguen intactos y listos para usar.
-
-**Cómo volver a lo real**
-
-1. En las páginas y componentes, cambiar los imports de `@/lib/simulacion/consultas` por las funciones equivalentes de `@/lib/datos/*` (son async: agregar `await`).
-2. En `useVotar` y `FormularioPropuesta`, reemplazar `votar` / `proponerLugar` de `@/lib/simulacion/store` por las server actions de `@/lib/acciones/*`, y la sesión de `useSimulacion()` por la sesión de Supabase.
-3. Cambiar `BotonGoogleSim` por `src/components/auth/BotonGoogle.tsx` (el real, que sigue en el repo).
-4. Borrar `src/lib/simulacion/` y la leyenda "Versión de prueba" del pie.
+- **Lecturas:** `src/lib/datos/*` con `"use cache"` (se renuevan cada ~1 minuto o al instante tras un voto). Solo se ven las categorías **activas** (`categorias.activa`); las inactivas dan 404 y no aparecen.
+- **Votar:** `src/lib/acciones/votar.ts` → `emitir_voto` (login con Google; primer voto pide aceptar `/terminos` y confirmar 18+). Resultados manejados: nuevo, cambio, sin cambios, límite, temporada cerrada, categoría inactiva, lugar inválido y baneado.
+- **Sesión en el navegador:** `src/components/auth/SesionProvider.tsx`.
+- **Salud y cron:** `GET /api/salud` (200 `{ok:true}` si la base responde) y `GET /api/cron/diario` (Bearer `CRON_SECRET`, programado en `vercel.json`).
+- **Sin `.env.local`** el sitio levanta vacío (sin datos). En producción de Vercel el build falla si faltan las variables (ver `.env.example`).
 
 ---
 

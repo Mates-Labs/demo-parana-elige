@@ -6,14 +6,16 @@
 import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import { LogoGoogle } from "@/components/ui/Icono";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useSesion } from "@/components/auth/SesionProvider";
 import { useParticipacion } from "@/components/participacion/Participacion";
 import { useToast } from "@/components/ui/Toasts";
-import { cerrarSesion, useSimulacion } from "@/lib/simulacion/store";
 
 export function MenuCuenta() {
-  const { sesion, listo } = useSimulacion();
+  const { sesion, listo, sinConfigurar, cerrarSesion } = useSesion();
   const { pedirIngreso } = useParticipacion();
+  const router = useRouter();
   const toast = useToast();
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
@@ -35,6 +37,7 @@ export function MenuCuenta() {
   }, [abierto]);
 
   if (!listo) return <span className="block h-12 w-[7.5rem] sm:w-[10.5rem]" aria-hidden="true" />;
+  if (sinConfigurar) return null;
 
   if (!sesion) {
     return (
@@ -88,10 +91,11 @@ export function MenuCuenta() {
           <button
             role="menuitem"
             type="button"
-            onClick={() => {
-              cerrarSesion();
+            onClick={async () => {
               setAbierto(false);
+              await cerrarSesion();
               toast.info("Cerraste la sesión.");
+              router.refresh();
             }}
             className="flex h-11 w-full items-center gap-2.5 rounded-medio px-3 text-left hover:bg-cal"
           >

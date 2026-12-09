@@ -1,6 +1,23 @@
 // Tipos del dominio, con los mismos nombres que las tablas de Supabase.
 // (Si más adelante generan los tipos con `supabase gen types`, pueden reemplazarlos.)
 
+/** Etiquetas de contexto (chips) que ayudan a decidir sin leer. Misma lista cerrada que el check de la base. */
+export const ETIQUETAS = [
+  "Ideal en pareja",
+  "Con amigos",
+  "Con chicos",
+  "Al aire libre",
+  "Precio accesible",
+  "Abre tarde",
+  "Vista al río",
+  "Acepta mascotas",
+] as const;
+export type Etiqueta = (typeof ETIQUETAS)[number];
+
+export function esEtiqueta(valor: string): valor is Etiqueta {
+  return (ETIQUETAS as readonly string[]).includes(valor);
+}
+
 export type EstadoModeracion = "pendiente" | "aprobado" | "rechazado";
 export type EstadoAlerta = "abierta" | "revisada" | "descartada";
 
@@ -104,6 +121,9 @@ export type PuestoRanking = {
   posicion: number;
   /** Porcentaje entero sobre el total de la categoría (0 si no hay votos). */
   porcentaje: number;
+  /** Votos vigentes de los últimos 7 días (tendencia). */
+  votosSemana: number;
+  etiquetas: Etiqueta[];
 };
 
 export type RankingCategoria = {
@@ -124,6 +144,7 @@ export type RankingDeLugar = {
 };
 
 export type LugarDetalle = Lugar & {
+  etiquetas: Etiqueta[];
   fotos: Foto[];
   rankings: RankingDeLugar[];
 };
@@ -135,4 +156,6 @@ export type LugarMapa = LugarResumen & {
   categorias: { slug: string; nombre: string; seccion_slug: string }[];
   /** Mejor puesto que tiene en cualquier ranking de la temporada activa (null si no compite). */
   mejorPosicion: number | null;
+  /** Nombre de la categoría donde tiene ese mejor puesto. */
+  mejorCategoria: string | null;
 };

@@ -1,8 +1,35 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Contenedor } from "@/components/ui/Varios";
+import { requerirUsuario } from "@/lib/auth";
+import { obtenerCategorias } from "@/lib/datos/categorias";
+import { obtenerMisLugares, obtenerMisVotos } from "@/lib/datos/usuario";
 import { PanelCuenta } from "./PanelCuenta";
 
 export const metadata: Metadata = { title: "Mis votos y propuestas", robots: { index: false } };
 
 export default function PaginaMiCuenta() {
-  return <PanelCuenta />;
+  return (
+    <Suspense fallback={<EsqueletoCuenta />}>
+      <ContenidoCuenta />
+    </Suspense>
+  );
+}
+
+// Datos de la sesión (cookies): por eso va dentro de <Suspense>. Sin sesión, manda a /ingresar.
+async function ContenidoCuenta() {
+  const usuario = await requerirUsuario("/mi-cuenta");
+  const [votos, lugares, categorias] = await Promise.all([obtenerMisVotos(), obtenerMisLugares(), obtenerCategorias()]);
+  return <PanelCuenta usuario={usuario} votos={votos ?? []} lugares={lugares ?? []} totalCategorias={categorias.length} />;
+}
+
+function EsqueletoCuenta() {
+  return (
+    <main className="flex-1 pb-16" aria-busy="true" aria-label="Cargando tu cuenta">
+      <Contenedor className="max-w-[720px] pt-8">
+        <div className="esqueleto h-9 w-64 rounded-chico" />
+        <div className="esqueleto mt-6 h-40 rounded-tarjeta" />
+      </Contenedor>
+    </main>
+  );
 }

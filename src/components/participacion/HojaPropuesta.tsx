@@ -9,13 +9,12 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { ErrorCampo, claseCampo, claseEtiquetaCampo } from "@/components/ui/Varios";
-import { BARRIOS, obtenerSecciones } from "@/lib/simulacion/consultas";
-import { proponerLugar, useSimulacion } from "@/lib/simulacion/store";
+import { useSesion } from "@/components/auth/SesionProvider";
+import { proponerLugar } from "@/lib/acciones/participacion";
+import { BARRIOS } from "@/lib/barrios";
 import { useParticipacion } from "./Participacion";
 
 export type PrefillPropuesta = { nombre?: string; categoriaSlug?: string };
-
-const SECCIONES = obtenerSecciones();
 
 export function HojaPropuesta({ abierta, prefill, alCerrar }: { abierta: boolean; prefill?: PrefillPropuesta; alCerrar: () => void }) {
   return (
@@ -26,8 +25,8 @@ export function HojaPropuesta({ abierta, prefill, alCerrar }: { abierta: boolean
 }
 
 export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: PrefillPropuesta; alTerminar?: () => void }) {
-  const { sesion } = useSimulacion();
-  const { pedirIngreso } = useParticipacion();
+  const { sesion } = useSesion();
+  const { pedirIngreso, pedirConsentimiento, secciones } = useParticipacion();
   const [nombre, setNombre] = useState(prefill?.nombre ?? "");
   const [categoria, setCategoria] = useState(prefill?.categoriaSlug ?? "");
   const [barrio, setBarrio] = useState("");
@@ -35,22 +34,40 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState<string | null>(null);
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
 
-  const nombreCategoria = SECCIONES.flatMap((s) => s.categorias).find((c) => c.slug === categoria)?.nombre ?? "";
+  const categoriaElegida = secciones.flatMap((s) => s.categorias).find((c) => c.slug === categoria) ?? null;
 
   async function enviar() {
     setEnviando(true);
-    const r = await proponerLugar({ nombre, categoriaSlug: categoria, categoriaNombre: nombreCategoria, barrio, comentario });
-    setEnviando(false);
-    if (r.ok) {
-      setEnviada(r.datos.nombre);
-      return;
+    setErrorGeneral(null);
+    try {
+      const r = await proponerLugar({
+        nombre,
+        categoriaIds: categoriaElegida ? [categoriaElegida.id] : [],
+        barrio,
+        descripcion: comentario.trim() || undefined,
+      });
+      if (r.ok) {
+        setEnviada(r.datos.nombre);
+        return;
+      }
+      if (r.codigo === "sin_sesion") {
+        pedirIngreso();
+        return;
+      }
+      if (r.codigo === "sin_consentimiento") {
+        pedirConsentimiento(() => void enviar());
+        return;
+      }
+      const campos = r.campos ?? {};
+      setErrores({ ...campos, categoria: campos.categoriaIds ?? campos.categoria ?? "" });
+      if (!r.campos) setErrorGeneral(r.mensaje);
+    } catch {
+      setErrorGeneral("No pudimos enviar tu propuesta. Revisá tu conexión y probá de nuevo.");
+    } finally {
+      setEnviando(false);
     }
-    if (r.codigo === "sin_sesion") {
-      pedirIngreso({ despues: () => void enviar() });
-      return;
-    }
-    setErrores(r.campos ?? {});
   }
 
   function alEnviar(e: FormEvent) {
@@ -66,7 +83,7 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
       return;
     }
     if (!sesion) {
-      pedirIngreso({ motivo: undefined, despues: () => void enviar() });
+      pedirIngreso();
       return;
     }
     void enviar();
@@ -137,7 +154,7 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
               className={`${claseCampo} appearance-none pr-10`}
             >
               <option value="">Elegí uno</option>
-              {SECCIONES.map((s) => (
+              {secciones.map((s) => (
                 <optgroup key={s.slug} label={s.nombre}>
                   {s.categorias.map((c) => (
                     <option key={c.slug} value={c.slug}>
@@ -187,9 +204,18 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
           rows={3}
           maxLength={300}
           placeholder="Qué lo hace especial, a quién se lo recomendarías…"
+          aria-invalid={Boolean(errores.descripcion)}
+          aria-describedby={errores.descripcion ? "prop-comentario-error" : undefined}
           className={`${claseCampo} resize-none`}
         />
+        <ErrorCampo id="prop-comentario-error">{errores.descripcion}</ErrorCampo>
       </div>
+
+      {errorGeneral && (
+        <p role="alert" className="rounded-medio bg-error-claro p-3 text-[0.9375rem] font-semibold text-error">
+          {errorGeneral}
+        </p>
+      )}
 
       <button
         type="submit"

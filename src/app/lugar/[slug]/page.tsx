@@ -11,15 +11,22 @@ import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
 import { Contenedor } from "@/components/ui/Varios";
 import { metadatosPagina } from "@/lib/seo";
-import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
+import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
+import { obtenerRanking } from "@/lib/datos/ranking";
+import type { RankingCategoria } from "@/lib/tipos";
 
-export function generateStaticParams() {
-  return obtenerSlugsLugares().map((slug) => ({ slug }));
+/** Fichas que se generan en el build; el resto se genera la primera vez que alguien entra y queda en caché. */
+const FICHAS_EN_BUILD = 60;
+
+export async function generateStaticParams() {
+  const slugs = await obtenerSlugsLugares();
+  // Con Cache Components hace falta al menos un parámetro. Sin datos (build sin base) va uno que da 404.
+  return slugs.length > 0 ? slugs.slice(0, FICHAS_EN_BUILD).map((slug) => ({ slug })) : [{ slug: "sin-datos" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const lugar = obtenerLugar(slug);
+  const lugar = await obtenerLugar(slug);
   if (!lugar) return { title: "Lugar no encontrado" };
   const foto = lugar.fotos[0];
   const donde = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : "Paraná";
@@ -59,12 +66,12 @@ function EsqueletoLugar() {
 
 async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["params"] }) {
   const { slug } = await params;
-  const lugar = obtenerLugar(slug);
+  const lugar = await obtenerLugar(slug);
   if (!lugar) notFound();
 
   const foto = lugar.fotos[0] ?? null;
   const principal = lugar.rankings[0]?.categoria ?? null;
-  const rankings = lugar.rankings.map((r) => obtenerRanking(r.categoria.slug)).filter((r): r is RankingSim => r !== null);
+  const rankings = (await Promise.all(lugar.rankings.map((r) => obtenerRanking(r.categoria.slug)))).filter((r): r is RankingCategoria => r !== null);
 
   return (
     <main className="flex-1 pb-16">
