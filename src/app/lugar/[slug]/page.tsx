@@ -11,6 +11,7 @@ import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
 import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
 import { Contenedor } from "@/components/ui/Varios";
+import { metadatosPagina } from "@/lib/seo";
 import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
 
 export function generateStaticParams() {
@@ -21,11 +22,15 @@ export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): 
   const { slug } = await params;
   const lugar = obtenerLugar(slug);
   if (!lugar) return { title: "Lugar no encontrado" };
-  return {
-    title: lugar.nombre,
-    description: lugar.descripcion ?? `${lugar.nombre}${lugar.barrio ? `, ${lugar.barrio}` : ""}, en Paraná Elige.`,
-    openGraph: lugar.fotos[0] ? { images: [lugar.fotos[0].url] } : undefined,
-  };
+  const foto = lugar.fotos[0];
+  const donde = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : "Paraná";
+  return metadatosPagina({
+    titulo: lugar.nombre,
+    descripcion: lugar.descripcion ?? `${lugar.nombre}, en ${donde}. Mirá en qué rankings está y votalo en Paraná Elige.`,
+    ruta: `/lugar/${lugar.slug}`,
+    // Sin foto propia (los relevados en Google Maps no tienen) va la imagen del sitio.
+    imagen: foto ? { url: foto.url, alt: `Foto de ${lugar.nombre}` } : undefined,
+  });
 }
 
 export default function PaginaLugar({ params }: PageProps<"/lugar/[slug]">) {

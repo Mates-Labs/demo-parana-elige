@@ -8,6 +8,7 @@ import { Encabezado } from "@/components/layout/Encabezado";
 import { Pie } from "@/components/layout/Pie";
 import { ProveedorParticipacion } from "@/components/participacion/Participacion";
 import { ProveedorToasts } from "@/components/ui/Toasts";
+import { IMAGEN_POR_DEFECTO, NOMBRE_SITIO, URL_SITIO } from "@/lib/seo";
 import "./globals.css";
 
 // Títulos y números de puesto: Plus Jakarta Sans ExtraBold, geométrica y de mucho peso.
@@ -37,8 +38,6 @@ const roboto = Roboto({
   preload: false,
 });
 
-const URL_SITIO = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
 export const metadata: Metadata = {
   metadataBase: new URL(URL_SITIO),
   title: {
@@ -46,12 +45,18 @@ export const metadata: Metadata = {
     template: "%s · Paraná Elige",
   },
   description: "Votá tus lugares favoritos de Paraná: comidas, paisajes, lugares y salidas.",
-  applicationName: "Paraná Elige",
+  applicationName: NOMBRE_SITIO,
+  // Base para las páginas que no arman sus propios metadatos sociales
+  // (las que sí, usan metadatosPagina de @/lib/seo, con canonical incluido).
   openGraph: {
     type: "website",
     locale: "es_AR",
-    siteName: "Paraná Elige",
-    images: ["/fotos/commons/hero-atardecer-costanera.webp"],
+    siteName: NOMBRE_SITIO,
+    images: [IMAGEN_POR_DEFECTO],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [IMAGEN_POR_DEFECTO],
   },
 };
 

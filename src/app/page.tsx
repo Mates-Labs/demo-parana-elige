@@ -2,6 +2,7 @@
 // Los rankings viven en /ranking/[slug]; desde acá se llega con las tarjetas.
 
 import { ArrowRight, Plus } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Destellos,
@@ -12,7 +13,15 @@ import {
   Rayitos,
 } from "@/components/ilustraciones/Ilustraciones";
 import { Contenedor } from "@/components/ui/Varios";
+import { metadatosPagina } from "@/lib/seo";
 import { obtenerSecciones } from "@/lib/simulacion/consultas";
+
+export const metadata: Metadata = metadatosPagina({
+  titulo: "Paraná Elige · Los rankings de Paraná",
+  tituloAbsoluto: true,
+  descripcion: "Votá tus lugares favoritos de Paraná: comidas, paisajes, lugares y salidas.",
+  ruta: "/",
+});
 
 export default function Inicio() {
   const secciones = obtenerSecciones();

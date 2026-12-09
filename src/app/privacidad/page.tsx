@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import { metadatosPagina } from "@/lib/seo";
 import { Contenedor } from "@/components/ui/Varios";
 
-export const metadata: Metadata = { title: "Privacidad" };
+export const metadata: Metadata = metadatosPagina({
+  titulo: "Privacidad",
+  descripcion: "Qué datos usa Paraná Elige para que cada persona vote una vez por categoría, y qué no hacemos con ellos.",
+  ruta: "/privacidad",
+});
 
 export default function PaginaPrivacidad() {
   return (
