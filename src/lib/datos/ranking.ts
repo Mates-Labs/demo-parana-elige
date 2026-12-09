@@ -8,29 +8,30 @@ import { crearClientePublico } from "@/lib/supabase/publico";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { obtenerCategoria, obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerTemporadaActual } from "@/lib/datos/temporada";
+import { ordenarPuestos } from "@/lib/ranking-orden";
 import {
   aLugarResumen,
   COLUMNAS_FOTO,
   COLUMNAS_LUGAR_RESUMEN,
-  porcentaje,
   type FilaFoto,
   type FilaLugarResumen,
 } from "@/lib/datos/mapeos";
-import type { CategoriaConSeccion, LugarResumen, PuestoRanking, RankingCategoria } from "@/lib/tipos";
+import { esEtiqueta, type CategoriaConSeccion, type Etiqueta, type LugarResumen, type PuestoRanking, type RankingCategoria } from "@/lib/tipos";
 
 export const TAG_RANKINGS = "rankings";
 export const tagRanking = (categoriaId: string) => `ranking:${categoriaId}`;
 
 type FilaRanking = { categoria_id: string; lugar_id: string; votos: number; posicion: number };
-type FilaLugarConFotos = FilaLugarResumen & { fotos: FilaFoto[] | null };
+type FilaLugarConFotos = FilaLugarResumen & { etiquetas: string[] | null; fotos: FilaFoto[] | null };
+type LugarConEtiquetas = { resumen: LugarResumen; etiquetas: Etiqueta[] };
 
-/** Lugares resumidos (con su foto de portada) por id. */
-async function lugaresPorId(ids: string[]): Promise<Map<string, LugarResumen>> {
-  const mapa = new Map<string, LugarResumen>();
+/** Lugares resumidos (con su foto de portada y etiquetas) por id. */
+async function lugaresPorId(ids: string[]): Promise<Map<string, LugarConEtiquetas>> {
+  const mapa = new Map<string, LugarConEtiquetas>();
   if (ids.length === 0) return mapa;
   const { data, error } = await crearClientePublico()
     .from("lugares")
-    .select(`${COLUMNAS_LUGAR_RESUMEN}, fotos (${COLUMNAS_FOTO})`)
+    .select(`${COLUMNAS_LUGAR_RESUMEN}, etiquetas, fotos (${COLUMNAS_FOTO})`)
     .in("id", ids)
     .eq("estado", "aprobado");
   if (error) {
@@ -38,23 +39,39 @@ async function lugaresPorId(ids: string[]): Promise<Map<string, LugarResumen>> {
     return mapa;
   }
   for (const fila of data as unknown as FilaLugarConFotos[]) {
-    mapa.set(fila.id, aLugarResumen(fila, fila.fotos));
+    mapa.set(fila.id, { resumen: aLugarResumen(fila, fila.fotos), etiquetas: (fila.etiquetas ?? []).filter(esEtiqueta) });
   }
   return mapa;
 }
 
-function armarPuestos(filas: FilaRanking[], lugares: Map<string, LugarResumen>): { puestos: PuestoRanking[]; total: number } {
-  const total = filas.reduce((suma, f) => suma + f.votos, 0);
-  const puestos = filas
-    .filter((f) => lugares.has(f.lugar_id))
-    .sort((a, b) => a.posicion - b.posicion || lugares.get(a.lugar_id)!.nombre.localeCompare(lugares.get(b.lugar_id)!.nombre, "es"))
-    .map((f) => ({
-      lugar: lugares.get(f.lugar_id)!,
-      votos: f.votos,
-      posicion: Number(f.posicion),
-      porcentaje: porcentaje(f.votos, total),
-    }));
-  return { puestos, total };
+/** Votos vigentes de la última semana por lugar de una categoría (vista votos_semana). */
+async function votosSemanaPorLugar(categoriaId: string): Promise<Map<string, number>> {
+  const mapa = new Map<string, number>();
+  const { data, error } = await crearClientePublico()
+    .from("votos_semana")
+    .select("lugar_id, votos")
+    .eq("categoria_id", categoriaId);
+  if (error) {
+    // La tendencia es secundaria: sin ella el ranking igual se muestra.
+    console.error("[datos/ranking] Error leyendo la tendencia semanal:", error.message);
+    return mapa;
+  }
+  for (const f of data as { lugar_id: string; votos: number }[]) mapa.set(f.lugar_id, f.votos);
+  return mapa;
+}
+
+/** Arma los puestos: votos desc y, ante empate, por nombre (orden estable; con 0 votos, alfabético). */
+function armarPuestos(
+  filas: FilaRanking[],
+  lugares: Map<string, LugarConEtiquetas>,
+  semana: Map<string, number>,
+): { puestos: PuestoRanking[]; total: number } {
+  const base = filas.flatMap((f) => {
+    const l = lugares.get(f.lugar_id);
+    return l ? [{ lugar: l.resumen, votos: f.votos, votosSemana: semana.get(f.lugar_id) ?? 0, etiquetas: l.etiquetas }] : [];
+  });
+  const puestos = ordenarPuestos(base);
+  return { puestos, total: puestos.reduce((suma, p) => suma + p.votos, 0) };
 }
 
 /** Ranking completo de una categoría por id, en la temporada activa. */
@@ -75,8 +92,8 @@ async function rankingPorCategoriaId(categoriaId: string, temporadaId: string) {
     return { puestos: [] as PuestoRanking[], total: 0 };
   }
   const filas = data as FilaRanking[];
-  const lugares = await lugaresPorId(filas.map((f) => f.lugar_id));
-  return armarPuestos(filas, lugares);
+  const [lugares, semana] = await Promise.all([lugaresPorId(filas.map((f) => f.lugar_id)), votosSemanaPorLugar(categoriaId)]);
+  return armarPuestos(filas, lugares, semana);
 }
 
 /**
