@@ -248,7 +248,8 @@ export const LUGARES_SIM: LugarSim[] = [
 // ---------------------------------------------------------------------------
 type Entrada = [lugar: string, votos: number, semana: number];
 
-export const VOTOS_SIM: Record<string, Entrada[]> = {
+/** Votos cargados a mano para los lugares de PUBLICOS. */
+const VOTOS_PUBLICOS: Record<string, Entrada[]> = {
   restaurantes: [["guri-costero", 412, 31], ["el-portal", 389, 22], ["el-remanso", 341, 28], ["buena-vista-social-club", 287, 12], ["nicanor", 231, 17], ["lola-valentina", 176, 9], ["rio-restaurante", 98, 6]],
   cafeterias: [["lapan", 368, 22], ["flora-cafe", 302, 31], ["rio-nuevo-cafe-bar", 244, 14]],
   panaderias: [["la-margarita-confiteria", 301, 14], ["los-3-indios", 266, 19], ["la-espiga-de-oro", 218, 8], ["la-internacional", 142, 5]],
@@ -263,6 +264,58 @@ export const VOTOS_SIM: Record<string, Entrada[]> = {
   "teatro-y-cine": [["teatro-3-de-febrero", 402, 30], ["anfiteatro-hector-santangelo", 331, 41], ["cine-rex", 190, 14], ["cine-circulo", 120, 7]],
   "para-una-cita": [["mirador-bajada-grande", 233, 26], ["rosedal-parque-urquiza", 219, 19], ["costanera-alta", 190, 14], ["teatro-3-de-febrero", 162, 8], ["buena-vista-social-club", 140, 12], ["guri-costero", 121, 12], ["flora-cafe", 77, 5]],
 };
+
+/** Hash FNV-1a de 32 bits pasado a [0, 1): "ruido" fijo por lugar, sin azar. */
+function ruido(texto: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 0x100000000;
+}
+
+/**
+ * Votos de demostración para un lugar relevado en Google Maps: crecen con la
+ * valoración y con el logaritmo de las reseñas, con un ruido fijo por slug
+ * (±12 %). Sin valoración, van al fondo con pocos votos.
+ */
+export function votosDesdeGoogle(slug: string, rating: number | undefined, resenas: number | undefined): Entrada {
+  if (rating === undefined) {
+    const votos = 6 + Math.floor(ruido(slug) * 14);
+    return [slug, votos, 1 + Math.floor(ruido(`${slug}:semana`) * 2)];
+  }
+  const peso = Math.pow(Math.max(rating - 3, 0.2), 1.4) * Math.log10((resenas ?? 0) + 1);
+  const votos = Math.max(4, Math.round((18 + peso * 52) * (0.88 + 0.24 * ruido(slug))));
+  const semana = Math.max(1, Math.round(votos * (0.03 + 0.06 * ruido(`${slug}:semana`))));
+  return [slug, votos, semana];
+}
+
+/** Rankings nuevos a los que se suma un lugar de PUBLICOS sin ficha de Google que lo ubique ahí. */
+const EXTRA_PUBLICOS: Record<string, Entrada[]> = {
+  // Nicanor figura en OSM como pizzería-restaurante: compite también entre las pizzerías.
+  pizzerias: [["nicanor", 148, 9]],
+};
+
+function armarVotos(): Record<string, Entrada[]> {
+  const votos: Record<string, Entrada[]> = {};
+  const sumar = (categoria: string, e: Entrada) => {
+    const lista = (votos[categoria] ??= []);
+    if (!lista.some(([slug]) => slug === e[0])) lista.push(e);
+  };
+  for (const [categoria, entradas] of Object.entries(VOTOS_PUBLICOS)) entradas.forEach((e) => sumar(categoria, e));
+  for (const [categoria, entradas] of Object.entries(EXTRA_PUBLICOS)) entradas.forEach((e) => sumar(categoria, e));
+  const publicos = new Map(PUBLICOS.map((d) => [d.slug, conGoogle(d)]));
+  for (const [slug, g] of Object.entries(ACTUALIZACIONES_GOOGLE)) {
+    const d = publicos.get(slug);
+    if (g.categoria && d) sumar(g.categoria, votosDesdeGoogle(slug, d.rating, d.resenas));
+  }
+  for (const d of LUGARES_GOOGLE) sumar(d.categoria, votosDesdeGoogle(d.slug, d.rating, d.resenas));
+  return votos;
+}
+
+/** Votos de demostración por categoría (PUBLICOS a mano + relevados en Google, calculados). */
+export const VOTOS_SIM: Record<string, Entrada[]> = armarVotos();
 
 /** Persona simulada para el ingreso con Google de prueba. */
 export const PERSONA_SIM = {
