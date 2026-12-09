@@ -38,6 +38,20 @@ export function opcionesPin({
   };
 }
 
+/** Grupo de pines cercanos: círculo monte con la cantidad y un halo lapacho. */
+export function opcionesGrupo(cantidad: number): DivIconOptions {
+  const lado = cantidad < 10 ? 34 : cantidad < 50 ? 40 : 46;
+  const texto = cantidad > 999 ? "999+" : String(cantidad);
+  const html = `
+    <span class="grupo-cuerpo" style="width:${lado}px;height:${lado}px;font-size:${cantidad < 100 ? 14 : 13}px">${texto}</span>`;
+  return {
+    html,
+    className: "grupo-pines",
+    iconSize: [lado, lado],
+    iconAnchor: [lado / 2, lado / 2],
+  };
+}
+
 export const CENTRO_PARANA: [number, number] = [-31.7319, -60.5238];
 
 export const TILES_URL = process.env.NEXT_PUBLIC_MAPA_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";

@@ -36,7 +36,7 @@ export function Encabezado() {
 
   return (
     <header className="relative z-40 bg-cal">
-      <Contenedor className="flex h-[4.5rem] items-center justify-between gap-3 border-b border-linea/70 lg:h-24">
+      <Contenedor className="flex h-[4.5rem] items-center justify-between gap-2 border-b min-[380px]:gap-3 border-linea/70 lg:h-24">
         <Link href="/" aria-label="Paraná Elige, ir al inicio" className="-m-1 shrink-0 rounded-medio p-1">
           <Logo />
         </Link>
@@ -62,7 +62,7 @@ export function Encabezado() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 min-[380px]:gap-2">
           <MenuCuenta />
           <button
             type="button"

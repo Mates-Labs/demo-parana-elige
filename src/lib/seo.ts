@@ -1,0 +1,55 @@
+// Metadatos compartidos para SEO y para compartir en redes: URL del sitio,
+// imagen por defecto y el armado de canonical + Open Graph + Twitter por página.
+//
+// Next.js mezcla los metadatos de cada segmento de forma superficial: si una
+// página define `openGraph`, reemplaza entero el del layout. Por eso cada
+// página arma el bloque completo con `metadatosPagina`.
+
+import type { Metadata } from "next";
+
+/** URL pública del sitio, sin barra final (NEXT_PUBLIC_SITE_URL, ver .env.example). */
+export const URL_SITIO = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+
+export const NOMBRE_SITIO = "Paraná Elige";
+
+/** Imagen para compartir cuando la página no tiene una propia. */
+export const IMAGEN_POR_DEFECTO = {
+  url: "/fotos/commons/hero-atardecer-costanera.webp",
+  alt: "Atardecer sobre el río Paraná desde la costanera",
+} as const;
+
+type OpcionesPagina = {
+  /** Título de la página, sin el sufijo del sitio (lo agrega la plantilla del layout). */
+  titulo: string;
+  descripcion: string;
+  /** Ruta absoluta dentro del sitio, por ejemplo "/lugar/la-zona-parrilla". */
+  ruta: string;
+  imagen?: { url: string; alt: string };
+  /** true: el título ya es el definitivo (portada), sin plantilla. */
+  tituloAbsoluto?: boolean;
+};
+
+export function metadatosPagina({ titulo, descripcion, ruta, imagen = IMAGEN_POR_DEFECTO, tituloAbsoluto = false }: OpcionesPagina): Metadata {
+  const tituloSocial = tituloAbsoluto ? titulo : `${titulo} · ${NOMBRE_SITIO}`;
+  const imagenes = [{ url: imagen.url, alt: imagen.alt }];
+  return {
+    title: tituloAbsoluto ? { absolute: titulo } : titulo,
+    description: descripcion,
+    alternates: { canonical: ruta },
+    openGraph: {
+      type: "website",
+      locale: "es_AR",
+      siteName: NOMBRE_SITIO,
+      url: ruta,
+      title: tituloSocial,
+      description: descripcion,
+      images: imagenes,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: tituloSocial,
+      description: descripcion,
+      images: imagenes,
+    },
+  };
+}

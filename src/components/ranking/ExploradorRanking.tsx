@@ -10,9 +10,11 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
+import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
+import { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
 import { normalizar, type EntradaIndice, type RankingSim } from "@/lib/simulacion/consultas";
 import { formatearNumero } from "@/lib/visual";
 import { useRankingVivo, type PuestoVivo } from "./useRankingVivo";
@@ -79,6 +81,7 @@ export function ExploradorRanking({
     });
   }
 
+  const hayValoraciones = useMemo(() => puestos.some((p) => p.lugar.ratingGoogle !== null), [puestos]);
   const lider = puestos[0];
   const votadoNombre = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar.nombre : null;
 
@@ -94,34 +97,12 @@ export function ExploradorRanking({
             </p>
           </div>
           <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
-            <IlustracionSeccion slug={["cafeterias", "heladerias", "plazas-y-parques"].includes(categoria.slug) ? categoria.slug : categoria.seccion_slug} className="h-20 w-auto" />
+            <IlustracionSeccion slug={categoria.slug} seccion={categoria.seccion_slug} className="h-20 w-auto" />
           </div>
         </header>
 
         {/* Sub-categorías de la sección */}
-        {otrasCategorias.length > 1 && (
-          <nav aria-label="Categorías de esta sección" className="sin-scrollbar -mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <ul className="flex gap-1.5">
-              {otrasCategorias.map((c) => {
-                const activa = c.slug === categoria.slug;
-                return (
-                  <li key={c.slug} className="shrink-0">
-                    <Link
-                      href={`/ranking/${c.slug}`}
-                      scroll={false}
-                      aria-current={activa ? "page" : undefined}
-                      className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] ${
-                        activa ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
-                      }`}
-                    >
-                      {c.nombre}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        )}
+        {otrasCategorias.length > 1 && <PestanasCategorias categorias={otrasCategorias} activa={categoria.slug} />}
 
         {/* Buscador + orden */}
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -159,9 +140,20 @@ export function ExploradorRanking({
           {q ? `${visibles.length} ${visibles.length === 1 ? "resultado" : "resultados"}` : ""}
         </div>
 
+        {visibles.length > 0 && hayValoraciones && (
+          <p className="mt-4 flex items-start gap-1.5 text-[0.8125rem] leading-snug text-musgo">
+            <svg viewBox="0 0 20 20" className="mt-px size-3.5 shrink-0" aria-hidden="true" focusable="false">
+              <path d="M10 1.6l2.47 5.3 5.8.68-4.29 3.96 1.15 5.73L10 14.4l-5.13 2.87 1.15-5.73L1.73 7.58l5.8-.68L10 1.6z" className="fill-sol" />
+            </svg>
+            <span>
+              Valoración de Google Maps, consultada el {FECHA_CONSULTA_GOOGLE}.<span className="lg:hidden"> Los votos iniciales son de demostración.</span>
+            </span>
+          </p>
+        )}
+
         {visibles.length > 0 ? (
           <LayoutGroup>
-            <ol className="mt-4 overflow-hidden rounded-tarjeta border border-linea bg-hoja" aria-label={`Ranking: ${categoria.nombre}`}>
+            <ol className={`${hayValoraciones ? "mt-2.5" : "mt-4"} overflow-hidden rounded-tarjeta border border-linea bg-hoja`} aria-label={`Ranking: ${categoria.nombre}`}>
               {visibles.map((p) => (
                 <motion.li
                   key={p.lugar.id}
@@ -178,7 +170,7 @@ export function ExploradorRanking({
           <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
             {q ? (
               <>
-                <p className="text-[1.0625rem] font-bold">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
+                <p className="text-[1.0625rem] font-bold [overflow-wrap:anywhere]">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
                 <p className="mt-1 text-musgo">¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking.</p>
               </>
             ) : (
@@ -254,7 +246,8 @@ export function ExploradorRanking({
                 <FotoLugar
                   url={lider.lugar.foto?.url ?? null}
                   alt={lider.lugar.foto?.textoAlt ?? lider.lugar.nombre}
-                  ilustracion={categoria.seccion_slug ?? "lugares"}
+                  ilustracion={categoria.slug}
+                  seccion={categoria.seccion_slug}
                   sizes="304px"
                   className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
@@ -310,10 +303,79 @@ export function ExploradorRanking({
           <p className="px-1 text-[0.875rem] text-musgo">
             {formatearNumero(ranking.puestos.length)} lugares compiten en {categoria.nombre.toLowerCase()}. Los votos se cuentan al instante.
           </p>
-          <p className="px-1 text-[0.8125rem] text-musgo">Los votos iniciales son de demostración. Los lugares y sus datos son reales, de OpenStreetMap.</p>
+          <p className="px-1 text-[0.8125rem] text-musgo">Los votos iniciales son de demostración. Los lugares y sus datos son reales, de Google Maps y OpenStreetMap.</p>
         </div>
       </aside>
     </div>
+  );
+}
+
+/**
+ * Pestañas de las categorías de la sección. En celular y tablet es una fila con
+ * desplazamiento horizontal: la activa se centra al montar (moviendo solo el
+ * scrollLeft del contenedor, nunca el scroll de la página) y los bordes se
+ * funden cuando hay más pestañas hacia ese lado. En escritorio se acomodan en
+ * varias líneas, todas a la vista.
+ */
+function PestanasCategorias({ categorias, activa }: { categorias: { slug: string; nombre: string }[]; activa: string }) {
+  const contenedor = useRef<HTMLElement>(null);
+  const [bordes, setBordes] = useState({ izq: false, der: false });
+
+  useEffect(() => {
+    const nav = contenedor.current;
+    if (!nav) return;
+    const medir = () => {
+      const max = nav.scrollWidth - nav.clientWidth;
+      setBordes({ izq: nav.scrollLeft > 4, der: nav.scrollLeft < max - 4 });
+    };
+    const elegida = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (elegida && nav.scrollWidth > nav.clientWidth) {
+      const caja = elegida.getBoundingClientRect();
+      const centro = caja.left - nav.getBoundingClientRect().left + nav.scrollLeft + caja.width / 2;
+      nav.scrollLeft = Math.max(0, centro - nav.clientWidth / 2);
+    }
+    medir();
+    nav.addEventListener("scroll", medir, { passive: true });
+    const obs = new ResizeObserver(medir);
+    obs.observe(nav);
+    return () => {
+      nav.removeEventListener("scroll", medir);
+      obs.disconnect();
+    };
+  }, [activa]);
+
+  const mascara =
+    bordes.izq || bordes.der
+      ? `linear-gradient(to right, ${bordes.izq ? "transparent 0, #000 2.5rem" : "#000 0"}, ${bordes.der ? "#000 calc(100% - 2.5rem), transparent 100%" : "#000 100%"})`
+      : undefined;
+
+  return (
+    <nav
+      ref={contenedor}
+      aria-label="Categorías de esta sección"
+      style={{ maskImage: mascara, WebkitMaskImage: mascara }}
+      className="sin-scrollbar relative -mx-4 mt-4 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 sm:mx-0 sm:px-0 lg:overflow-visible lg:[mask-image:none]! lg:[-webkit-mask-image:none]!"
+    >
+      <ul className="flex gap-1.5 lg:flex-wrap">
+        {categorias.map((c) => {
+          const esActiva = c.slug === activa;
+          return (
+            <li key={c.slug} className="shrink-0">
+              <Link
+                href={`/ranking/${c.slug}`}
+                scroll={false}
+                aria-current={esActiva ? "page" : undefined}
+                className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] whitespace-nowrap ${
+                  esActiva ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
+                }`}
+              >
+                {c.nombre}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -387,6 +449,11 @@ function Fila({ puesto: p, orden, alVotar }: { puesto: PuestoVivo; orden: Orden;
             <Contador valor={p.votos} /> {p.votos === 1 ? "voto" : "votos"}
           </span>
         </p>
+        {p.lugar.ratingGoogle !== null && (
+          <p className="mt-1" title={`Valoración de Google Maps, consultada el ${FECHA_CONSULTA_GOOGLE}`}>
+            <EstrellasGoogle rating={p.lugar.ratingGoogle} resenas={p.lugar.resenasGoogle} />
+          </p>
+        )}
         {orden === "semana" && (
           <p className="mt-0.5 inline-flex items-center gap-1 text-[0.9375rem] font-bold text-rio">
             <TrendingUp className="size-3.5" aria-hidden="true" />

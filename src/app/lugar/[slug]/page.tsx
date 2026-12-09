@@ -1,7 +1,7 @@
 // Perfil de un lugar: foto (con crédito) o un fondo neutro con ícono, zona,
 // etiquetas, en qué rankings está con su puesto, votar, cómo llegar y compartir.
 
-import { ChevronLeft, MapPin } from "lucide-react";
+import { ChevronLeft, MapPin, Store } from "lucide-react";
 import type { Metadata } from "next";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
@@ -9,7 +9,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
+import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
 import { Contenedor } from "@/components/ui/Varios";
+import { metadatosPagina } from "@/lib/seo";
 import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
 
 export function generateStaticParams() {
@@ -20,11 +22,15 @@ export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): 
   const { slug } = await params;
   const lugar = obtenerLugar(slug);
   if (!lugar) return { title: "Lugar no encontrado" };
-  return {
-    title: lugar.nombre,
-    description: lugar.descripcion ?? `${lugar.nombre}${lugar.barrio ? `, ${lugar.barrio}` : ""}, en Paraná Elige.`,
-    openGraph: lugar.fotos[0] ? { images: [lugar.fotos[0].url] } : undefined,
-  };
+  const foto = lugar.fotos[0];
+  const donde = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : "Paraná";
+  return metadatosPagina({
+    titulo: lugar.nombre,
+    descripcion: lugar.descripcion ?? `${lugar.nombre}, en ${donde}. Mirá en qué rankings está y votalo en Paraná Elige.`,
+    ruta: `/lugar/${lugar.slug}`,
+    // Sin foto propia (los relevados en Google Maps no tienen) va la imagen del sitio.
+    imagen: foto ? { url: foto.url, alt: `Foto de ${lugar.nombre}` } : undefined,
+  });
 }
 
 export default function PaginaLugar({ params }: PageProps<"/lugar/[slug]">) {
@@ -82,7 +88,8 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
                 <FotoLugar
                   url={foto?.url ?? null}
                   alt={foto?.textoAlt ?? lugar.nombre}
-                  ilustracion={principal?.seccion_slug ?? "lugares"}
+                  ilustracion={principal?.slug ?? "lugares"}
+                  seccion={principal?.seccion_slug}
                   sizes="(min-width: 1024px) 600px, 100vw"
                   prioridad
                   className="absolute inset-0"
@@ -109,12 +116,19 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
           <div className="flex flex-col gap-5">
             <div>
               <h1 className="text-[2rem] sm:text-[2.5rem]">{lugar.nombre}</h1>
-              {(lugar.barrio || lugar.direccion) && (
+              {lugar.rubroGoogle && (
                 <p className="mt-2 flex items-start gap-1.5 text-musgo">
+                  <Store className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
+                  <span>{lugar.rubroGoogle}</span>
+                </p>
+              )}
+              {(lugar.barrio || lugar.direccion) && (
+                <p className={`${lugar.rubroGoogle ? "mt-1" : "mt-2"} flex items-start gap-1.5 text-musgo`}>
                   <MapPin className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
                   <span>{[lugar.barrio, lugar.direccion].filter(Boolean).join(" · ")}</span>
                 </p>
               )}
+              <EstrellasGoogle rating={lugar.ratingGoogle} resenas={lugar.resenasGoogle} variante="completa" className="mt-3" />
               {lugar.descripcion && <p className="mt-3 max-w-[56ch] text-[1.0625rem]">{lugar.descripcion}</p>}
               {lugar.es_ejemplo && <p className="mt-2 text-[0.875rem] text-musgo">Lugar de ejemplo para la versión de prueba.</p>}
             </div>
@@ -129,7 +143,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
               </ul>
             )}
 
-            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} />
+            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} mapsUrl={lugar.mapsUrl} />
 
             {rankings.length > 0 && (
               <section aria-labelledby="en-rankings" className="mt-2">

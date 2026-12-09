@@ -272,3 +272,42 @@ dialog::backdrop {
     animation: none;
   }
 }
+
+/* Grupos de pines del mapa */
+.grupo-pines {
+  background: none !important;
+  border: none !important;
+}
+.grupo-cuerpo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--color-monte);
+  color: #fff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 2.5px solid #fff;
+  box-shadow:
+    0 0 0 4px rgb(242 100 34 / 0.3),
+    0 2px 6px rgb(19 30 48 / 0.3);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms ease;
+}
+.grupo-pines:hover .grupo-cuerpo {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 6px rgb(242 100 34 / 0.36),
+    0 3px 8px rgb(19 30 48 / 0.32);
+}
+.grupo-pines:focus-visible {
+  outline: none;
+}
+.grupo-pines:focus-visible .grupo-cuerpo {
+  outline: 2px solid var(--color-lapacho);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grupo-cuerpo {
+    transition: none;
+  }
+}

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { metadatosPagina } from "@/lib/seo";
 import { Contenedor } from "@/components/ui/Varios";
 import { FormularioPropuesta } from "@/components/participacion/HojaPropuesta";
 
-export const metadata: Metadata = {
-  title: "Proponer un lugar",
-  description: "¿Falta tu lugar favorito de Paraná en algún ranking? Proponelo y lo sumamos.",
-};
+export const metadata: Metadata = metadatosPagina({
+  titulo: "Proponer un lugar",
+  descripcion: "¿Falta tu lugar favorito de Paraná en algún ranking? Proponelo y lo sumamos.",
+  ruta: "/proponer",
+});
 
 export default function PaginaProponer() {
   return (

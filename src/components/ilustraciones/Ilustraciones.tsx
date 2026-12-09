@@ -499,6 +499,255 @@ export function IlustracionHelado({ className, ...rest }: Props) {
   );
 }
 
+export function IlustracionParrilla({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="128" rx="72" ry="7" fill="#131e30" opacity=".1" />
+      {/* humo */}
+      <g stroke="#f26422" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".85">
+        <path d="M70 40c-8-10 8-16 0-28M128 36c-8-10 8-16 0-28" />
+      </g>
+      {/* patas */}
+      <path d="M50 104 42 126M150 104l8 22" stroke="#2a2f45" strokeWidth="6" strokeLinecap="round" />
+      {/* batea con brasas */}
+      <path d="M30 76h140l-8 26a8 8 0 0 1-8 6H46a8 8 0 0 1-8-6Z" fill="#4a2a1d" />
+      <path d="M36 76h128l-2 7H38Z" fill="#6b3f2b" />
+      <g fill="#f7b32b">
+        <circle cx="56" cy="80" r="3" />
+        <circle cx="88" cy="81" r="2.6" />
+        <circle cx="120" cy="80" r="3" />
+        <circle cx="146" cy="81" r="2.6" />
+      </g>
+      {/* parrilla */}
+      <rect x="24" y="70" width="152" height="6" rx="3" fill="#2a2f45" />
+      {/* bife */}
+      <path d="M44 66c-4-14 8-24 26-24 16 0 30 6 30 16 0 8-6 12-16 12H52c-4 0-7-1-8-4Z" fill="#a0452c" />
+      <path d="M46 62c2 4 6 6 12 6h26c8 0 14-3 15-9-2 9-8 13-17 13H52c-4 0-7-2-6-10Z" fill="#f3d3b0" />
+      <path d="M58 50l10 14M72 46l12 16M86 48l8 12" stroke="#5a2418" strokeWidth="3.4" strokeLinecap="round" />
+      {/* chorizos */}
+      <rect x="108" y="52" width="58" height="15" rx="7.5" fill="#b8442c" />
+      <rect x="112" y="38" width="52" height="14" rx="7" fill="#c9553a" />
+      <path d="M118 42h30M114 56h34" stroke="#e98a6c" strokeWidth="3" strokeLinecap="round" opacity=".8" />
+      <path d="M126 52v14M146 38v14" stroke="#5a2418" strokeWidth="3" strokeLinecap="round" opacity=".6" />
+    </svg>
+  );
+}
+
+export function IlustracionPizza({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="128" rx="74" ry="7" fill="#131e30" opacity=".1" />
+      {/* tabla */}
+      <path d="M160 64h26a6 6 0 0 1 0 12h-26Z" fill="#b46a34" />
+      <circle cx="96" cy="70" r="60" fill="#d58a3a" />
+      <circle cx="96" cy="70" r="60" fill="none" stroke="#b46a34" strokeWidth="3" opacity=".5" />
+      {/* masa, salsa y queso */}
+      <circle cx="96" cy="70" r="50" fill="#e9a24a" />
+      <circle cx="96" cy="70" r="42" fill="#e0452b" />
+      <path d="M62 64c4-18 22-30 40-28 20 2 34 18 32 36-2 20-20 32-40 30-20-2-36-18-32-38Z" fill="#f7b32b" />
+      {/* cortes */}
+      <path d="M96 20v100M54 46l84 48M54 94l84-48" stroke="#d58a3a" strokeWidth="2.6" strokeLinecap="round" opacity=".75" />
+      {/* pepperoni */}
+      <g fill="#b8332a">
+        <circle cx="78" cy="54" r="7" />
+        <circle cx="114" cy="56" r="7" />
+        <circle cx="84" cy="88" r="7" />
+        <circle cx="118" cy="86" r="6" />
+      </g>
+      {/* aceitunas y albahaca */}
+      <g fill="#131e30">
+        <circle cx="98" cy="70" r="3.4" />
+        <circle cx="70" cy="72" r="3" />
+      </g>
+      <g fill="#3f8a4f">
+        <ellipse cx="104" cy="42" rx="6" ry="3.4" transform="rotate(-20 104 42)" />
+        <ellipse cx="128" cy="72" rx="6" ry="3.4" transform="rotate(30 128 72)" />
+        <ellipse cx="100" cy="98" rx="6" ry="3.4" transform="rotate(10 100 98)" />
+      </g>
+      <path d="M58 52a46 46 0 0 1 22-22" stroke="#fde0a0" strokeWidth="4" strokeLinecap="round" fill="none" opacity=".8" />
+    </svg>
+  );
+}
+
+export function IlustracionLomito({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="126" rx="80" ry="7" fill="#131e30" opacity=".1" />
+      {/* palillo con banderita */}
+      <path d="M100 74V14" stroke="#c9822f" strokeWidth="3" strokeLinecap="round" />
+      <path d="M100 14h22l-6 7 6 7h-22Z" fill="#f26422" />
+      {/* pan de abajo */}
+      <path d="M18 98h164c0 12-10 20-24 20H42c-14 0-24-8-24-20Z" fill="#d58a3a" />
+      {/* carne */}
+      <path d="M16 88c0-6 6-10 12-10h144c6 0 12 4 12 10s-6 10-12 10H28c-6 0-12-4-12-10Z" fill="#5a3322" />
+      {/* huevo */}
+      <path d="M36 80c2-10 18-14 34-10 14-6 30-2 32 8Z" fill="#fff" />
+      <circle cx="66" cy="76" r="7" fill="#f7b32b" />
+      {/* tomate y lechuga */}
+      <rect x="104" y="72" width="66" height="7" rx="3.5" fill="#e0452b" />
+      <path d="M12 70c8-8 14 4 22-2s14 6 22 0 14 6 22 0 14 6 22 0 14 6 22 0 14 6 22 0 14 6 22-2 8-2 10 4v6H10Z" fill="#78b04f" />
+      {/* pan de arriba (largo) */}
+      <path d="M14 64C14 40 52 30 100 30s86 10 86 34Z" fill="#e9a24a" />
+      <path d="M30 50c14-10 36-14 58-14-22 4-42 8-58 14Z" fill="#f6c67a" opacity=".8" />
+      <g stroke="#c9822f" strokeWidth="3" strokeLinecap="round" opacity=".7">
+        <path d="M60 46l8-8M100 44l8-8M140 46l8-8" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionRotiseria({ className, ...rest }: Props) {
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="126" rx="76" ry="7" fill="#131e30" opacity=".1" />
+      {/* vapor */}
+      <g stroke="#f26422" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".85">
+        <path d="M76 34c-8-10 8-16 0-28M104 30c-8-10 8-16 0-28" />
+      </g>
+      {/* bandeja */}
+      <ellipse cx="100" cy="112" rx="78" ry="12" fill="#fcd8b0" />
+      <ellipse cx="100" cy="108" rx="70" ry="8" fill="#fde8cf" />
+      {/* pollo al spiedo */}
+      <path d="M48 96c-6-28 16-50 42-52 30-2 54 16 52 44-1 10-8 16-18 18H66c-10 0-16-4-18-10Z" fill="#d58a3a" />
+      <path d="M62 66c8-10 20-16 34-16-12 4-24 10-34 16Z" fill="#f6c67a" opacity=".85" />
+      <path d="M70 96c6-6 16-8 24-4M108 98c6-6 14-6 20-2" stroke="#b46a34" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+      {/* patitas */}
+      <path d="M128 66c10-8 22-10 30-4 4 6-2 12-10 12l-16 2Z" fill="#c9822f" />
+      <circle cx="160" cy="60" r="5" fill="#fff3d6" />
+      <circle cx="164" cy="66" r="4.4" fill="#fff3d6" />
+      {/* empanadas */}
+      <g transform="translate(150 100)">
+        <path d="M-18 6c0-14 10-22 20-22s20 8 20 22Z" fill="#e9a24a" />
+        <path d="M-18 6h40" stroke="#c9822f" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 6" />
+      </g>
+      <g transform="translate(36 104) rotate(-8)">
+        <path d="M-16 4c0-12 8-20 18-20s18 8 18 20Z" fill="#e9a24a" />
+        <path d="M-16 4h36" stroke="#c9822f" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 6" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionRestaurante({ className, ...rest }: Props) {
+  // Mesa servida: plato con milanesa, papas y limón, tenedor y cuchillo.
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="126" rx="80" ry="7" fill="#131e30" opacity=".1" />
+      {/* vapor */}
+      <g stroke="#f26422" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".85">
+        <path d="M88 30c-8-10 8-16 0-26M114 28c-8-10 8-16 0-26" />
+      </g>
+      {/* tenedor */}
+      <g fill="#131e30">
+        <rect x="16" y="52" width="6" height="66" rx="3" />
+        <path d="M10 26h3v20c0 4 2 6 6 6s6-2 6-6V26h3v22c0 7-4 11-9 11s-9-4-9-11Z" />
+        <rect x="17.5" y="26" width="3" height="20" rx="1.5" />
+      </g>
+      {/* cuchillo */}
+      <g fill="#131e30">
+        <rect x="178" y="64" width="6" height="54" rx="3" />
+        <path d="M178 66V30c0-4 3-6 6-4 4 3 6 14 6 26 0 8-3 14-6 14Z" />
+      </g>
+      {/* plato */}
+      <ellipse cx="100" cy="88" rx="68" ry="34" fill="#fff" />
+      <ellipse cx="100" cy="88" rx="68" ry="34" fill="none" stroke="#eadfd0" strokeWidth="3" />
+      <ellipse cx="100" cy="86" rx="50" ry="23" fill="#fcebd9" />
+      {/* milanesa */}
+      <path d="M58 86c-2-12 12-22 34-22 20 0 34 6 34 16 0 12-16 20-36 20-18 0-30-4-32-14Z" fill="#d58a3a" />
+      <path d="M66 82c6-8 18-12 30-12-12 3-22 7-30 12Z" fill="#f6c67a" opacity=".85" />
+      <g fill="#b46a34" opacity=".7">
+        <circle cx="80" cy="90" r="1.8" />
+        <circle cx="96" cy="94" r="1.8" />
+        <circle cx="110" cy="84" r="1.8" />
+        <circle cx="92" cy="80" r="1.8" />
+      </g>
+      {/* limón */}
+      <path d="M104 74a12 12 0 0 1 22 4Z" fill="#f7b32b" />
+      <path d="M108 74a8 8 0 0 1 14 3" stroke="#fde8a8" strokeWidth="2" fill="none" />
+      {/* papas */}
+      <g fill="#f7b32b" stroke="#e9a24a" strokeWidth="1.2">
+        <rect x="124" y="84" width="20" height="6" rx="3" transform="rotate(-18 124 84)" />
+        <rect x="128" y="92" width="18" height="6" rx="3" transform="rotate(8 128 92)" />
+        <rect x="120" y="98" width="18" height="6" rx="3" transform="rotate(-6 120 98)" />
+      </g>
+      {/* perejil */}
+      <g fill="#78b04f">
+        <circle cx="70" cy="98" r="3" />
+        <circle cx="75" cy="101" r="2.6" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionRio({ className, ...rest }: Props) {
+  // El río Paraná: agua con brillos, una lancha y la costa con un sauce.
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <defs>
+        <clipPath id="card-rio">
+          <rect x="6" y="14" width="188" height="118" rx="30" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#card-rio)">
+        <rect x="6" y="14" width="188" height="118" fill="#cfe8f6" />
+        <circle cx="152" cy="42" r="13" fill="#fff6c9" />
+        <path d="M30 44c0-8 10-12 18-8 4-6 16-4 18 4 6 0 10 4 8 8H30Z" fill="#fff" opacity=".9" />
+        {/* isla del fondo */}
+        <path d="M6 72c26-8 54-8 84-2 30-6 60-6 104 0v8H6Z" fill="#5f9a4e" />
+        {/* agua */}
+        <rect x="6" y="76" width="188" height="60" fill="#4a9ad0" />
+        <path d="M24 90h34M118 94h40M46 108h28M128 116h36M70 124h44" stroke="#bfe0f5" strokeWidth="4" strokeLinecap="round" />
+        {/* lancha */}
+        <g transform="translate(92 92)">
+          <path d="M-26 0h56l-8 12h-40Z" fill="#fff" />
+          <path d="M-26 0h56l-2 3h-52Z" fill="#f26422" />
+          <path d="M-8 0v-10h18l6 10Z" fill="#131e30" />
+          <path d="M-4-7h8v5h-8Z" fill="#bfe0f5" />
+        </g>
+        {/* costa y arena */}
+        <path d="M6 112c22-4 42 0 56 10 6 4 8 10 8 14H6Z" fill="#f4d9a8" />
+        {/* sauce */}
+        <path d="M28 116c2-16 2-28-2-40h6c2 12 2 24 0 40Z" fill="#7a4a2e" />
+        <circle cx="30" cy="70" r="18" fill="#6fa95a" />
+        <path d="M14 72c0 16 2 24 4 30M22 78c0 14 2 20 2 26M40 76c0 14-2 22-4 28M46 70c2 12 0 20-2 26" stroke="#5f9a4e" strokeWidth="4" strokeLinecap="round" fill="none" />
+      </g>
+      <g stroke="#2b3550" strokeWidth="2.4" strokeLinecap="round" fill="none">
+        <path d="M96 36q5-6 10 0q5-6 10 0" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionMuseo({ className, ...rest }: Props) {
+  // Edificio histórico con columnas, frontón y escalinata.
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="128" rx="82" ry="7" fill="#131e30" opacity=".1" />
+      {/* frontón */}
+      <path d="M100 8 176 44H24Z" fill="#fcd8b0" />
+      <path d="M100 20 152 40H48Z" fill="#fde8cf" />
+      <circle cx="100" cy="32" r="5" fill="#f26422" />
+      <rect x="20" y="44" width="160" height="9" rx="3" fill="#e9c39a" />
+      {/* columnas */}
+      <g fill="#fff">
+        <rect x="34" y="56" width="16" height="52" rx="2" />
+        <rect x="64" y="56" width="16" height="52" rx="2" />
+        <rect x="120" y="56" width="16" height="52" rx="2" />
+        <rect x="150" y="56" width="16" height="52" rx="2" />
+      </g>
+      <g stroke="#eadfd0" strokeWidth="2">
+        <path d="M40 60v44M44 60v44M70 60v44M74 60v44M126 60v44M130 60v44M156 60v44M160 60v44" />
+      </g>
+      {/* puerta */}
+      <path d="M88 108V74a12 12 0 0 1 24 0v34Z" fill="#131e30" />
+      <path d="M100 66v42" stroke="#24324b" strokeWidth="2" />
+      {/* escalinata */}
+      <rect x="22" y="108" width="156" height="7" rx="2" fill="#e9c39a" />
+      <rect x="14" y="115" width="172" height="8" rx="2" fill="#d6b38c" />
+    </svg>
+  );
+}
+
 const POR_SECCION = {
   comidas: IlustracionComida,
   paisajes: IlustracionAtardecer,
@@ -507,19 +756,32 @@ const POR_SECCION = {
 } as const;
 
 const POR_CATEGORIA = {
+  restaurantes: IlustracionRestaurante,
   cafeterias: IlustracionCafe,
   panaderias: IlustracionCafe,
   "teatro-y-cine": IlustracionSalidas,
   heladerias: IlustracionHelado,
+  parrillas: IlustracionParrilla,
+  pizzerias: IlustracionPizza,
+  hamburgueserias: IlustracionLomito,
+  rotiserias: IlustracionRotiseria,
   atardeceres: IlustracionAtardecer,
+  miradores: IlustracionAtardecer,
+  "rio-y-playas": IlustracionRio,
   "plazas-y-parques": IlustracionParque,
+  "para-las-visitas": IlustracionRio,
+  patrimonio: IlustracionMuseo,
+  bares: IlustracionSalidas,
+  "para-una-cita": IlustracionSalidas,
 } as const;
 
-/** Ilustración de una sección (o categoría) por su slug. */
-export function IlustracionSeccion({ slug, className }: { slug: string; className?: string }) {
-  const Comp =
-    (POR_CATEGORIA as Record<string, (p: Props) => React.JSX.Element>)[slug] ??
-    (POR_SECCION as Record<string, (p: Props) => React.JSX.Element>)[slug] ??
-    IlustracionParque;
+/**
+ * Ilustración de una sección (o categoría) por su slug. `seccion` es el respaldo
+ * cuando `slug` es una categoría sin ilustración propia.
+ */
+export function IlustracionSeccion({ slug, seccion, className }: { slug: string; seccion?: string; className?: string }) {
+  const porCategoria = POR_CATEGORIA as Record<string, (p: Props) => React.JSX.Element>;
+  const porSeccion = POR_SECCION as Record<string, (p: Props) => React.JSX.Element>;
+  const Comp = porCategoria[slug] ?? porSeccion[slug] ?? (seccion ? porSeccion[seccion] : undefined) ?? IlustracionParque;
   return <Comp className={className} />;
 }

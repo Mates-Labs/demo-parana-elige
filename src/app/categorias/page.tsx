@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import { metadatosPagina } from "@/lib/seo";
 import Link from "next/link";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { IconoCategoria } from "@/components/ranking/iconos";
@@ -9,10 +10,11 @@ import { Contenedor } from "@/components/ui/Varios";
 import { obtenerRanking, obtenerSecciones } from "@/lib/simulacion/consultas";
 import { formatearNumero } from "@/lib/visual";
 
-export const metadata: Metadata = {
-  title: "Todos los rankings",
-  description: "Todos los rankings de Paraná Elige: comidas, paisajes, lugares y salidas.",
-};
+export const metadata: Metadata = metadatosPagina({
+  titulo: "Todos los rankings",
+  descripcion: "Todos los rankings de Paraná Elige: comidas, paisajes, lugares y salidas.",
+  ruta: "/categorias",
+});
 
 export default function PaginaCategorias() {
   const secciones = obtenerSecciones();

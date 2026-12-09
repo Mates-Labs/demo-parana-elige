@@ -52,6 +52,9 @@ export function resumenLugar(l: LugarSim): LugarResumen {
     lat: l.lat,
     lng: l.lng,
     es_ejemplo: l.es_ejemplo,
+    ratingGoogle: l.ratingGoogle,
+    resenasGoogle: l.resenasGoogle,
+    mapsUrl: l.mapsUrl,
     foto: l.foto,
   };
 }
@@ -71,7 +74,15 @@ export function ordenarPuestos<T extends { votos: number; lugar: { nombre: strin
   });
 }
 
+// Los votos de la simulación son fijos en el servidor: cada ranking se arma una vez.
+const RANKINGS = new Map<string, RankingSim | null>();
+
 export function obtenerRanking(slugCategoria: string): RankingSim | null {
+  if (!RANKINGS.has(slugCategoria)) RANKINGS.set(slugCategoria, armarRanking(slugCategoria));
+  return RANKINGS.get(slugCategoria) ?? null;
+}
+
+function armarRanking(slugCategoria: string): RankingSim | null {
   const categoria = obtenerCategoria(slugCategoria);
   const entradas = VOTOS_SIM[slugCategoria];
   if (!categoria || !entradas) return null;

@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoRanking, VistaRanking } from "@/components/ranking/VistaRanking";
+import { metadatosPagina } from "@/lib/seo";
 import { obtenerCategoria, obtenerCategorias, obtenerRanking } from "@/lib/simulacion/consultas";
 
 export function generateStaticParams() {
@@ -15,10 +16,11 @@ export async function generateMetadata({ params }: PageProps<"/ranking/[slug]">)
   const { slug } = await params;
   const categoria = obtenerCategoria(slug);
   if (!categoria) return { title: "Ranking no encontrado" };
-  return {
-    title: categoria.titulo,
-    description: `${categoria.titulo}: votá tu favorito y mirá el ranking en vivo.`,
-  };
+  return metadatosPagina({
+    titulo: categoria.titulo,
+    descripcion: `${categoria.titulo}: votá tu favorito y mirá el ranking en vivo.`,
+    ruta: `/ranking/${categoria.slug}`,
+  });
 }
 
 export default function PaginaRanking({ params }: PageProps<"/ranking/[slug]">) {

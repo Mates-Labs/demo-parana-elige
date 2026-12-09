@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { metadatosPagina } from "@/lib/seo";
 import Link from "next/link";
 import { Contenedor } from "@/components/ui/Varios";
 
-export const metadata: Metadata = {
-  title: "Cómo funciona",
-  description: "Cómo se arman los rankings de Paraná Elige: una cuenta, un voto por categoría.",
-};
+export const metadata: Metadata = metadatosPagina({
+  titulo: "Cómo funciona",
+  descripcion: "Cómo se arman los rankings de Paraná Elige: una cuenta, un voto por categoría.",
+  ruta: "/sobre",
+});
 
 const PREGUNTAS = [
   {

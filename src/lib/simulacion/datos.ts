@@ -1,26 +1,22 @@
 // MODO SIMULACIÓN · Datos con la misma forma que la base real.
 //
-// Los LUGARES son reales de Paraná, Entre Ríos: nombre, dirección y coordenadas
-// salen de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL). El link
-// "Cómo llegar" usa esas coordenadas en Google Maps. Las descripciones se apoyan
-// solo en lo que dice OSM (tipo de local, cocina, horarios). No hay valoraciones
-// de Google: no se pueden traer sin su API. Las fotos son libres de Wikimedia
-// Commons, con autor y licencia. Los VOTOS son de demostración, no de gente real.
+// Los LUGARES son reales de Paraná, Entre Ríos. PUBLICOS son los cargados a mano
+// con datos de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): nombre,
+// dirección, coordenadas y descripciones apoyadas solo en lo que dice OSM. Los
+// relevados en Google Maps el 07/12/2026 (ver FECHA_CONSULTA_GOOGLE) están en
+// `lugares-google.ts` (generado por scripts/importar-google.mjs): los nuevos van
+// en LUGARES_GOOGLE y los que ya estaban acá reciben su valoración, reseñas y
+// link desde ACTUALIZACIONES_GOOGLE. El link "Cómo llegar" usa la ficha de Maps
+// o las coordenadas. Las fotos son libres de Wikimedia Commons, con autor y
+// licencia; los lugares sin foto muestran la ilustración de su categoría. Los
+// VOTOS son de demostración, no de gente real.
 
 import type { CategoriaConSeccion, Foto, Lugar, Seccion } from "@/lib/tipos";
+import { ACTUALIZACIONES_GOOGLE, LUGARES_GOOGLE } from "./lugares-google";
+import type { DefLugar, Etiqueta } from "./tipos-sim";
 
-/** Etiquetas de contexto (chips) que ayudan a decidir sin leer. */
-export const ETIQUETAS = [
-  "Ideal en pareja",
-  "Con amigos",
-  "Con chicos",
-  "Al aire libre",
-  "Precio accesible",
-  "Abre tarde",
-  "Vista al río",
-  "Acepta mascotas",
-] as const;
-export type Etiqueta = (typeof ETIQUETAS)[number];
+export { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
+export { ETIQUETAS, type DefLugar, type DefLugarGoogle, type Etiqueta } from "./tipos-sim";
 
 /** Lugar simulado: el `Lugar` real + su foto de portada + etiquetas. */
 export type LugarSim = Lugar & { foto: Foto | null; etiquetas: Etiqueta[] };
@@ -36,6 +32,10 @@ const DEF_SECCIONES: DefSeccion[] = [
     nombre: "Comidas",
     categorias: [
       { slug: "restaurantes", nombre: "Restaurantes", titulo: "El mejor lugar para comer en Paraná" },
+      { slug: "parrillas", nombre: "Parrillas", titulo: "La mejor parrilla de Paraná" },
+      { slug: "pizzerias", nombre: "Pizzerías", titulo: "La mejor pizzería de Paraná" },
+      { slug: "hamburgueserias", nombre: "Hamburgueserías y lomiterías", titulo: "La mejor hamburguesa o lomito de Paraná" },
+      { slug: "rotiserias", nombre: "Rotiserías y para llevar", titulo: "La mejor rotisería de Paraná" },
       { slug: "cafeterias", nombre: "Cafeterías", titulo: "La mejor cafetería de Paraná" },
       { slug: "panaderias", nombre: "Panaderías y confiterías", titulo: "La mejor panadería o confitería de Paraná" },
       { slug: "heladerias", nombre: "Heladerías", titulo: "La mejor heladería de Paraná" },
@@ -148,18 +148,6 @@ function foto(slug: string): Foto | null {
 // ---------------------------------------------------------------------------
 // Lugares
 // ---------------------------------------------------------------------------
-type DefLugar = {
-  slug: string;
-  nombre: string;
-  barrio: string;
-  descripcion: string;
-  etiquetas: Etiqueta[];
-  direccion?: string;
-  /** Coordenadas de OpenStreetMap: dan el pin del mapa y el link "Cómo llegar". */
-  lat?: number;
-  lng?: number;
-};
-
 const PUBLICOS: DefLugar[] = [
   { slug: "costanera-alta", nombre: "Costanera Alta", barrio: "Costanera", direccion: "Sobre la barranca del Parque Urquiza", lat: -31.7172393, lng: -60.5374932, descripcion: "El paseo sobre la barranca, con la vista más abierta al río y a las islas.", etiquetas: ["Vista al río", "Al aire libre"] },
   { slug: "costanera-baja", nombre: "Costanera Baja", barrio: "Costanera", direccion: "Al pie del Parque Urquiza", lat: -31.720516, lng: -60.5240824, descripcion: "La costanera a la altura del agua: para caminar, andar en bici o tomar mate viendo pasar los barcos.", etiquetas: ["Al aire libre", "Acepta mascotas"] },
@@ -229,13 +217,31 @@ function crearLugar(d: DefLugar): LugarSim {
     instagram: null,
     estado: "aprobado",
     es_ejemplo: false,
+    ratingGoogle: d.rating ?? null,
+    resenasGoogle: d.resenas ?? null,
+    mapsUrl: d.maps ?? null,
+    rubroGoogle: d.rubro ?? null,
     foto: foto(d.slug),
     etiquetas: d.etiquetas,
   };
 }
 
+/** Suma a un lugar existente los datos de Google Maps (si los hay). */
+function conGoogle(d: DefLugar): DefLugar {
+  const g = ACTUALIZACIONES_GOOGLE[d.slug];
+  if (!g) return d;
+  return {
+    ...d,
+    rating: g.rating ?? d.rating,
+    resenas: g.resenas ?? d.resenas,
+    maps: g.maps,
+    direccion: g.direccion ?? d.direccion,
+  };
+}
+
 export const LUGARES_SIM: LugarSim[] = [
-  ...PUBLICOS.map((d) => crearLugar(d)),
+  ...PUBLICOS.map((d) => crearLugar(conGoogle(d))),
+  ...LUGARES_GOOGLE.map((d) => crearLugar(d)),
 ];
 
 // ---------------------------------------------------------------------------
@@ -243,7 +249,8 @@ export const LUGARES_SIM: LugarSim[] = [
 // ---------------------------------------------------------------------------
 type Entrada = [lugar: string, votos: number, semana: number];
 
-export const VOTOS_SIM: Record<string, Entrada[]> = {
+/** Votos cargados a mano para los lugares de PUBLICOS. */
+const VOTOS_PUBLICOS: Record<string, Entrada[]> = {
   restaurantes: [["guri-costero", 412, 31], ["el-portal", 389, 22], ["el-remanso", 341, 28], ["buena-vista-social-club", 287, 12], ["nicanor", 231, 17], ["lola-valentina", 176, 9], ["rio-restaurante", 98, 6]],
   cafeterias: [["lapan", 368, 22], ["flora-cafe", 302, 31], ["rio-nuevo-cafe-bar", 244, 14]],
   panaderias: [["la-margarita-confiteria", 301, 14], ["los-3-indios", 266, 19], ["la-espiga-de-oro", 218, 8], ["la-internacional", 142, 5]],
@@ -258,6 +265,58 @@ export const VOTOS_SIM: Record<string, Entrada[]> = {
   "teatro-y-cine": [["teatro-3-de-febrero", 402, 30], ["anfiteatro-hector-santangelo", 331, 41], ["cine-rex", 190, 14], ["cine-circulo", 120, 7]],
   "para-una-cita": [["mirador-bajada-grande", 233, 26], ["rosedal-parque-urquiza", 219, 19], ["costanera-alta", 190, 14], ["teatro-3-de-febrero", 162, 8], ["buena-vista-social-club", 140, 12], ["guri-costero", 121, 12], ["flora-cafe", 77, 5]],
 };
+
+/** Hash FNV-1a de 32 bits pasado a [0, 1): "ruido" fijo por lugar, sin azar. */
+function ruido(texto: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 0x100000000;
+}
+
+/**
+ * Votos de demostración para un lugar relevado en Google Maps: crecen con la
+ * valoración y con el logaritmo de las reseñas, con un ruido fijo por slug
+ * (±12 %). Sin valoración, van al fondo con pocos votos.
+ */
+export function votosDesdeGoogle(slug: string, rating: number | undefined, resenas: number | undefined): Entrada {
+  if (rating === undefined) {
+    const votos = 6 + Math.floor(ruido(slug) * 14);
+    return [slug, votos, 1 + Math.floor(ruido(`${slug}:semana`) * 2)];
+  }
+  const peso = Math.pow(Math.max(rating - 3, 0.2), 1.4) * Math.log10((resenas ?? 0) + 1);
+  const votos = Math.max(4, Math.round((18 + peso * 52) * (0.88 + 0.24 * ruido(slug))));
+  const semana = Math.max(1, Math.round(votos * (0.03 + 0.06 * ruido(`${slug}:semana`))));
+  return [slug, votos, semana];
+}
+
+/** Rankings nuevos a los que se suma un lugar de PUBLICOS sin ficha de Google que lo ubique ahí. */
+const EXTRA_PUBLICOS: Record<string, Entrada[]> = {
+  // Nicanor figura en OSM como pizzería-restaurante: compite también entre las pizzerías.
+  pizzerias: [["nicanor", 148, 9]],
+};
+
+function armarVotos(): Record<string, Entrada[]> {
+  const votos: Record<string, Entrada[]> = {};
+  const sumar = (categoria: string, e: Entrada) => {
+    const lista = (votos[categoria] ??= []);
+    if (!lista.some(([slug]) => slug === e[0])) lista.push(e);
+  };
+  for (const [categoria, entradas] of Object.entries(VOTOS_PUBLICOS)) entradas.forEach((e) => sumar(categoria, e));
+  for (const [categoria, entradas] of Object.entries(EXTRA_PUBLICOS)) entradas.forEach((e) => sumar(categoria, e));
+  const publicos = new Map(PUBLICOS.map((d) => [d.slug, conGoogle(d)]));
+  for (const [slug, g] of Object.entries(ACTUALIZACIONES_GOOGLE)) {
+    const d = publicos.get(slug);
+    if (g.categoria && d) sumar(g.categoria, votosDesdeGoogle(slug, d.rating, d.resenas));
+  }
+  for (const d of LUGARES_GOOGLE) sumar(d.categoria, votosDesdeGoogle(d.slug, d.rating, d.resenas));
+  return votos;
+}
+
+/** Votos de demostración por categoría (PUBLICOS a mano + relevados en Google, calculados). */
+export const VOTOS_SIM: Record<string, Entrada[]> = armarVotos();
 
 /** Persona simulada para el ingreso con Google de prueba. */
 export const PERSONA_SIM = {
