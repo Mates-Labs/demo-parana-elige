@@ -1,7 +1,7 @@
 // Versión vigente de los Términos. Sin "server-only": la comparan el servidor y el navegador.
 // Cuando cambien los Términos reales, subir esta versión: a todas las personas se
 // les vuelve a pedir la aceptación antes de votar. (Máx. 20 caracteres: es el límite de la columna.)
-export const VERSION_TERMINOS = "2026-12-borrador";
+export const VERSION_TERMINOS = "2026-12-1";
 
 /** ¿El perfil aceptó la versión vigente y confirmó ser mayor de 18? */
 export function consentimientoVigente(perfil: {
