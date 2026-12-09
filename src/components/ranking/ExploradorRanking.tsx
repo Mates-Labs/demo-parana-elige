@@ -368,7 +368,7 @@ function PestanasCategorias({ categorias, activa }: { categorias: { slug: string
                 href={`/ranking/${c.slug}`}
                 scroll={false}
                 aria-current={esActiva ? "page" : undefined}
-                className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] whitespace-nowrap ${
+                className={`presionable flex h-11 items-center rounded-full px-3.5 text-[0.9375rem] whitespace-nowrap ${
                   esActiva ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
                 }`}
               >
@@ -389,7 +389,7 @@ function SelectorOrden({ orden, alCambiar }: { orden: Orden; alCambiar: (o: Orde
     { valor: "semana", corto: "Tendencia", largo: "Tendencia de la semana" },
   ];
   return (
-    <div role="group" aria-label="Ordenar" className="grid h-12 grid-cols-2 rounded-full border border-linea bg-cal-2 p-1 sm:inline-grid sm:w-auto">
+    <div role="group" aria-label="Ordenar" className="grid h-14 grid-cols-2 rounded-full border border-linea bg-cal-2 p-1 sm:inline-grid sm:w-auto">
       {opciones.map((o) => {
         const activo = orden === o.valor;
         return (
@@ -443,7 +443,7 @@ function Fila({ puesto: p, orden, sinVotos, alVotar }: { puesto: PuestoVivo; ord
       <div className="min-w-0 self-center">
         <Link
           href={`/lugar/${p.lugar.slug}`}
-          className="line-clamp-2 text-[1.0625rem] leading-snug font-bold after:absolute after:inset-0 hover:underline hover:decoration-linea-2 hover:underline-offset-4 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-lapacho"
+          className="-my-3 line-clamp-2 py-3 text-[1.0625rem] leading-snug font-bold after:absolute after:inset-0 hover:underline hover:decoration-linea-2 hover:underline-offset-4 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-lapacho"
         >
           {p.lugar.nombre}
         </Link>

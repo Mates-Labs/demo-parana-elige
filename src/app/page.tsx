@@ -23,6 +23,14 @@ export const metadata: Metadata = metadatosPagina({
   ruta: "/",
 });
 
+/** Columnas en escritorio según cuántas secciones hay abiertas: las tarjetas llenan el ancho. */
+function columnasLg(n: number): string {
+  if (n <= 1) return "lg:grid-cols-1";
+  if (n === 2) return "lg:grid-cols-2";
+  if (n === 3) return "lg:grid-cols-3";
+  return "lg:grid-cols-4";
+}
+
 export default async function Inicio() {
   // Solo secciones con categorías ACTIVAS (las demás no aparecen hasta que se abran).
   const secciones = (await obtenerSeccionesConCategorias()) ?? [];
@@ -77,7 +85,7 @@ export default async function Inicio() {
             <FlechaCurva className="mt-3 hidden h-10 w-24 lg:block" />
           </div>
 
-          <ul className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+          <ul className={`grid grid-cols-2 gap-3.5 sm:gap-5 ${columnasLg(secciones.length)}`}>
             {secciones.map((s) => {
               const destino = s.categorias[0]?.slug;
               return (
@@ -101,7 +109,7 @@ export default async function Inicio() {
                 </li>
               );
             })}
-            <li className="col-span-2 lg:col-span-4">
+            <li className="col-span-2 lg:col-span-full">
               <Link
                 href="/proponer"
                 className="presionable group relative flex h-full min-h-[8.5rem] items-center gap-4 overflow-hidden rounded-[1.75rem] bg-monte px-5 py-5 text-white sm:gap-6 sm:rounded-[2rem] sm:px-8"
