@@ -628,6 +628,126 @@ export function IlustracionRotiseria({ className, ...rest }: Props) {
   );
 }
 
+export function IlustracionRestaurante({ className, ...rest }: Props) {
+  // Mesa servida: plato con milanesa, papas y limón, tenedor y cuchillo.
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="126" rx="80" ry="7" fill="#131e30" opacity=".1" />
+      {/* vapor */}
+      <g stroke="#f26422" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".85">
+        <path d="M88 30c-8-10 8-16 0-26M114 28c-8-10 8-16 0-26" />
+      </g>
+      {/* tenedor */}
+      <g fill="#131e30">
+        <rect x="16" y="52" width="6" height="66" rx="3" />
+        <path d="M10 26h3v20c0 4 2 6 6 6s6-2 6-6V26h3v22c0 7-4 11-9 11s-9-4-9-11Z" />
+        <rect x="17.5" y="26" width="3" height="20" rx="1.5" />
+      </g>
+      {/* cuchillo */}
+      <g fill="#131e30">
+        <rect x="178" y="64" width="6" height="54" rx="3" />
+        <path d="M178 66V30c0-4 3-6 6-4 4 3 6 14 6 26 0 8-3 14-6 14Z" />
+      </g>
+      {/* plato */}
+      <ellipse cx="100" cy="88" rx="68" ry="34" fill="#fff" />
+      <ellipse cx="100" cy="88" rx="68" ry="34" fill="none" stroke="#eadfd0" strokeWidth="3" />
+      <ellipse cx="100" cy="86" rx="50" ry="23" fill="#fcebd9" />
+      {/* milanesa */}
+      <path d="M58 86c-2-12 12-22 34-22 20 0 34 6 34 16 0 12-16 20-36 20-18 0-30-4-32-14Z" fill="#d58a3a" />
+      <path d="M66 82c6-8 18-12 30-12-12 3-22 7-30 12Z" fill="#f6c67a" opacity=".85" />
+      <g fill="#b46a34" opacity=".7">
+        <circle cx="80" cy="90" r="1.8" />
+        <circle cx="96" cy="94" r="1.8" />
+        <circle cx="110" cy="84" r="1.8" />
+        <circle cx="92" cy="80" r="1.8" />
+      </g>
+      {/* limón */}
+      <path d="M104 74a12 12 0 0 1 22 4Z" fill="#f7b32b" />
+      <path d="M108 74a8 8 0 0 1 14 3" stroke="#fde8a8" strokeWidth="2" fill="none" />
+      {/* papas */}
+      <g fill="#f7b32b" stroke="#e9a24a" strokeWidth="1.2">
+        <rect x="124" y="84" width="20" height="6" rx="3" transform="rotate(-18 124 84)" />
+        <rect x="128" y="92" width="18" height="6" rx="3" transform="rotate(8 128 92)" />
+        <rect x="120" y="98" width="18" height="6" rx="3" transform="rotate(-6 120 98)" />
+      </g>
+      {/* perejil */}
+      <g fill="#78b04f">
+        <circle cx="70" cy="98" r="3" />
+        <circle cx="75" cy="101" r="2.6" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionRio({ className, ...rest }: Props) {
+  // El río Paraná: agua con brillos, una lancha y la costa con un sauce.
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <defs>
+        <clipPath id="card-rio">
+          <rect x="6" y="14" width="188" height="118" rx="30" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#card-rio)">
+        <rect x="6" y="14" width="188" height="118" fill="#cfe8f6" />
+        <circle cx="152" cy="42" r="13" fill="#fff6c9" />
+        <path d="M30 44c0-8 10-12 18-8 4-6 16-4 18 4 6 0 10 4 8 8H30Z" fill="#fff" opacity=".9" />
+        {/* isla del fondo */}
+        <path d="M6 72c26-8 54-8 84-2 30-6 60-6 104 0v8H6Z" fill="#5f9a4e" />
+        {/* agua */}
+        <rect x="6" y="76" width="188" height="60" fill="#4a9ad0" />
+        <path d="M24 90h34M118 94h40M46 108h28M128 116h36M70 124h44" stroke="#bfe0f5" strokeWidth="4" strokeLinecap="round" />
+        {/* lancha */}
+        <g transform="translate(92 92)">
+          <path d="M-26 0h56l-8 12h-40Z" fill="#fff" />
+          <path d="M-26 0h56l-2 3h-52Z" fill="#f26422" />
+          <path d="M-8 0v-10h18l6 10Z" fill="#131e30" />
+          <path d="M-4-7h8v5h-8Z" fill="#bfe0f5" />
+        </g>
+        {/* costa y arena */}
+        <path d="M6 112c22-4 42 0 56 10 6 4 8 10 8 14H6Z" fill="#f4d9a8" />
+        {/* sauce */}
+        <path d="M28 116c2-16 2-28-2-40h6c2 12 2 24 0 40Z" fill="#7a4a2e" />
+        <circle cx="30" cy="70" r="18" fill="#6fa95a" />
+        <path d="M14 72c0 16 2 24 4 30M22 78c0 14 2 20 2 26M40 76c0 14-2 22-4 28M46 70c2 12 0 20-2 26" stroke="#5f9a4e" strokeWidth="4" strokeLinecap="round" fill="none" />
+      </g>
+      <g stroke="#2b3550" strokeWidth="2.4" strokeLinecap="round" fill="none">
+        <path d="M96 36q5-6 10 0q5-6 10 0" />
+      </g>
+    </svg>
+  );
+}
+
+export function IlustracionMuseo({ className, ...rest }: Props) {
+  // Edificio histórico con columnas, frontón y escalinata.
+  return (
+    <svg viewBox="0 0 200 140" aria-hidden="true" className={className} {...rest}>
+      <ellipse cx="100" cy="128" rx="82" ry="7" fill="#131e30" opacity=".1" />
+      {/* frontón */}
+      <path d="M100 8 176 44H24Z" fill="#fcd8b0" />
+      <path d="M100 20 152 40H48Z" fill="#fde8cf" />
+      <circle cx="100" cy="32" r="5" fill="#f26422" />
+      <rect x="20" y="44" width="160" height="9" rx="3" fill="#e9c39a" />
+      {/* columnas */}
+      <g fill="#fff">
+        <rect x="34" y="56" width="16" height="52" rx="2" />
+        <rect x="64" y="56" width="16" height="52" rx="2" />
+        <rect x="120" y="56" width="16" height="52" rx="2" />
+        <rect x="150" y="56" width="16" height="52" rx="2" />
+      </g>
+      <g stroke="#eadfd0" strokeWidth="2">
+        <path d="M40 60v44M44 60v44M70 60v44M74 60v44M126 60v44M130 60v44M156 60v44M160 60v44" />
+      </g>
+      {/* puerta */}
+      <path d="M88 108V74a12 12 0 0 1 24 0v34Z" fill="#131e30" />
+      <path d="M100 66v42" stroke="#24324b" strokeWidth="2" />
+      {/* escalinata */}
+      <rect x="22" y="108" width="156" height="7" rx="2" fill="#e9c39a" />
+      <rect x="14" y="115" width="172" height="8" rx="2" fill="#d6b38c" />
+    </svg>
+  );
+}
+
 const POR_SECCION = {
   comidas: IlustracionComida,
   paisajes: IlustracionAtardecer,
@@ -636,6 +756,7 @@ const POR_SECCION = {
 } as const;
 
 const POR_CATEGORIA = {
+  restaurantes: IlustracionRestaurante,
   cafeterias: IlustracionCafe,
   panaderias: IlustracionCafe,
   "teatro-y-cine": IlustracionSalidas,
@@ -645,7 +766,13 @@ const POR_CATEGORIA = {
   hamburgueserias: IlustracionLomito,
   rotiserias: IlustracionRotiseria,
   atardeceres: IlustracionAtardecer,
+  miradores: IlustracionAtardecer,
+  "rio-y-playas": IlustracionRio,
   "plazas-y-parques": IlustracionParque,
+  "para-las-visitas": IlustracionRio,
+  patrimonio: IlustracionMuseo,
+  bares: IlustracionSalidas,
+  "para-una-cita": IlustracionSalidas,
 } as const;
 
 /**
