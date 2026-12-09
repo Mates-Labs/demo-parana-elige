@@ -24,7 +24,7 @@ export function PaginaLegal({
   return (
     <main className="flex-1 pb-20">
       <Contenedor className="pt-6 sm:pt-10">
-        <div className="max-w-[38rem]">
+        <div className="max-w-[33rem]">
         <h1 className="text-[1.875rem] leading-tight sm:text-[2.5rem]">{titulo}</h1>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-musgo">{introduccion}</p>
         <p className="mt-3 text-[0.9375rem] text-musgo">
