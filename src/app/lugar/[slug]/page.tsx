@@ -11,6 +11,7 @@ import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
 import { Contenedor } from "@/components/ui/Varios";
 import { metadatosPagina } from "@/lib/seo";
+import { jsonLdLugar, serializarJsonLd } from "@/lib/seo-lugar";
 import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
 import { obtenerRanking } from "@/lib/datos/ranking";
 import type { RankingCategoria } from "@/lib/tipos";
@@ -75,6 +76,8 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
 
   return (
     <main className="flex-1 pb-16">
+      {/* JSON-LD: datos propios del lugar, serializados y con "<" escapado (ver serializarJsonLd). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializarJsonLd(jsonLdLugar(lugar)) }} />
       <Contenedor className="pt-2 sm:pt-4">
         {principal && (
           <Link

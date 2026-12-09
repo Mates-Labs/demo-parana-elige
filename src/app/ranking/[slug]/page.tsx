@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: PageProps<"/ranking/[slug]">)
     titulo: categoria.titulo,
     descripcion: `${categoria.titulo}: votá tu favorito y mirá el ranking en vivo.`,
     ruta: `/ranking/${categoria.slug}`,
+    // Portada de la categoría como imagen para compartir (ya está cargada, no cuesta nada).
+    imagen: categoria.imagen ? { url: categoria.imagen.url, alt: `${categoria.nombre} en Paraná` } : undefined,
   });
 }
 

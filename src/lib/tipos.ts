@@ -84,6 +84,9 @@ export type Lugar = {
   lng: number | null;
   whatsapp: string | null;
   instagram: string | null;
+  /** Teléfono y web públicos (los usa el JSON-LD de la ficha). */
+  telefono: string | null;
+  web: string | null;
   estado: EstadoModeracion;
   es_ejemplo: boolean;
   /** Rubro corto en español natural ("Hamburguesería"). null = sin dato. */
