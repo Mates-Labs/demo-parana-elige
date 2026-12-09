@@ -29,7 +29,7 @@ export function urlFotoPublica(ruta: string): string {
 export const COLUMNAS_IMAGEN = "imagen_url, imagen_autor, imagen_licencia, imagen_fuente_url";
 export const COLUMNAS_SECCION = `id, slug, nombre, emoji, orden, descripcion, ${COLUMNAS_IMAGEN}`;
 export const COLUMNAS_CATEGORIA = `id, seccion_id, slug, nombre, titulo, descripcion, emoji, activa, destacada, es_portada, orden, ${COLUMNAS_IMAGEN}`;
-export const COLUMNAS_FOTO = "id, ruta, ancho, alto, texto_alt, es_portada, autor, licencia, fuente_url, estado, creado_en";
+export const COLUMNAS_FOTO = "id, ruta, ancho, alto, texto_alt, es_portada, autor, licencia, fuente_url, origen, estado, creado_en";
 export const COLUMNAS_LUGAR_RESUMEN = "id, slug, nombre, barrio, direccion, lat, lng, es_ejemplo";
 
 // ---------------------------------------------------------------------------
@@ -75,6 +75,7 @@ export type FilaFoto = {
   autor: string | null;
   licencia: string | null;
   fuente_url: string | null;
+  origen: string;
   estado: string;
   creado_en: string;
 };
@@ -154,6 +155,7 @@ export function aFoto(fila: FilaFoto): Foto {
     autor: fila.autor,
     licencia: fila.licencia,
     fuenteUrl: fila.fuente_url,
+    deUsuario: fila.origen === "usuario",
   };
 }
 

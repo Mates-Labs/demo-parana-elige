@@ -101,6 +101,8 @@ export type Foto = CreditoImagen & {
   alto: number | null;
   textoAlt: string | null;
   esPortada: boolean;
+  /** La subió una persona (el crédito es "Foto de Nombre A."), no es de licencia libre. */
+  deUsuario: boolean;
 };
 
 /** Lugar resumido para tarjetas, rankings y mapa. */

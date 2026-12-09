@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { obtenerUsuarioActual, type UsuarioActual } from "@/lib/auth";
 import { supabaseConfigurado } from "@/lib/supabase/config";
+export { abreviarNombre } from "@/lib/texto";
 import { fallo, type CodigoErrorComun, type Fallo } from "@/lib/resultado";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -92,14 +93,6 @@ export function slugificar(texto: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60)
     .replace(/-+$/g, "");
-}
-
-/** "Pedro Rouge" → "Pedro R." (crédito de las fotos: nunca el nombre completo). */
-export function abreviarNombre(nombre: string): string {
-  const partes = limpiarTexto(nombre, 120).split(" ").filter(Boolean);
-  if (partes.length === 0 || nombre.includes("@")) return "Vecino/a";
-  if (partes.length === 1) return partes[0];
-  return `${partes[0]} ${partes[partes.length - 1][0].toUpperCase()}.`;
 }
 
 /** Sufijo corto al azar para hacer único un slug. */

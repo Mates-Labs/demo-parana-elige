@@ -3,7 +3,7 @@
 
 import { ChevronLeft, MapPin, Store } from "lucide-react";
 import type { Metadata } from "next";
-import { FotoLugar } from "@/components/ui/FotoLugar";
+import { FotosLugar } from "@/components/lugares/FotosLugar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -70,7 +70,6 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
   const lugar = await obtenerLugar(slug);
   if (!lugar) notFound();
 
-  const foto = lugar.fotos[0] ?? null;
   const principal = lugar.rankings[0]?.categoria ?? null;
   const rankings = (await Promise.all(lugar.rankings.map((r) => obtenerRanking(r.categoria.slug)))).filter((r): r is RankingCategoria => r !== null);
 
@@ -92,33 +91,13 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
         <div className="mt-2 grid gap-6 lg:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
           {/* Foto */}
           <div className="lg:sticky lg:top-6 lg:self-start">
-            <figure>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-durazno foto-borde">
-                <FotoLugar
-                  url={foto?.url ?? null}
-                  alt={foto?.textoAlt ?? lugar.nombre}
-                  ilustracion={principal?.slug ?? "lugares"}
-                  seccion={principal?.seccion_slug}
-                  sizes="(min-width: 1024px) 600px, 100vw"
-                  prioridad
-                  className="absolute inset-0"
-                />
-              </div>
-              {foto?.autor && (
-                <figcaption className="mt-2 text-[0.8125rem] text-musgo">
-                  Foto:{" "}
-                  {foto.fuenteUrl ? (
-                    <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-monte">
-                      {foto.autor}
-                    </a>
-                  ) : (
-                    foto.autor
-                  )}
-                  {foto.licencia ? `, ${foto.licencia}` : ""}, vía Wikimedia Commons
-                </figcaption>
-              )}
-              {!foto && <figcaption className="mt-2 text-[0.8125rem] text-musgo">Todavía no hay foto de este lugar.</figcaption>}
-            </figure>
+            <FotosLugar
+              lugarId={lugar.id}
+              nombre={lugar.nombre}
+              fotos={lugar.fotos}
+              ilustracion={principal?.slug ?? "lugares"}
+              seccion={principal?.seccion_slug}
+            />
           </div>
 
           {/* Datos */}
