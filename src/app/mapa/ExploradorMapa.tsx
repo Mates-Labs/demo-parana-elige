@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SECCIONES_PIN } from "@/components/mapa/secciones";
 import { normalizar } from "@/lib/texto";
 
 /** Lugares que muestra la lista por tanda. */
@@ -28,6 +29,7 @@ export type LugarMapaVista = {
   lng: number;
   mejorPosicion: number | null;
   mejorCategoria: string | null;
+  seccion: string | null;
 };
 
 /** Link a Maps con la ruta por coordenadas. */
@@ -56,7 +58,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
   const zonaLista = useRef<HTMLDivElement>(null);
 
   const puntos = useMemo(
-    () => lugares.map((l) => ({ slug: l.slug, nombre: l.nombre, lat: l.lat, lng: l.lng, posicion: l.mejorPosicion })),
+    () => lugares.map((l) => ({ slug: l.slug, nombre: l.nombre, lat: l.lat, lng: l.lng, posicion: l.mejorPosicion, seccion: l.seccion })),
     [lugares],
   );
 
@@ -171,6 +173,14 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
           <p className="mt-1 text-[0.9375rem] text-musgo">
             {lugares.length} lugares. Tocá un pin o un lugar para verlo en el mapa; los números agrupan lugares cercanos.
           </p>
+          <ul aria-label="Colores de los pines" className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-musgo">
+            {SECCIONES_PIN.map((s) => (
+              <li key={s.slug} className="flex items-center gap-1.5">
+                <span className="size-3 rounded-full border-2 border-hoja ring-1 ring-linea-2" style={{ background: s.color }} aria-hidden="true" />
+                {s.nombre}
+              </li>
+            ))}
+          </ul>
           <div className="relative mt-3">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-musgo" aria-hidden="true" />
             <label htmlFor="buscar-mapa" className="sr-only">

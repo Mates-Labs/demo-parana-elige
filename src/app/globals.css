@@ -259,18 +259,6 @@ dialog::backdrop {
 .mapa-mosaicos {
   filter: saturate(0.55) sepia(0.15) brightness(1.03);
 }
-.pin-lugar {
-  background: none !important;
-  border: none !important;
-}
-.pin-lugar:focus-visible {
-  outline: none;
-}
-.pin-lugar:focus-visible .pin-cuerpo {
-  outline: 2px solid var(--color-lapacho);
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -285,10 +273,81 @@ dialog::backdrop {
   }
 }
 
-/* Grupos de pines del mapa */
+/* Pines y grupos del mapa */
+:root {
+  --ease-resorte: linear(0, 0.35 7%, 0.8 15%, 1.08 26%, 1.1 34%, 1.02 50%, 0.99 64%, 1);
+}
+@keyframes mapa-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pin-lugar,
 .grupo-pines {
   background: none !important;
   border: none !important;
+  outline: none;
+}
+.pin-entrada,
+.grupo-entrada {
+  display: block;
+  animation: mapa-entra 480ms var(--ease-resorte) both;
+}
+.pin-entrada {
+  transform-origin: 50% 92%;
+}
+.grupo-entrada {
+  transform-origin: 50% 50%;
+}
+.pin-cuerpo {
+  display: block;
+  width: 32px;
+  height: 42px;
+  transform-origin: 50% 92%;
+  transition: transform 260ms var(--ease-resorte), filter 160ms ease;
+}
+.pin-gota {
+  fill: var(--pin);
+  stroke: #fff;
+  stroke-width: 2.5;
+  transition: fill 160ms ease;
+}
+.pin-sombra {
+  fill: rgb(19 30 48 / 0.22);
+}
+.pin-numero {
+  fill: var(--pin);
+  font-family: var(--font-titulo);
+  font-weight: 800;
+}
+.pin-lugar:hover .pin-cuerpo {
+  transform: translateY(-2px) scale(1.1);
+  filter: drop-shadow(0 3px 3px rgb(19 30 48 / 0.28));
+}
+.pin-lugar:active .pin-cuerpo {
+  transform: scale(0.94);
+}
+.pin-lugar.pin-activo .pin-cuerpo {
+  --pin: var(--color-lapacho);
+  transform: scale(1.3);
+  filter: drop-shadow(0 4px 4px rgb(19 30 48 / 0.32));
+}
+.pin-lugar.pin-activo .pin-gota {
+  fill: var(--color-lapacho);
+}
+.pin-lugar.pin-activo .pin-numero {
+  fill: var(--color-lapacho-oscuro);
+}
+.pin-lugar:focus-visible .pin-cuerpo {
+  filter: drop-shadow(0 0 0 transparent);
+  outline: 2px solid var(--color-lapacho);
+  outline-offset: 3px;
+  border-radius: 12px;
 }
 .grupo-cuerpo {
   display: flex;
@@ -297,28 +356,36 @@ dialog::backdrop {
   border-radius: 9999px;
   background: var(--color-monte);
   color: #fff;
-  font-weight: 700;
+  font-family: var(--font-titulo);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   border: 2.5px solid #fff;
   box-shadow:
-    0 0 0 4px rgb(242 100 34 / 0.3),
-    0 2px 6px rgb(19 30 48 / 0.3);
-  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms ease;
+    0 0 0 5px rgb(242 100 34 / 0.24),
+    0 4px 10px -2px rgb(19 30 48 / 0.4);
+  transition: transform 260ms var(--ease-resorte), box-shadow 160ms ease, background-color 160ms ease;
 }
 .grupo-pines:hover .grupo-cuerpo {
   transform: scale(1.08);
+  background: var(--color-monte-2);
   box-shadow:
-    0 0 0 6px rgb(242 100 34 / 0.36),
-    0 3px 8px rgb(19 30 48 / 0.32);
+    0 0 0 8px rgb(242 100 34 / 0.3),
+    0 6px 14px -2px rgb(19 30 48 / 0.45);
 }
-.grupo-pines:focus-visible {
-  outline: none;
+.grupo-pines:active .grupo-cuerpo {
+  transform: scale(0.94);
 }
 .grupo-pines:focus-visible .grupo-cuerpo {
   outline: 2px solid var(--color-lapacho);
-  outline-offset: 4px;
+  outline-offset: 6px;
 }
 @media (prefers-reduced-motion: reduce) {
+  .pin-entrada,
+  .grupo-entrada {
+    animation: none;
+  }
+  .pin-cuerpo,
   .grupo-cuerpo {
     transition: none;
   }
