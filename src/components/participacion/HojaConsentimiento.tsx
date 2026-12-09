@@ -63,8 +63,12 @@ function FormularioConsentimiento({
           Leí y acepto los{" "}
           <Link href="/terminos" target="_blank" className="font-bold text-lapacho-oscuro underline underline-offset-2">
             Términos y condiciones
+          </Link>{" "}
+          y la{" "}
+          <Link href="/privacidad" target="_blank" className="font-bold text-lapacho-oscuro underline underline-offset-2">
+            Política de privacidad
           </Link>
-          .
+          , incluido el tratamiento de mis datos y su transferencia internacional.
         </span>
       </label>
 

@@ -14,6 +14,9 @@ const LINKS = [
   { href: "/sobre", texto: "Sobre el proyecto" },
   { href: "/terminos", texto: "Términos" },
   { href: "/privacidad", texto: "Privacidad" },
+  { href: "/cookies", texto: "Cookies" },
+  { href: "/bases-del-ranking", texto: "Bases del ranking" },
+  { href: "/contacto", texto: "Contacto" },
 ];
 
 export function Pie() {
