@@ -9,7 +9,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
-import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
 import { Contenedor } from "@/components/ui/Varios";
 import { metadatosPagina } from "@/lib/seo";
 import { obtenerLugar, obtenerRanking, obtenerSlugsLugares, type RankingSim } from "@/lib/simulacion/consultas";
@@ -28,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): 
     titulo: lugar.nombre,
     descripcion: lugar.descripcion ?? `${lugar.nombre}, en ${donde}. Mirá en qué rankings está y votalo en Paraná Elige.`,
     ruta: `/lugar/${lugar.slug}`,
-    // Sin foto propia (los relevados en Google Maps no tienen) va la imagen del sitio.
+    // Sin foto propia (los del relevamiento no tienen) va la imagen del sitio.
     imagen: foto ? { url: foto.url, alt: `Foto de ${lugar.nombre}` } : undefined,
   });
 }
@@ -116,19 +115,18 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
           <div className="flex flex-col gap-5">
             <div>
               <h1 className="text-[2rem] sm:text-[2.5rem]">{lugar.nombre}</h1>
-              {lugar.rubroGoogle && (
+              {lugar.rubro && (
                 <p className="mt-2 flex items-start gap-1.5 text-musgo">
                   <Store className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
-                  <span>{lugar.rubroGoogle}</span>
+                  <span>{lugar.rubro}</span>
                 </p>
               )}
               {(lugar.barrio || lugar.direccion) && (
-                <p className={`${lugar.rubroGoogle ? "mt-1" : "mt-2"} flex items-start gap-1.5 text-musgo`}>
+                <p className={`${lugar.rubro ? "mt-1" : "mt-2"} flex items-start gap-1.5 text-musgo`}>
                   <MapPin className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
                   <span>{[lugar.barrio, lugar.direccion].filter(Boolean).join(" · ")}</span>
                 </p>
               )}
-              <EstrellasGoogle rating={lugar.ratingGoogle} resenas={lugar.resenasGoogle} variante="completa" className="mt-3" />
               {lugar.descripcion && <p className="mt-3 max-w-[56ch] text-[1.0625rem]">{lugar.descripcion}</p>}
               {lugar.es_ejemplo && <p className="mt-2 text-[0.875rem] text-musgo">Lugar de ejemplo para la versión de prueba.</p>}
             </div>
@@ -143,7 +141,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
               </ul>
             )}
 
-            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} mapsUrl={lugar.mapsUrl} />
+            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} />
 
             {rankings.length > 0 && (
               <section aria-labelledby="en-rankings" className="mt-2">
