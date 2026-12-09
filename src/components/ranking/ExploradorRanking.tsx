@@ -10,7 +10,7 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
 import { EstrellasGoogle } from "@/components/ui/EstrellasGoogle";
@@ -102,29 +102,7 @@ export function ExploradorRanking({
         </header>
 
         {/* Sub-categorías de la sección */}
-        {otrasCategorias.length > 1 && (
-          <nav aria-label="Categorías de esta sección" className="sin-scrollbar -mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <ul className="flex gap-1.5">
-              {otrasCategorias.map((c) => {
-                const activa = c.slug === categoria.slug;
-                return (
-                  <li key={c.slug} className="shrink-0">
-                    <Link
-                      href={`/ranking/${c.slug}`}
-                      scroll={false}
-                      aria-current={activa ? "page" : undefined}
-                      className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] ${
-                        activa ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
-                      }`}
-                    >
-                      {c.nombre}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        )}
+        {otrasCategorias.length > 1 && <PestanasCategorias categorias={otrasCategorias} activa={categoria.slug} />}
 
         {/* Buscador + orden */}
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -192,7 +170,7 @@ export function ExploradorRanking({
           <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
             {q ? (
               <>
-                <p className="text-[1.0625rem] font-bold">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
+                <p className="text-[1.0625rem] font-bold [overflow-wrap:anywhere]">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
                 <p className="mt-1 text-musgo">¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking.</p>
               </>
             ) : (
@@ -329,6 +307,75 @@ export function ExploradorRanking({
         </div>
       </aside>
     </div>
+  );
+}
+
+/**
+ * Pestañas de las categorías de la sección. En celular y tablet es una fila con
+ * desplazamiento horizontal: la activa se centra al montar (moviendo solo el
+ * scrollLeft del contenedor, nunca el scroll de la página) y los bordes se
+ * funden cuando hay más pestañas hacia ese lado. En escritorio se acomodan en
+ * varias líneas, todas a la vista.
+ */
+function PestanasCategorias({ categorias, activa }: { categorias: { slug: string; nombre: string }[]; activa: string }) {
+  const contenedor = useRef<HTMLElement>(null);
+  const [bordes, setBordes] = useState({ izq: false, der: false });
+
+  useEffect(() => {
+    const nav = contenedor.current;
+    if (!nav) return;
+    const medir = () => {
+      const max = nav.scrollWidth - nav.clientWidth;
+      setBordes({ izq: nav.scrollLeft > 4, der: nav.scrollLeft < max - 4 });
+    };
+    const elegida = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (elegida && nav.scrollWidth > nav.clientWidth) {
+      const caja = elegida.getBoundingClientRect();
+      const centro = caja.left - nav.getBoundingClientRect().left + nav.scrollLeft + caja.width / 2;
+      nav.scrollLeft = Math.max(0, centro - nav.clientWidth / 2);
+    }
+    medir();
+    nav.addEventListener("scroll", medir, { passive: true });
+    const obs = new ResizeObserver(medir);
+    obs.observe(nav);
+    return () => {
+      nav.removeEventListener("scroll", medir);
+      obs.disconnect();
+    };
+  }, [activa]);
+
+  const mascara =
+    bordes.izq || bordes.der
+      ? `linear-gradient(to right, ${bordes.izq ? "transparent 0, #000 2.5rem" : "#000 0"}, ${bordes.der ? "#000 calc(100% - 2.5rem), transparent 100%" : "#000 100%"})`
+      : undefined;
+
+  return (
+    <nav
+      ref={contenedor}
+      aria-label="Categorías de esta sección"
+      style={{ maskImage: mascara, WebkitMaskImage: mascara }}
+      className="sin-scrollbar relative -mx-4 mt-4 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 sm:mx-0 sm:px-0 lg:overflow-visible lg:[mask-image:none]! lg:[-webkit-mask-image:none]!"
+    >
+      <ul className="flex gap-1.5 lg:flex-wrap">
+        {categorias.map((c) => {
+          const esActiva = c.slug === activa;
+          return (
+            <li key={c.slug} className="shrink-0">
+              <Link
+                href={`/ranking/${c.slug}`}
+                scroll={false}
+                aria-current={esActiva ? "page" : undefined}
+                className={`presionable flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] whitespace-nowrap ${
+                  esActiva ? "bg-monte font-bold text-white" : "text-musgo hover:bg-cal-2 hover:text-monte"
+                }`}
+              >
+                {c.nombre}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
