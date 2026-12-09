@@ -3,20 +3,18 @@
 // Los LUGARES son reales de Paraná, Entre Ríos. PUBLICOS son los cargados a mano
 // con datos de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): nombre,
 // dirección, coordenadas y descripciones apoyadas solo en lo que dice OSM. Los
-// relevados en Google Maps el 07/12/2026 (ver FECHA_CONSULTA_GOOGLE) están en
-// `lugares-google.ts` (generado por scripts/importar-google.mjs): los nuevos van
-// en LUGARES_GOOGLE y los que ya estaban acá reciben su valoración, reseñas y
-// link desde ACTUALIZACIONES_GOOGLE. El link "Cómo llegar" usa la ficha de Maps
-// o las coordenadas. Las fotos son libres de Wikimedia Commons, con autor y
+// del relevamiento propio están en `lugares-google.ts` (generado por
+// scripts/importar-google.mjs): los nuevos van en LUGARES_RELEVADOS y los que ya
+// estaban acá reciben dirección o ranking extra desde AJUSTES_RELEVAMIENTO. El
+// link "Cómo llegar" usa las coordenadas. Las fotos son libres de Wikimedia Commons, con autor y
 // licencia; los lugares sin foto muestran la ilustración de su categoría. Los
 // VOTOS son de demostración, no de gente real.
 
 import type { CategoriaConSeccion, Foto, Lugar, Seccion } from "@/lib/tipos";
-import { ACTUALIZACIONES_GOOGLE, LUGARES_GOOGLE } from "./lugares-google";
+import { AJUSTES_RELEVAMIENTO, LUGARES_RELEVADOS } from "./lugares-google";
 import type { DefLugar, Etiqueta } from "./tipos-sim";
 
-export { FECHA_CONSULTA_GOOGLE } from "@/lib/google";
-export { ETIQUETAS, type DefLugar, type DefLugarGoogle, type Etiqueta } from "./tipos-sim";
+export { ETIQUETAS, type DefLugar, type DefLugarRelevado, type Etiqueta } from "./tipos-sim";
 
 /** Lugar simulado: el `Lugar` real + su foto de portada + etiquetas. */
 export type LugarSim = Lugar & { foto: Foto | null; etiquetas: Etiqueta[] };
@@ -217,31 +215,22 @@ function crearLugar(d: DefLugar): LugarSim {
     instagram: null,
     estado: "aprobado",
     es_ejemplo: false,
-    ratingGoogle: d.rating ?? null,
-    resenasGoogle: d.resenas ?? null,
-    mapsUrl: d.maps ?? null,
-    rubroGoogle: d.rubro ?? null,
+    rubro: d.rubro ?? null,
     foto: foto(d.slug),
     etiquetas: d.etiquetas,
   };
 }
 
-/** Suma a un lugar existente los datos de Google Maps (si los hay). */
-function conGoogle(d: DefLugar): DefLugar {
-  const g = ACTUALIZACIONES_GOOGLE[d.slug];
-  if (!g) return d;
-  return {
-    ...d,
-    rating: g.rating ?? d.rating,
-    resenas: g.resenas ?? d.resenas,
-    maps: g.maps,
-    direccion: g.direccion ?? d.direccion,
-  };
+/** Suma a un lugar existente los ajustes del relevamiento (si los hay). */
+function conAjustes(d: DefLugar): DefLugar {
+  const a = AJUSTES_RELEVAMIENTO[d.slug];
+  if (!a?.direccion) return d;
+  return { ...d, direccion: a.direccion };
 }
 
 export const LUGARES_SIM: LugarSim[] = [
-  ...PUBLICOS.map((d) => crearLugar(conGoogle(d))),
-  ...LUGARES_GOOGLE.map((d) => crearLugar(d)),
+  ...PUBLICOS.map((d) => crearLugar(conAjustes(d))),
+  ...LUGARES_RELEVADOS.map((d) => crearLugar(d)),
 ];
 
 // ---------------------------------------------------------------------------
@@ -276,23 +265,33 @@ function ruido(texto: string): number {
   return (h >>> 0) / 0x100000000;
 }
 
-/**
- * Votos de demostración para un lugar relevado en Google Maps: crecen con la
- * valoración y con el logaritmo de las reseñas, con un ruido fijo por slug
- * (±12 %). Sin valoración, van al fondo con pocos votos.
- */
-export function votosDesdeGoogle(slug: string, rating: number | undefined, resenas: number | undefined): Entrada {
-  if (rating === undefined) {
-    const votos = 6 + Math.floor(ruido(slug) * 14);
-    return [slug, votos, 1 + Math.floor(ruido(`${slug}:semana`) * 2)];
-  }
-  const peso = Math.pow(Math.max(rating - 3, 0.2), 1.4) * Math.log10((resenas ?? 0) + 1);
-  const votos = Math.max(4, Math.round((18 + peso * 52) * (0.88 + 0.24 * ruido(slug))));
-  const semana = Math.max(1, Math.round(votos * (0.03 + 0.06 * ruido(`${slug}:semana`))));
-  return [slug, votos, semana];
+/** Centro de la ciudad (Plaza 1° de Mayo), referencia para la centralidad. */
+const CENTRO = { lat: -31.7333, lng: -60.5297 };
+/** Barrios donde se concentra la oferta: salen levemente favorecidos. */
+const BARRIOS_CENTRALES = new Set(["Centro", "Parque Urquiza"]);
+
+/** Distancia aproximada al centro en km (equirectangular, sobra para Paraná). */
+function kmAlCentro(lat: number, lng: number): number {
+  const dLat = (lat - CENTRO.lat) * 111.2;
+  const dLng = (lng - CENTRO.lng) * 111.2 * Math.cos((CENTRO.lat * Math.PI) / 180);
+  return Math.hypot(dLat, dLng);
 }
 
-/** Rankings nuevos a los que se suma un lugar de PUBLICOS sin ficha de Google que lo ubique ahí. */
+/**
+ * Votos de demostración para un lugar del relevamiento. No depende de datos de
+ * terceros: mezcla la centralidad (cerca del centro y en barrios céntricos hay
+ * más movimiento) con un ruido fijo por slug, así el orden es verosímil y estable.
+ */
+export function votosDeDemostracion(d: DefLugar): Entrada {
+  const centralidad = d.lat !== undefined && d.lng !== undefined ? 1 / (1 + kmAlCentro(d.lat, d.lng) / 2.5) : 0.3;
+  const barrio = BARRIOS_CENTRALES.has(d.barrio) ? 0.12 : 0;
+  const peso = Math.min(1, 0.4 * centralidad + barrio + 0.5 * ruido(d.slug));
+  const votos = Math.max(4, Math.round(8 + 112 * Math.pow(peso, 1.6)));
+  const semana = Math.max(1, Math.round(votos * (0.03 + 0.06 * ruido(`${d.slug}:semana`))));
+  return [d.slug, votos, semana];
+}
+
+/** Rankings nuevos a los que se suma un lugar de PUBLICOS que el relevamiento no ubique ahí. */
 const EXTRA_PUBLICOS: Record<string, Entrada[]> = {
   // Nicanor figura en OSM como pizzería-restaurante: compite también entre las pizzerías.
   pizzerias: [["nicanor", 148, 9]],
@@ -306,16 +305,16 @@ function armarVotos(): Record<string, Entrada[]> {
   };
   for (const [categoria, entradas] of Object.entries(VOTOS_PUBLICOS)) entradas.forEach((e) => sumar(categoria, e));
   for (const [categoria, entradas] of Object.entries(EXTRA_PUBLICOS)) entradas.forEach((e) => sumar(categoria, e));
-  const publicos = new Map(PUBLICOS.map((d) => [d.slug, conGoogle(d)]));
-  for (const [slug, g] of Object.entries(ACTUALIZACIONES_GOOGLE)) {
+  const publicos = new Map(PUBLICOS.map((d) => [d.slug, d]));
+  for (const [slug, a] of Object.entries(AJUSTES_RELEVAMIENTO)) {
     const d = publicos.get(slug);
-    if (g.categoria && d) sumar(g.categoria, votosDesdeGoogle(slug, d.rating, d.resenas));
+    if (a.categoria && d) sumar(a.categoria, votosDeDemostracion(d));
   }
-  for (const d of LUGARES_GOOGLE) sumar(d.categoria, votosDesdeGoogle(d.slug, d.rating, d.resenas));
+  for (const d of LUGARES_RELEVADOS) sumar(d.categoria, votosDeDemostracion(d));
   return votos;
 }
 
-/** Votos de demostración por categoría (PUBLICOS a mano + relevados en Google, calculados). */
+/** Votos de demostración por categoría (PUBLICOS a mano + relevamiento propio, calculados). */
 export const VOTOS_SIM: Record<string, Entrada[]> = armarVotos();
 
 /** Persona simulada para el ingreso con Google de prueba. */

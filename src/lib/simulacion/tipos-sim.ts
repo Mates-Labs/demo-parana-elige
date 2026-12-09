@@ -21,31 +21,22 @@ export type DefLugar = {
   barrio: string;
   /** null: no hay nada real que decir (la ficha no muestra el bloque). */
   descripcion: string | null;
-  /** Rubro corto en español ("Hamburguesería", "Patio de comidas"). Solo en los relevados en Google. */
+  /** Rubro corto en español ("Hamburguesería", "Patio de comidas"). Solo en los del relevamiento propio. */
   rubro?: string | null;
   etiquetas: Etiqueta[];
   direccion?: string;
   /** Coordenadas: dan el pin del mapa y el link "Cómo llegar". */
   lat?: number;
   lng?: number;
-  /** Valoración en Google Maps (1 decimal) al FECHA_CONSULTA_GOOGLE. */
-  rating?: number;
-  /** Cantidad de reseñas en Google Maps al FECHA_CONSULTA_GOOGLE. */
-  resenas?: number;
-  /** Link a la ficha del lugar en Google Maps. */
-  maps?: string;
 };
 
-/** Lugar relevado en Google Maps, con la categoría (ranking) donde compite. */
-export type DefLugarGoogle = DefLugar & { categoria: string };
+/** Lugar del relevamiento propio, con la categoría (ranking) donde compite. */
+export type DefLugarRelevado = DefLugar & { categoria: string };
 
-/** Datos de Google Maps que se suman a un lugar que ya existía en la simulación. */
-export type ActualizacionGoogle = {
-  rating?: number;
-  resenas?: number;
-  maps: string;
+/** Ajustes factuales que se suman a un lugar que ya existía en la simulación. */
+export type AjusteRelevamiento = {
   /** Solo si el lugar existente no tenía dirección. */
   direccion?: string;
-  /** Ranking nuevo al que se suma, si el rubro de Google lo justifica. */
+  /** Ranking nuevo al que se suma, si el rubro lo justifica. */
   categoria?: string;
 };
