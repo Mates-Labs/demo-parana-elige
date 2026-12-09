@@ -409,7 +409,7 @@ export async function obtenerTemporadasAdmin(): Promise<Temporada[] | null> {
 // ---------------------------------------------------------------------------
 export type AlertaAdmin = {
   id: string;
-  tipo: "pico_lugar" | "ip_repetida";
+  tipo: "pico_lugar" | "ip_repetida" | "cuentas_nuevas";
   estado: EstadoAlerta;
   cantidad: number;
   ventanaDesde: string;
