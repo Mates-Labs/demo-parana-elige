@@ -94,6 +94,14 @@ export function slugificar(texto: string): string {
     .replace(/-+$/g, "");
 }
 
+/** "Pedro Rouge" → "Pedro R." (crédito de las fotos: nunca el nombre completo). */
+export function abreviarNombre(nombre: string): string {
+  const partes = limpiarTexto(nombre, 120).split(" ").filter(Boolean);
+  if (partes.length === 0 || nombre.includes("@")) return "Vecino/a";
+  if (partes.length === 1) return partes[0];
+  return `${partes[0]} ${partes[partes.length - 1][0].toUpperCase()}.`;
+}
+
 /** Sufijo corto al azar para hacer único un slug. */
 export function sufijoAzar(): string {
   return crypto.randomUUID().slice(0, 6);
@@ -105,6 +113,10 @@ export function falloBase(error: { code?: string; message?: string } | null, con
   if (error?.code === "42501") return fallo("no_autorizado", "No tenés permiso para hacer esto.");
   if (error?.code === "P0001" && error.message?.includes("pendientes")) {
     return fallo("limite", "Tenés demasiadas propuestas pendientes. Esperá a que las revisemos.");
+  }
+  if (error?.code === "P0001" && error.message?.includes("por día")) {
+    // El texto lo escribe nuestro trigger (migración 10) y ya es apto para mostrar.
+    return fallo("limite", error.message);
   }
   if (error?.code === "23505") return fallo("datos_invalidos", "Eso ya existe.");
   if (error?.code === "23514" || error?.code === "22P02") return fallo("datos_invalidos", "Hay datos con un formato inválido.");
