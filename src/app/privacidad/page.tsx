@@ -1,33 +1,246 @@
 import type { Metadata } from "next";
+import { CorreoContacto, Destacado, Enlace, EnlaceExterno, Lista, PaginaLegal, Seccion, type SeccionIndice } from "@/components/legal/PaginaLegal";
+import { LEGAL, LEYENDA_AAIP, PLAZOS_ARCO, SITIO, datosTitularCompletos } from "@/lib/legal";
 import { metadatosPagina } from "@/lib/seo";
-import { Contenedor } from "@/components/ui/Varios";
 
 export const metadata: Metadata = metadatosPagina({
-  titulo: "Privacidad",
-  descripcion: "Qué datos usa Paraná Elige para que cada persona vote una vez por categoría, y qué no hacemos con ellos.",
+  titulo: "Política de privacidad",
+  descripcion:
+    "Qué datos personales trata Paraná Elige, para qué, con quién se comparten, cuánto tiempo se guardan y cómo ejercer tus derechos según la Ley 25.326.",
   ruta: "/privacidad",
 });
 
+const SECCIONES: SeccionIndice[] = [
+  { id: "responsable", titulo: "Quién es el responsable" },
+  { id: "datos", titulo: "Qué datos tratamos" },
+  { id: "finalidades", titulo: "Para qué los usamos y con qué base" },
+  { id: "terceros", titulo: "Con quién los compartimos" },
+  { id: "transferencia", titulo: "Transferencia internacional" },
+  { id: "retencion", titulo: "Cuánto tiempo los guardamos" },
+  { id: "derechos", titulo: "Tus derechos y cómo ejercerlos" },
+  { id: "baja", titulo: "Borrar tu cuenta" },
+  { id: "seguridad", titulo: "Seguridad" },
+  { id: "menores", titulo: "Menores de edad" },
+  { id: "cookies", titulo: "Cookies" },
+  { id: "aaip", titulo: "Autoridad de control" },
+  { id: "cambios", titulo: "Cambios en esta política" },
+];
+
 export default function PaginaPrivacidad() {
   return (
-    <main className="flex-1 pb-16">
-      <Contenedor className="max-w-[720px] pt-6 sm:pt-10">
-        <h1 className="text-[1.75rem] sm:text-[2.25rem]">Privacidad</h1>
-        <div className="mt-6 flex flex-col gap-4 text-[1.0625rem]">
-          <p>
-            Para votar te pedimos ingresar con Google. De tu cuenta usamos solo el nombre, el correo y la foto, para que cada
-            persona vote una vez por categoría. No publicamos tu correo ni vendemos tus datos.
-          </p>
-          <p>Tu voto es secreto: en los rankings se ven los totales, nunca quién votó a quién.</p>
-          <p>
-            Si proponés un lugar, guardamos lo que escribiste para revisarlo. Podés pedir que borremos tu cuenta y tus votos
-            cuando quieras.
-          </p>
-          <p className="rounded-tarjeta border border-linea bg-hoja px-5 py-4 text-[0.9375rem] text-musgo">
-            Borrador: este texto se va a reemplazar por la política de privacidad completa antes del lanzamiento.
-          </p>
-        </div>
-      </Contenedor>
-    </main>
+    <PaginaLegal
+      titulo="Política de privacidad"
+      introduccion={`Acá te contamos qué datos personales usa ${SITIO}, para qué, con quién los compartimos y cómo podés controlarlos. Cumplimos la Ley 25.326 de Protección de Datos Personales y su decreto reglamentario 1558/01.`}
+      secciones={SECCIONES}
+    >
+      <Seccion id="responsable" numero={1} titulo="Quién es el responsable">
+        <p>
+          El responsable del tratamiento de tus datos es <strong>{LEGAL.titular}</strong>
+          {datosTitularCompletos() ? (
+            <>
+              , CUIT {LEGAL.cuit}, con domicilio en {LEGAL.domicilio}.
+            </>
+          ) : (
+            <> (los datos de registro se completan antes del lanzamiento).</>
+          )}
+        </p>
+        <p>
+          Contacto para consultas y para ejercer tus derechos: <CorreoContacto />.
+        </p>
+      </Seccion>
+
+      <Seccion id="datos" numero={2} titulo="Qué datos tratamos">
+        <p>Solo guardamos lo necesario para que cada persona vote una vez por categoría y para mantener el sitio seguro.</p>
+        <Lista>
+          <li>
+            <strong>Datos de tu cuenta de Google</strong>, cuando ingresás: nombre, correo electrónico y foto de perfil. No accedemos a tu contraseña ni a tus
+            contactos, correos o archivos de Google.
+          </li>
+          <li>
+            <strong>Tu actividad en el sitio</strong>: tus votos (a qué lugar votaste en cada categoría y temporada, y cuándo los cambiaste), tus reseñas y
+            valoraciones, los lugares y fotos que proponés, los reportes que hagas y, si sos responsable de un local, tu vínculo con él.
+          </li>
+          <li>
+            <strong>Constancia de aceptación</strong>: fecha y versión de los Términos que aceptaste y confirmación de que sos mayor de 18 años.
+          </li>
+          <li>
+            <strong>Huella de la dirección IP</strong>: al votar o reseñar calculamos un código cifrado (hash con sal) a partir de tu IP, para detectar fraude. No
+            guardamos la IP en texto plano ni la podemos recuperar a partir del código.
+          </li>
+          <li>
+            <strong>Datos técnicos mínimos de sesión</strong>: cookies técnicas para mantenerte ingresado (ver sección 11).
+          </li>
+          <li>
+            <strong>Contadores agregados</strong>: contamos cuántas veces se toca &quot;WhatsApp&quot;, &quot;Cómo llegar&quot; y otros botones de contacto de cada lugar,
+            por día y sin asociarlos a ninguna persona.
+          </li>
+          <li>
+            <strong>Lo que nos escribas</strong>: si nos mandás un correo, guardamos el mensaje y tu dirección para responderte.
+          </li>
+        </Lista>
+        <p>No tratamos datos sensibles (salud, religión, ideología, etc.) ni te los pedimos. Tu voto es secreto: los rankings muestran totales, nunca quién votó a quién.</p>
+        <p>
+          Tu nombre y foto de perfil pueden verse junto a tus reseñas publicadas. Tu correo no se publica nunca.
+        </p>
+      </Seccion>
+
+      <Seccion id="finalidades" numero={3} titulo="Para qué los usamos y con qué base">
+        <Lista>
+          <li>
+            <strong>Identificarte y permitirte votar, reseñar y proponer lugares</strong> (una cuenta, un voto por categoría y temporada). Base: tu consentimiento
+            y la relación de uso del servicio que vos iniciás.
+          </li>
+          <li>
+            <strong>Prevenir fraude y abuso</strong> (cuentas múltiples, votos automatizados, picos anormales) y moderar contenido. Base: interés legítimo en
+            mantener un ranking confiable y tu consentimiento al aceptar los Términos.
+          </li>
+          <li>
+            <strong>Acreditar que aceptaste los Términos y que sos mayor de edad</strong>. Base: tu consentimiento, que damos por prestado cuando marcás las
+            casillas de aceptación; podés retirarlo borrando tu cuenta.
+          </li>
+          <li>
+            <strong>Responder consultas y reclamos</strong>, incluidos los pedidos de derechos sobre tus datos. Base: tu pedido y obligaciones legales.
+          </li>
+          <li>
+            <strong>Mejorar el servicio</strong> con estadísticas agregadas que no te identifican.
+          </li>
+        </Lista>
+        <p>
+          No vendemos tus datos, no los usamos para publicidad de terceros ni para armar perfiles comerciales. Tus datos no se usan para tomar decisiones
+          automatizadas con efectos jurídicos sobre vos; los controles antifraude señalan casos que una persona revisa antes de actuar sobre una cuenta.
+        </p>
+      </Seccion>
+
+      <Seccion id="terceros" numero={4} titulo="Con quién los compartimos">
+        <p>Usamos proveedores que tratan datos por nuestra cuenta y solo para prestar el servicio:</p>
+        <Lista>
+          <li>
+            <strong>Supabase</strong>: base de datos, autenticación y almacenamiento de fotos. Los datos están alojados en la región de São Paulo, Brasil.
+          </li>
+          <li>
+            <strong>Vercel</strong>: hosting y entrega del sitio. Procesa datos técnicos de conexión (como la IP) para servir las páginas.
+          </li>
+          <li>
+            <strong>Google</strong>: inicio de sesión con tu cuenta de Google. Google trata tus datos según su propia política; nosotros recibimos solo nombre,
+            correo y foto.
+          </li>
+        </Lista>
+        <p>
+          Podemos comunicar datos a autoridades judiciales o administrativas cuando una norma o una orden fundada lo exija. Fuera de esos casos no cedemos tus
+          datos a terceros. Las personas que administran el sitio acceden a lo necesario para moderar y resolver reclamos.
+        </p>
+      </Seccion>
+
+      <Seccion id="transferencia" numero={5} titulo="Transferencia internacional">
+        <p>
+          Nuestros proveedores operan fuera de Argentina: los datos se alojan en Brasil (Supabase, São Paulo) y parte del procesamiento técnico puede hacerse en
+          Estados Unidos u otros países donde Vercel y Google tienen infraestructura. Esa transferencia es necesaria para brindar el servicio. Al aceptar los
+          Términos y esta política consentís expresamente esa transferencia, y elegimos proveedores que se comprometen a proteger los datos con medidas de seguridad
+          y confidencialidad contractuales.
+        </p>
+      </Seccion>
+
+      <Seccion id="retencion" numero={6} titulo="Cuánto tiempo los guardamos">
+        <p>Aplicamos un proceso automático diario que borra o anula lo que ya no necesitamos:</p>
+        <Lista>
+          <li>
+            <strong>Huella de IP</strong> en votos, historial de votos y reseñas: se elimina a los <strong>90 días</strong>.
+          </li>
+          <li>
+            <strong>Contadores de límite de uso</strong> (para frenar ráfagas de pedidos): se borran al día.
+          </li>
+          <li>
+            <strong>Registro de auditoría</strong> de acciones de moderación y administración: <strong>24 meses</strong>.
+          </li>
+          <li>
+            <strong>Reportes ya resueltos o descartados</strong>: <strong>12 meses</strong>.
+          </li>
+          <li>
+            <strong>Reseñas rechazadas</strong>: <strong>12 meses</strong> desde su revisión.
+          </li>
+          <li>
+            <strong>Cuenta, votos, reseñas publicadas y propuestas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
+          </li>
+        </Lista>
+        <p>
+          Podemos conservar por más tiempo, y solo lo imprescindible, los datos que necesitemos para cumplir una obligación legal o para defendernos de un reclamo.
+        </p>
+      </Seccion>
+
+      <Seccion id="derechos" numero={7} titulo="Tus derechos y cómo ejercerlos">
+        <p>La Ley 25.326 te reconoce estos derechos sobre tus datos personales, que son gratuitos:</p>
+        <Lista>
+          <li>
+            <strong>Acceso</strong>: saber qué datos tuyos tenemos. Respondemos en un máximo de {PLAZOS_ARCO.acceso}.
+          </li>
+          <li>
+            <strong>Rectificación y actualización</strong>: corregir datos inexactos o desactualizados. Plazo: {PLAZOS_ARCO.rectificacionSupresion}.
+          </li>
+          <li>
+            <strong>Supresión</strong>: pedir que borremos tus datos. Plazo: {PLAZOS_ARCO.rectificacionSupresion}.
+          </li>
+          <li>
+            <strong>Retirar tu consentimiento</strong> en cualquier momento, lo que implica dejar de usar las funciones que requieren cuenta.
+          </li>
+        </Lista>
+        <p>
+          Para ejercerlos escribí a <CorreoContacto /> desde el mismo correo con el que ingresás, indicando qué derecho querés ejercer. Podemos pedirte que
+          confirmes tu identidad para proteger tus datos. Más detalles en <Enlace href="/contacto">Contacto</Enlace>.
+        </p>
+        <p>
+          Si no respondemos en esos plazos o no estás conforme, podés presentar un reclamo ante la autoridad de control (sección 12).
+        </p>
+      </Seccion>
+
+      <Seccion id="baja" numero={8} titulo="Borrar tu cuenta">
+        <p>
+          Podés pedir que borremos tu cuenta y tus datos escribiendo a <CorreoContacto /> con el asunto &quot;Baja de cuenta&quot;. Al darla de baja eliminamos tu
+          perfil y, junto con él, tus votos, reseñas y propuestas pendientes asociados. Los totales agregados del ranking se recalculan sin tus votos. Te
+          confirmamos cuando esté hecho.
+        </p>
+        <p>
+          Tu cuenta de Google es independiente: borrar tu cuenta de {SITIO} no la afecta. Podés además quitarle el acceso a {SITIO} desde la configuración de
+          seguridad de tu cuenta de Google.
+        </p>
+      </Seccion>
+
+      <Seccion id="seguridad" numero={9} titulo="Seguridad">
+        <p>
+          Aplicamos medidas técnicas y organizativas razonables: conexión cifrada (HTTPS), control de acceso por usuario con reglas a nivel de base de datos, huellas
+          cifradas en lugar de IP, acceso restringido de las personas que administran el sitio y registro de sus acciones. Ningún sistema es infalible; si
+          detectáramos un incidente que afecte tus datos, actuaremos para contenerlo y te avisaremos cuando corresponda.
+        </p>
+      </Seccion>
+
+      <Seccion id="menores" numero={10} titulo="Menores de edad">
+        <p>
+          {SITIO} es solo para mayores de 18 años. No recolectamos intencionalmente datos de menores. Si detectamos o nos informan que una cuenta pertenece a una
+          persona menor de 18 años, la damos de baja y borramos sus datos. Si sos madre, padre o tutor y creés que tu hijo o hija usó el sitio, escribinos.
+        </p>
+      </Seccion>
+
+      <Seccion id="cookies" numero={11} titulo="Cookies">
+        <p>
+          Usamos únicamente cookies técnicas para mantener tu sesión iniciada. No usamos cookies de publicidad ni de analítica de terceros. El detalle está en la{" "}
+          <Enlace href="/cookies">Política de cookies</Enlace>.
+        </p>
+      </Seccion>
+
+      <Seccion id="aaip" numero={12} titulo="Autoridad de control">
+        <Destacado>{LEYENDA_AAIP}</Destacado>
+        <p>
+          Podés presentar denuncias y reclamos en el sitio de la{" "}
+          <EnlaceExterno href="https://www.argentina.gob.ar/aaip">Agencia de Acceso a la Información Pública (AAIP)</EnlaceExterno>.
+        </p>
+      </Seccion>
+
+      <Seccion id="cambios" numero={13} titulo="Cambios en esta política">
+        <p>
+          Si cambiamos esta política, publicamos la nueva versión acá con su fecha de actualización. Si el cambio afecta de forma importante el uso de tus datos,
+          te lo avisamos en el sitio y, cuando corresponda, te pedimos aceptar de nuevo.
+        </p>
+        <Destacado>Última actualización: {LEGAL.actualizado}.</Destacado>
+      </Seccion>
+    </PaginaLegal>
   );
 }
