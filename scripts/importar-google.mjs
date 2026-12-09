@@ -7,8 +7,8 @@
 //   - LUGARES_GOOGLE: los lugares nuevos (DefLugarGoogle[]).
 //   - ACTUALIZACIONES_GOOGLE: rating/reseñas/link para lugares que ya estaban
 //     en PUBLICOS (src/lib/simulacion/datos.ts), así no se duplican.
-// Las descripciones salen SOLO de datos reales: rubro, valoración y reseñas de
-// Google (la dirección y el barrio ya se muestran aparte en la ficha).
+// Los lugares nuevos no llevan descripción: el rubro (traducido con la tabla
+// RUBROS) se muestra como dato corto y la valoración con las estrellas.
 // Los nombres pasan por una curaduría (tabla CURADOS + normalización de
 // mayúsculas y tildes evidentes); los slugs se calculan con el nombre previo a
 // la curaduría para no romper enlaces.
@@ -278,50 +278,65 @@ function limpiarBarrio(b) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-/** Hash FNV-1a de 32 bits: elige plantilla sin azar. */
-function hash(t) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < t.length; i++) {
-    h ^= t.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
+/**
+ * Rubro corto, en español rioplatense, a partir de la categoría de Google
+ * Maps. Es el único dato del rubro que se muestra (la ficha no repite rubro y
+ * puntaje en un párrafo). Una categoría nueva sin traducción frena el
+ * script: hay que sumarla acá en lugar de mostrar la traducción de Google.
+ */
+const RUBROS = {
+  "Restaurante": "Restaurante",
+  "Pizzería": "Pizzería",
+  "Hamburguesería": "Hamburguesería",
+  "Restaurante de comida rápida": "Comida rápida",
+  "Restaurante de comida para llevar": "Comida para llevar",
+  "Bar": "Bar",
+  "Restaurante argentino": "Cocina argentina",
+  "Cafetería": "Cafetería",
+  "Pub restaurante": "Pub",
+  "Comida a domicilio": "Comida a domicilio",
+  "Bar restaurante": "Bar y restaurante",
+  "Cervecería artesanal": "Cervecería artesanal",
+  "Restaurante familiar": "Restaurante familiar",
+  "Restaurante especializado en fideos": "Pastas",
+  "Parrilla": "Parrilla",
+  "Heladería": "Heladería",
+  "Pollería": "Pollería",
+  "Restaurante japonés": "Cocina japonesa",
+  "Tienda de ensaladas": "Ensaladas",
+  "Bufé de dulces y repostería": "Dulces y repostería",
+  "Restaurante venezolano": "Cocina venezolana",
+  "Restaurante de alta cocina": "Alta cocina",
+  "Restaurante asiático": "Cocina asiática",
+  "Restaurante de comida sin gluten": "Sin gluten",
+  "Pastelería": "Pastelería",
+  "Restaurante de fish & chips": "Fish and chips",
+  "Restaurante italiano": "Cocina italiana",
+  "Zona de restauración": "Patio de comidas",
+  "Salón de té": "Casa de té",
+  "Snack bar": "Bar al paso",
+  "Restaurante mexicano": "Cocina mexicana",
+  "Restaurante de pescados": "Pescados",
+  "Restaurante vegetariano": "Vegetariano",
+  "Pub": "Pub",
+  "Restaurante de brunch": "Brunch",
+  "Panadería": "Panadería",
+  "Lounge": "Bar lounge",
+  "Pizzería a domicilio": "Pizzería con delivery",
+  "Bocatería": "Sándwiches",
+  "Marisquería": "Mariscos",
+  "Destilería": "Destilería",
+  "Buffet libre": "Tenedor libre",
+  "Pizza para llevar": "Pizza para llevar",
+  "Restaurante especializado en pollo": "Restaurante de pollo",
+};
 
+const sinTraducir = new Set();
 function rubro(categoriaGoogle) {
   const t = categoriaGoogle.trim();
-  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
-}
-
-/** Rubros que no agregan nada al ranking donde ya está el lugar. */
-const RUBROS_GENERICOS = new Set([
-  "restaurante", "parrilla", "pizzería", "hamburguesería", "cafetería", "heladería", "bar", "panadería",
-]);
-
-const decimal = (n) => n.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const entero = (n) => n.toLocaleString("es-AR");
-
-/**
- * Descripción corta con lo único real que aporta Google: el rubro y, si hay,
- * la valoración y las reseñas. No repite dirección ni barrio (la ficha ya los
- * muestra arriba). Sin valoración y con un rubro genérico, no hay nada que
- * decir: null, y la ficha no muestra el bloque.
- */
-function describir({ slug, categoriaGoogle, rating, resenas }) {
-  const r = rubro(categoriaGoogle);
-  const generico = RUBROS_GENERICOS.has(r.toLowerCase());
-  if (rating === undefined || !resenas) {
-    return generico ? null : `Figura en Google Maps como ${r.toLowerCase()}.`;
-  }
-  const nota = decimal(rating);
-  const cuantas = resenas === 1 ? "una sola reseña" : `${entero(resenas)} reseñas`;
-  if (resenas < 10) return `${r} con ${nota} de puntaje en Google, por ahora con ${cuantas}.`;
-  const plantillas = [
-    `${r} con ${nota} de puntaje en Google sobre ${cuantas}.`,
-    `${r}: ${nota} de promedio en Google entre ${cuantas}.`,
-    `${r} que suma ${cuantas} en Google, con ${nota} de promedio.`,
-  ];
-  return plantillas[hash(slug) % plantillas.length];
+  const r = RUBROS[t];
+  if (!r) sinTraducir.add(t);
+  return r ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -457,7 +472,10 @@ const lugares = nuevos.map((g) => {
     slug,
     nombre: g.visible,
     barrio: g.barrio,
-    descripcion: describir({ slug, categoriaGoogle: g.categoriaGoogle, rating: g.rating, resenas: g.resenas }),
+    // Sin descripción: lo único que aportaría Google (rubro y puntaje) ya se
+    // muestra como dato corto y con las estrellas.
+    descripcion: null,
+    rubro: rubro(g.categoriaGoogle),
     etiquetas: [],
     ...(g.direccion ? { direccion: g.direccion } : {}),
     lat: g.lat,
@@ -488,6 +506,7 @@ function lineaLugar(l) {
     `maps: ${J(l.maps)}`,
     `categoria: ${J(l.categoria)}`,
     `descripcion: ${J(l.descripcion)}`,
+    `rubro: ${J(l.rubro)}`,
     `etiquetas: []`,
   ];
   return `  { ${partes.join(", ")} },`;
@@ -508,8 +527,8 @@ const salida = `// ARCHIVO GENERADO por scripts/importar-google.mjs. No editar a
 // corregir el script (o el relevamiento) y volver a correrlo.
 //
 // Lugares de Paraná relevados en Google Maps el 07/12/2026 (FECHA_CONSULTA_GOOGLE).
-// Las descripciones usan solo el rubro, la valoración y las reseñas de Google
-// (null si no hay nada que aportar). No tienen foto libre: se muestra la
+// Sin descripción (sería repetir rubro y puntaje); el rubro va como dato corto
+// traducido a mano (tabla RUBROS del script). No tienen foto libre: se muestra la
 // ilustración de su categoría.
 
 import type { ActualizacionGoogle, DefLugarGoogle } from "./tipos-sim";
@@ -524,6 +543,11 @@ export const ACTUALIZACIONES_GOOGLE: Record<string, ActualizacionGoogle> = {
 ${Object.entries(actualizaciones).map(lineaActualizacion).join("\n")}
 };
 `;
+
+if (sinTraducir.size > 0) {
+  console.error(`Categorías de Google sin rubro en la tabla RUBROS: ${[...sinTraducir].join(", ")}`);
+  process.exit(1);
+}
 
 await writeFile(SALIDA_TS, salida, "utf8");
 

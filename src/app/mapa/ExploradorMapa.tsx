@@ -67,7 +67,13 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
 
   const q = normalizar(busqueda);
   const filtrados = useMemo(
-    () => (q ? lugares.filter((l) => normalizar(`${l.nombre} ${l.barrio ?? ""} ${l.mejorCategoria ?? ""}`).includes(q)) : lugares),
+    () =>
+      q
+        ? lugares
+            .filter((l) => normalizar(`${l.nombre} ${l.barrio ?? ""} ${l.mejorCategoria ?? ""}`).includes(q))
+            // Primero los mejor ubicados en su ranking; los que no compiten, al final.
+            .sort((a, b) => (a.mejorPosicion ?? Infinity) - (b.mejorPosicion ?? Infinity) || a.nombre.localeCompare(b.nombre, "es"))
+        : lugares,
     [lugares, q],
   );
   const visibles = filtrados.slice(0, cantidad);

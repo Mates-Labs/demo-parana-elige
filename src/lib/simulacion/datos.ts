@@ -220,6 +220,7 @@ function crearLugar(d: DefLugar): LugarSim {
     ratingGoogle: d.rating ?? null,
     resenasGoogle: d.resenas ?? null,
     mapsUrl: d.maps ?? null,
+    rubroGoogle: d.rubro ?? null,
     foto: foto(d.slug),
     etiquetas: d.etiquetas,
   };

@@ -82,6 +82,8 @@ export type Lugar = {
   resenasGoogle: number | null;
   /** Link a la ficha del lugar en Google Maps. null = sin dato. */
   mapsUrl: string | null;
+  /** Rubro corto según Google Maps, en español natural. null = sin dato. */
+  rubroGoogle: string | null;
 };
 
 /** Foto pública (bucket "fotos"). `url` ya es la URL pública lista para <Image>. */

@@ -21,6 +21,8 @@ export type DefLugar = {
   barrio: string;
   /** null: no hay nada real que decir (la ficha no muestra el bloque). */
   descripcion: string | null;
+  /** Rubro corto en español ("Hamburguesería", "Patio de comidas"). Solo en los relevados en Google. */
+  rubro?: string | null;
   etiquetas: Etiqueta[];
   direccion?: string;
   /** Coordenadas: dan el pin del mapa y el link "Cómo llegar". */

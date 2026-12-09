@@ -25,7 +25,7 @@ export const tagLugar = (slug: string) => `lugar:${slug}`;
 const COLUMNAS_LUGAR =
   "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, estado, es_ejemplo";
 
-type FilaLugar = Omit<Lugar, keyof DatosGoogle> & { fotos: FilaFoto[] | null };
+type FilaLugar = Omit<Lugar, keyof DatosGoogle | "rubroGoogle"> & { fotos: FilaFoto[] | null };
 
 /**
  * Perfil público de un lugar APROBADO: datos, fotos aprobadas (portada primero)
@@ -92,7 +92,7 @@ export async function obtenerLugar(slug: string): Promise<LugarDetalle | null> {
 
   const { fotos: _sinFotos, ...lugar } = fila;
   void _sinFotos;
-  return { ...lugar, ...SIN_DATOS_GOOGLE, fotos, rankings };
+  return { ...lugar, ...SIN_DATOS_GOOGLE, rubroGoogle: null, fotos, rankings };
 }
 
 /** Slugs de todos los lugares aprobados (para generateStaticParams o sitemap). */

@@ -1,7 +1,7 @@
 // Perfil de un lugar: foto (con crédito) o un fondo neutro con ícono, zona,
 // etiquetas, en qué rankings está con su puesto, votar, cómo llegar y compartir.
 
-import { ChevronLeft, MapPin } from "lucide-react";
+import { ChevronLeft, MapPin, Store } from "lucide-react";
 import type { Metadata } from "next";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
@@ -116,8 +116,14 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
           <div className="flex flex-col gap-5">
             <div>
               <h1 className="text-[2rem] sm:text-[2.5rem]">{lugar.nombre}</h1>
-              {(lugar.barrio || lugar.direccion) && (
+              {lugar.rubroGoogle && (
                 <p className="mt-2 flex items-start gap-1.5 text-musgo">
+                  <Store className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
+                  <span>{lugar.rubroGoogle}</span>
+                </p>
+              )}
+              {(lugar.barrio || lugar.direccion) && (
+                <p className={`${lugar.rubroGoogle ? "mt-1" : "mt-2"} flex items-start gap-1.5 text-musgo`}>
                   <MapPin className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
                   <span>{[lugar.barrio, lugar.direccion].filter(Boolean).join(" · ")}</span>
                 </p>
