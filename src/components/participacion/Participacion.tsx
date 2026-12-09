@@ -10,6 +10,7 @@ import { useSesion } from "@/components/auth/SesionProvider";
 import { useToast } from "@/components/ui/Toasts";
 import { aceptarTerminos } from "@/lib/acciones/cuenta";
 import { votar as votarEnServidor } from "@/lib/acciones/votar";
+import { leerBorrador } from "@/lib/cliente/borrador-propuesta";
 import { VERSION_TERMINOS } from "@/lib/terminos";
 import { HojaConsentimiento } from "./HojaConsentimiento";
 import { HojaIngreso } from "./HojaIngreso";
@@ -194,7 +195,11 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
     if (!listo || !hayPerfil) return;
     const pendiente = tomarPendiente();
     if (pendiente) votarRef.current(pendiente);
-  }, [listo, hayPerfil]);
+    // Volvió del login con una propuesta a medio enviar: se reabre la hoja (en /proponer el formulario ya está en la página).
+    const borrador = leerBorrador();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reabrir al volver del login: depende de sessionStorage y de la ruta, solo conocibles en el navegador
+    if (borrador?.pendiente && window.location.pathname !== "/proponer") abrirPropuesta();
+  }, [listo, hayPerfil, abrirPropuesta]);
 
   async function aceptar() {
     setConsentimiento((c) => ({ ...c, enviando: true, error: null }));

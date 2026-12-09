@@ -6,7 +6,7 @@
 
 import { Camera, Check, ImagePlus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSesion } from "@/components/auth/SesionProvider";
 import { useParticipacion } from "@/components/participacion/Participacion";
 import { Modal } from "@/components/ui/Modal";
@@ -107,7 +107,7 @@ function FormularioFoto({ lugarId, alTerminar }: { lugarId: string; alTerminar: 
     }
   }
 
-  const enviar = useCallback(async () => {
+  async function enviar() {
     if (!foto) return;
     setEnviando(true);
     setError(null);
@@ -132,7 +132,7 @@ function FormularioFoto({ lugarId, alTerminar }: { lugarId: string; alTerminar: 
     } finally {
       setEnviando(false);
     }
-  }, [foto, foco, lugarId, pedirIngreso, pedirConsentimiento]);
+  }
 
   if (enviada) {
     return (
