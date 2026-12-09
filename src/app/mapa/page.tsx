@@ -20,6 +20,7 @@ export default async function PaginaMapa() {
     lng: l.lng,
     mejorPosicion: l.mejorPosicion,
     mejorCategoria: l.mejorCategoria,
+    seccion: l.categorias[0]?.seccion_slug ?? null,
   }));
   return <ExploradorMapa lugares={lugares} />;
 }

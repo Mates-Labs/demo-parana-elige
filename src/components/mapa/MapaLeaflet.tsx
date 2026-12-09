@@ -5,11 +5,11 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from "react-leaflet";
-import { CENTRO_PARANA, opcionesGrupo, opcionesPin, TILES_ATRIBUCION, TILES_URL } from "./pines";
+import { CENTRO_PARANA, iconoGrupo, iconoPin, TILES_ATRIBUCION, TILES_URL } from "./pines";
 
-export type PuntoMapa = { slug: string; nombre: string; lat: number; lng: number; posicion: number | null };
+export type PuntoMapa = { slug: string; nombre: string; lat: number; lng: number; posicion: number | null; seccion?: string | null };
 
 function Encuadre({ puntos, seleccionado, zoomSeleccion }: { puntos: PuntoMapa[]; seleccionado: string | null; zoomSeleccion: number }) {
   const mapa = useMap();
@@ -42,7 +42,7 @@ function Encuadre({ puntos, seleccionado, zoomSeleccion }: { puntos: PuntoMapa[]
 }
 
 /** Distancia (px de pantalla) por debajo de la cual dos pines se agrupan. */
-const RADIO_GRUPO = 58;
+const RADIO_GRUPO = 66;
 /** Desde este zoom se muestran todos los pines sueltos. */
 const ZOOM_SIN_GRUPOS = 17;
 
@@ -97,14 +97,6 @@ function CapaPines({
     return { sueltos, grupos };
   }, [puntos, seleccionado, zoom, mapa]);
 
-  const iconos = useMemo(() => {
-    const m = new Map<string, L.DivIcon>();
-    for (const p of sueltos) {
-      m.set(p.slug, L.divIcon(opcionesPin({ posicion: p.posicion, seleccionado: p.slug === seleccionado, nombre: p.nombre })));
-    }
-    return m;
-  }, [sueltos, seleccionado]);
-
   function abrirGrupo(g: Grupo) {
     const limites = L.latLngBounds(g.puntos.map((p) => [p.lat, p.lng] as [number, number]));
     const destino = Math.min(mapa.getBoundsZoom(limites, false, L.point(48, 48)), ZOOM_SIN_GRUPOS);
@@ -114,31 +106,84 @@ function CapaPines({
   return (
     <>
       {grupos.map((g) => (
-        <Marker
-          key={`g-${g.clave}-${g.puntos.length}`}
-          position={[g.lat, g.lng]}
-          icon={L.divIcon(opcionesGrupo(g.puntos.length))}
-          title={`${g.puntos.length} lugares. Acercar`}
-          alt={`${g.puntos.length} lugares`}
-          keyboard={interactivo}
-          eventHandlers={{ click: () => abrirGrupo(g) }}
-        />
+        <MarcadorGrupo key={`g-${g.clave}`} grupo={g} interactivo={interactivo} alAbrir={abrirGrupo} />
       ))}
       {sueltos.map((p) => (
-        <Marker
-          key={p.slug}
-          position={[p.lat, p.lng]}
-          icon={iconos.get(p.slug)}
-          title={p.nombre}
-          alt={p.nombre}
-          keyboard={interactivo}
-          zIndexOffset={p.slug === seleccionado ? 1000 : p.posicion !== null && p.posicion <= 3 ? 500 : 0}
-          eventHandlers={alSeleccionar ? { click: () => alSeleccionar(p.slug) } : undefined}
-        />
+        <MarcadorPin key={p.slug} punto={p} activo={p.slug === seleccionado} interactivo={interactivo} alSeleccionar={alSeleccionar} />
       ))}
     </>
   );
 }
+
+/** Quita el aro de foco nativo del contenedor y deja el de la marca (ver globals.css). */
+function useMarcador(etiqueta: string, pulsado: boolean | undefined, alActivar?: () => void) {
+  const ref = useRef<L.Marker>(null);
+  const activar = useRef(alActivar);
+  useEffect(() => {
+    activar.current = alActivar;
+  });
+  useEffect(() => {
+    const el = ref.current?.getElement();
+    if (!el) return;
+    el.setAttribute("aria-label", etiqueta);
+    el.removeAttribute("title");
+    if (pulsado === undefined) el.removeAttribute("aria-pressed");
+    else el.setAttribute("aria-pressed", String(pulsado));
+    el.classList.toggle("pin-activo", pulsado === true);
+  });
+  // Leaflet dispara el click con Enter; se suma la barra espaciadora.
+  useEffect(() => {
+    const el = ref.current?.getElement();
+    if (!el) return;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== " ") return;
+      e.preventDefault();
+      activar.current?.();
+    };
+    el.addEventListener("keydown", tecla);
+    return () => el.removeEventListener("keydown", tecla);
+  }, []);
+  return ref;
+}
+
+const MarcadorGrupo = memo(function MarcadorGrupo({ grupo, interactivo, alAbrir }: { grupo: Grupo; interactivo: boolean; alAbrir: (g: Grupo) => void }) {
+  const n = grupo.puntos.length;
+  const ref = useMarcador( `${n} lugares agrupados. Acercar el mapa`, undefined, () => alAbrir(grupo));
+  return (
+    <Marker
+      ref={ref}
+      position={[grupo.lat, grupo.lng]}
+      icon={iconoGrupo(n)}
+      keyboard={interactivo}
+      zIndexOffset={n}
+      eventHandlers={{ click: () => alAbrir(grupo) }}
+    />
+  );
+});
+
+const MarcadorPin = memo(function MarcadorPin({
+  punto,
+  activo,
+  interactivo,
+  alSeleccionar,
+}: {
+  punto: PuntoMapa;
+  activo: boolean;
+  interactivo: boolean;
+  alSeleccionar?: (slug: string | null) => void;
+}) {
+  const ref = useMarcador( punto.nombre, alSeleccionar ? activo : undefined, alSeleccionar ? () => alSeleccionar(punto.slug) : undefined);
+  return (
+    <Marker
+      ref={ref}
+      position={[punto.lat, punto.lng]}
+      icon={iconoPin({ posicion: punto.posicion, seccion: punto.seccion ?? null })}
+      keyboard={interactivo}
+      zIndexOffset={activo ? 1000 : punto.posicion !== null && punto.posicion <= 3 ? 500 : 0}
+      eventHandlers={alSeleccionar ? { click: () => alSeleccionar(punto.slug) } : undefined}
+    />
+  );
+});
 
 export function MapaLeaflet({
   puntos,
@@ -170,7 +215,7 @@ export function MapaLeaflet({
       keyboard={interactivo}
       zoomControl={false}
       attributionControl
-      className={`h-full w-full ${className}`}
+      className={`isolate h-full w-full ${className}`}
       maxBounds={[
         [-32.05, -60.95],
         [-31.45, -60.15],
