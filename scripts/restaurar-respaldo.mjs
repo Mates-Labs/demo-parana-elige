@@ -79,7 +79,7 @@ for (const tabla of respaldo.orden) {
         continue;
       }
       for (let i = 0; i < filas.length; i += TAMANIO_LOTE) {
-        const lote = filas.slice(i, i + TAMANIO_LOTE).map(({ id: _id, ...resto }) => resto);
+        const lote = filas.slice(i, i + TAMANIO_LOTE).map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => k !== "id")));
         const { error } = await admin.from(tabla).insert(lote);
         if (error) throw error;
       }
