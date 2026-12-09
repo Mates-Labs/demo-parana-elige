@@ -90,6 +90,12 @@ html {
   scroll-padding-top: 4.5rem;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   background-color: var(--color-cal);
   color: var(--color-monte);
