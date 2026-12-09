@@ -14,6 +14,8 @@ export type Resultado<T, C extends string = CodigoErrorComun> = Exito<T> | Fallo
 /** Códigos comunes a todas las acciones. */
 export type CodigoErrorComun =
   | "sin_sesion"
+  | "sin_consentimiento"
+  | "baneado"
   | "no_autorizado"
   | "datos_invalidos"
   | "no_encontrado"

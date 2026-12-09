@@ -13,19 +13,31 @@ export function esUuid(valor: unknown): valor is string {
   return typeof valor === "string" && UUID.test(valor);
 }
 
-/** Sesión para acciones: devuelve el usuario o un Fallo listo para retornar. */
-export async function usuarioParaAccion(): Promise<UsuarioActual | Fallo<"sin_sesion" | "sin_configurar">> {
+/**
+ * Sesión para acciones: devuelve el usuario o un Fallo listo para retornar.
+ * Por defecto exige además que haya aceptado los Términos vigentes y confirmado
+ * ser mayor de 18 (`sin_consentimiento`) y que la cuenta no esté suspendida (`baneado`).
+ * Solo `aceptarTerminos` pasa `exigirConsentimiento: false`.
+ */
+export async function usuarioParaAccion(
+  opciones: { exigirConsentimiento?: boolean } = {},
+): Promise<UsuarioActual | Fallo<"sin_sesion" | "sin_configurar" | "sin_consentimiento" | "baneado">> {
   if (!supabaseConfigurado()) return fallo("sin_configurar", "La web todavía no está conectada a la base de datos.");
   const usuario = await obtenerUsuarioActual();
   if (!usuario) return fallo("sin_sesion", "Iniciá sesión para continuar.");
+  if (usuario.baneado) return fallo("baneado", "Tu cuenta está suspendida y no puede participar. Si creés que es un error, escribinos.");
+  if ((opciones.exigirConsentimiento ?? true) && !usuario.consentimiento) {
+    return fallo("sin_consentimiento", "Antes de seguir, aceptá los Términos y confirmá que tenés 18 años o más.");
+  }
   return usuario;
 }
 
 /** Igual que usuarioParaAccion, pero además exige rol admin. */
 export async function adminParaAccion(): Promise<
-  UsuarioActual | Fallo<"sin_sesion" | "sin_configurar" | "no_autorizado">
+  UsuarioActual | Fallo<"sin_sesion" | "sin_configurar" | "sin_consentimiento" | "baneado" | "no_autorizado">
 > {
-  const usuario = await usuarioParaAccion();
+  // Un admin no necesita haber aceptado los Términos para moderar.
+  const usuario = await usuarioParaAccion({ exigirConsentimiento: false });
   if ("ok" in usuario) return usuario;
   if (!usuario.esAdmin) return fallo("no_autorizado", "No tenés permiso para hacer esto.");
   return usuario;
