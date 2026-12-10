@@ -13,27 +13,6 @@ const SOL = "#f7b32b";
    Piezas gráficas sueltas
 ---------------------------------------------------------------------------- */
 
-/** Corona de 3 puntas (la del logo). */
-function Corona({ x = 0, y = 0, s = 1, color = "#fff" }: { x?: number; y?: number; s?: number; color?: string }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill={color}>
-      <path d="M-30 18 L-36 -18 L-16 -2 L0 -26 L16 -2 L36 -18 L30 18 Z" strokeLinejoin="round" />
-      <rect x="-30" y="21" width="60" height="9" rx="3" />
-    </g>
-  );
-}
-
-/** Pin con corona. `corona` cambia el color de la corona (amarilla en el logo). */
-export function PinCorona({ corona = "#fff", className, ...rest }: Props & { corona?: string }) {
-  return (
-    <svg viewBox="0 0 100 130" aria-hidden="true" className={className} {...rest}>
-      <path d="M50 126C26 94 8 72 8 48a42 42 0 1 1 84 0c0 24-18 46-42 78Z" fill={CORAL} />
-      <path d="M22 40a30 30 0 0 1 22-27 40 40 0 0 0-22 27Z" fill="#fff" opacity=".22" />
-      <Corona x={50} y={46} s={0.78} color={corona} />
-    </svg>
-  );
-}
-
 /** Marca del logo: pin naranja con degradé, círculo blanco y corona dorada atrás (mismo vector que public/icons/marca.svg). */
 export function MarcaLogo({ className, ...rest }: Props) {
   const id = useId();
@@ -274,7 +253,7 @@ export function IlustracionPuente({ className, ...rest }: Props) {
       </g>
 
       {/* banco de madera: en perspectiva con la senda, patas y sombra sobre el suelo */}
-      <g transform={`translate(536 ${bordeSenda(536) - 4}) skewY(-14.6)`}>
+      <g transform={`translate(536 ${bordeSenda(536) - 52}) skewY(-14.6)`}>
         <ellipse cx="82" cy="78" rx="92" ry="6" fill="#8a7060" opacity=".3" />
         <path d="M14 38h8l-4 38h-8ZM138 38h8l-4 38h-8Z" fill="#2a2f45" opacity=".7" transform="translate(10 -2)" />
         <path d="M8 0h140l4 12H4Z" fill="#b46a34" />
