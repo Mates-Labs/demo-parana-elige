@@ -1,9 +1,9 @@
-// STUB DEL BACKEND (T2) — lo reemplaza `frontend-specialist` con las plantillas de marca
-// (fondo crema, marino, acento #f26422, pin de la marca en SVG inline, sin fotos).
-// Contrato fijo (lo usan /api/og/*): mismos nombres y props; cada función devuelve el JSX
-// para ImageResponse (1200x630; solo flexbox y estilos inline compatibles con Satori).
+// Plantillas JSX de las imágenes Open Graph (1200x630) para ImageResponse (Satori).
+// Reglas de Satori: todo contenedor con más de un hijo es flex, solo estilos inline,
+// una única fuente (Plus Jakarta Sans 800, cargada en lib/og/fuentes.ts). Sin fotos.
+// Contrato fijo (lo usan /api/og/*): plantillaOgRanking y plantillaOgLugar.
 
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 
 export type ItemOgRanking = { puesto: number; nombre: string; porcentaje: number };
 
@@ -25,26 +25,182 @@ export type PropsOgLugar = {
   posicion: number | null;
 };
 
-const base = { display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: 64, background: "#faf6f0", color: "#131e30" } as const;
+const CREMA = "#faf6f0";
+const MARINO = "#131e30";
+const LAPACHO = "#f26422";
+const LAPACHO_TEXTO = "#b9430c"; // legible sobre crema/durazno en tamaños chicos
+const DURAZNO = "#fcebd9";
+const SOL = "#f7b32b";
+const MUSGO = "#565d6e";
+
+const LEMA = "Votá y descubrí lo mejor de Paraná";
+
+const lienzo: CSSProperties = {
+  display: "flex",
+  width: "100%",
+  height: "100%",
+  background: CREMA,
+  color: MARINO,
+  fontFamily: "Plus Jakarta Sans",
+  fontWeight: 800,
+  position: "relative",
+};
+
+/** Pin con corona (versión simplificada del logo; se actualiza junto con la marca). */
+function Pin({ ancho }: { ancho: number }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={ancho} height={Math.round((ancho * 52) / 44)} viewBox="0 0 44 52">
+      <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill={LAPACHO} />
+      <circle cx="22" cy="22" r="7.5" fill="#ffffff" />
+      <path d="M10 8 6 1l6 3 4-5 3 6 2-6 3 6 4-3-1 8Z" transform="translate(5 0) scale(.82)" fill={SOL} stroke={SOL} strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Rayitos({ ancho, color }: { ancho: number; color: string }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={ancho} height={ancho} viewBox="0 0 70 70" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round">
+      <path d="M8 12 38 24" />
+      <path d="M6 36 42 38" />
+      <path d="M10 60 38 50" />
+    </svg>
+  );
+}
+
+function Marca() {
+  return (
+    <div style={{ display: "flex", alignItems: "center" }}>
+      <Pin ancho={52} />
+      <div style={{ display: "flex", fontSize: 38, letterSpacing: -1.2, marginLeft: 16 }}>Paraná Elige</div>
+    </div>
+  );
+}
+
+function Pie() {
+  return (
+    <div style={{ display: "flex", alignItems: "center", fontSize: 28, color: MUSGO }}>
+      <div style={{ display: "flex", width: 36, height: 8, borderRadius: 4, background: LAPACHO, marginRight: 14 }} />
+      <div style={{ display: "flex" }}>{LEMA}</div>
+    </div>
+  );
+}
+
+/** Tamaño del título según el largo, para que nunca desborde. */
+function tamanoTitulo(texto: string, grande: number): number {
+  const n = texto.length;
+  if (n <= 18) return grande;
+  if (n <= 30) return Math.round(grande * 0.86);
+  if (n <= 46) return Math.round(grande * 0.72);
+  return Math.round(grande * 0.6);
+}
 
 export function plantillaOgRanking({ titulo, subtitulo, items }: PropsOgRanking): ReactElement {
+  const lista = items.slice(0, 5);
+  const tam = tamanoTitulo(titulo, 78);
   return (
-    <div style={base}>
-      <div style={{ display: "flex", fontSize: 64, fontWeight: 800 }}>{titulo}</div>
-      <div style={{ display: "flex", fontSize: 32, color: "#f26422", marginTop: 12 }}>{subtitulo}</div>
-      {items.map((i) => (
-        <div key={i.puesto} style={{ display: "flex", fontSize: 40, marginTop: 16 }}>{`${i.puesto}. ${i.nombre} · ${i.porcentaje}%`}</div>
-      ))}
+    <div style={lienzo}>
+      {/* Izquierda: marca, título, lema */}
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 610, height: "100%", padding: "56px 0 52px 64px" }}>
+        <Marca />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", fontSize: tam, lineHeight: 1.04, letterSpacing: -tam * 0.035, lineClamp: 4 }}>{titulo}</div>
+          <div style={{ display: "flex", fontSize: 34, color: LAPACHO_TEXTO, marginTop: 22 }}>{subtitulo}</div>
+        </div>
+        <Pie />
+      </div>
+
+      {/* Derecha: podio */}
+      <div style={{ display: "flex", flex: 1, padding: "48px 56px 48px 24px" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: "100%", height: "100%", background: DURAZNO, borderRadius: 44, padding: "0 36px", position: "relative" }}>
+          {lista.length > 0 ? (
+            lista.map((it, i) => (
+              <div key={it.puesto + it.nombre} style={{ display: "flex", alignItems: "center", height: lista.length > 3 ? 84 : 112, borderBottom: i < lista.length - 1 ? "2px solid #f0d6b8" : "none" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: i === 0 ? 64 : 54,
+                    height: i === 0 ? 64 : 54,
+                    borderRadius: 40,
+                    background: i === 0 ? LAPACHO : MARINO,
+                    color: "#ffffff",
+                    fontSize: i === 0 ? 36 : 30,
+                    flexShrink: 0,
+                  }}
+                >
+                  {it.puesto}
+                </div>
+                <div style={{ display: "flex", flex: 1, minWidth: 0, fontSize: lista.length > 3 ? 30 : 34, marginLeft: 20, lineHeight: 1.1, lineClamp: 2 }}>{it.nombre}</div>
+                <div style={{ display: "flex", fontSize: lista.length > 3 ? 32 : 38, color: LAPACHO_TEXTO, marginLeft: 14, flexShrink: 0 }}>{`${it.porcentaje}%`}</div>
+              </div>
+            ))
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+              <Pin ancho={118} />
+              <div style={{ display: "flex", fontSize: 40, lineHeight: 1.1, marginTop: 26, textAlign: "center" }}>Todavía nadie votó</div>
+              <div style={{ display: "flex", fontSize: 32, color: LAPACHO_TEXTO, marginTop: 10 }}>Sé el primero</div>
+            </div>
+          )}
+          {lista.length > 0 && lista.length <= 3 ? (
+            <div style={{ display: "flex", alignItems: "center", marginTop: 30, fontSize: 30, color: LAPACHO_TEXTO }}>
+              <Pin ancho={34} />
+              <div style={{ display: "flex", marginLeft: 14 }}>Sumá tu voto</div>
+            </div>
+          ) : null}
+          <div style={{ display: "flex", position: "absolute", top: 14, right: 18 }}>
+            <Rayitos ancho={46} color={LAPACHO} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export function plantillaOgLugar({ nombre, categoria, barrio, posicion }: PropsOgLugar): ReactElement {
+  const tam = tamanoTitulo(nombre, 92);
+  const conPuesto = posicion !== null && posicion > 0;
   return (
-    <div style={base}>
-      <div style={{ display: "flex", fontSize: 72, fontWeight: 800 }}>{nombre}</div>
-      {categoria ? <div style={{ display: "flex", fontSize: 36, color: "#f26422", marginTop: 12 }}>{posicion ? `n.º ${posicion} en ${categoria}` : categoria}</div> : null}
-      {barrio ? <div style={{ display: "flex", fontSize: 30, marginTop: 8 }}>{barrio}</div> : null}
+    <div style={lienzo}>
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 740, height: "100%", padding: "56px 0 52px 64px" }}>
+        <Marca />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", fontSize: tam, lineHeight: 1.03, letterSpacing: -tam * 0.035, lineClamp: 3 }}>{nombre}</div>
+          {barrio ? (
+            <div style={{ display: "flex", alignItems: "center", fontSize: 36, color: MUSGO, marginTop: 24 }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="30" viewBox="0 0 44 52" style={{ marginRight: 12 }}>
+                <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill={MUSGO} />
+                <circle cx="22" cy="22" r="7.5" fill={CREMA} />
+              </svg>
+              <div style={{ display: "flex", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 620 }}>{barrio}</div>
+            </div>
+          ) : null}
+        </div>
+        <Pie />
+      </div>
+
+      <div style={{ display: "flex", flex: 1, padding: "48px 56px 48px 12px" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", background: DURAZNO, borderRadius: 44, padding: "0 28px", position: "relative", textAlign: "center" }}>
+          {conPuesto ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", color: LAPACHO, lineHeight: 1 }}>
+                <div style={{ display: "flex", fontSize: 64, marginTop: 30 }}>n.º</div>
+                <div style={{ display: "flex", fontSize: 240, letterSpacing: -8, marginLeft: 6 }}>{posicion}</div>
+              </div>
+              {categoria ? <div style={{ display: "flex", fontSize: 34, lineHeight: 1.12, marginTop: 10, lineClamp: 2, justifyContent: "center", textAlign: "center" }}>{`en ${categoria}`}</div> : null}
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+              <Pin ancho={150} />
+              {categoria ? <div style={{ display: "flex", fontSize: 34, lineHeight: 1.12, marginTop: 28, lineClamp: 2, justifyContent: "center", textAlign: "center" }}>{categoria}</div> : null}
+              <div style={{ display: "flex", fontSize: 28, color: LAPACHO_TEXTO, marginTop: 14 }}>Votalo en Paraná Elige</div>
+            </div>
+          )}
+          <div style={{ display: "flex", position: "absolute", top: 14, right: 18 }}>
+            <Rayitos ancho={46} color={LAPACHO} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
