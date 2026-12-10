@@ -3,11 +3,15 @@
 
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Atkinson_Hyperlegible_Next, Plus_Jakarta_Sans, Roboto } from "next/font/google";
 import { Encabezado } from "@/components/layout/Encabezado";
 import { Pie } from "@/components/layout/Pie";
 import { SesionProvider } from "@/components/auth/SesionProvider";
 import { ProveedorParticipacion } from "@/components/participacion/Participacion";
+import { CapturaErrores } from "@/components/sistema/CapturaErrores";
+import { RegistrarSW } from "@/components/sistema/RegistrarSW";
 import { ProveedorToasts } from "@/components/ui/Toasts";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
 import { IMAGEN_POR_DEFECTO, NOMBRE_SITIO, URL_SITIO } from "@/lib/seo";
@@ -48,6 +52,9 @@ export const metadata: Metadata = {
   },
   description: "Votá tus lugares favoritos de Paraná: comidas, paisajes, lugares y salidas.",
   applicationName: NOMBRE_SITIO,
+  manifest: "/manifest.webmanifest",
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: NOMBRE_SITIO, statusBarStyle: "default" },
   // Base para las páginas que no arman sus propios metadatos sociales
   // (las que sí, usan metadatosPagina de @/lib/seo, con canonical incluido).
   openGraph: {
@@ -97,6 +104,10 @@ export default async function LayoutRaiz({ children }: LayoutProps<"/">) {
             </ProveedorParticipacion>
           </SesionProvider>
         </ProveedorToasts>
+        <CapturaErrores />
+        <RegistrarSW />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
