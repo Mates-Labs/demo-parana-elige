@@ -41,7 +41,7 @@ export function Pie() {
               <Heart className="size-5 fill-lapacho text-lapacho" aria-hidden="true" />
               <span>
                 Hecho por{" "}
-                <a href={INSTAGRAM_LITORAL_LABS} target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">
+                <a href={INSTAGRAM_LITORAL_LABS} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold hover:underline">
                   Litoral Labs
                 </a>
               </span>

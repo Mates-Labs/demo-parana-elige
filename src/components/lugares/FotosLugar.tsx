@@ -66,7 +66,7 @@ export function FotosLugar({
           <>
             Foto:{" "}
             {foto.fuenteUrl ? (
-              <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-monte">
+              <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="relative underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-[''] hover:text-monte">
                 {foto.autor}
               </a>
             ) : (
