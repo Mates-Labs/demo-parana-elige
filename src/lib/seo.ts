@@ -18,20 +18,42 @@ export const IMAGEN_POR_DEFECTO = {
   alt: "Atardecer sobre el río Paraná desde la costanera",
 } as const;
 
+/** Imagen para compartir: URL (absoluta o relativa al sitio), texto alternativo y medidas opcionales. */
+export type ImagenSocial = { url: string; alt: string; ancho?: number; alto?: number };
+
+const OG_ANCHO = 1200;
+const OG_ALTO = 630;
+
+function absoluta(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `${URL_SITIO}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
+/** Imagen OG dinámica de una ficha: /api/og/lugar/<slug> (1200x630). Pasala como `imagen` a `metadatosPagina`. */
+export function imagenOgLugar(slug: string, nombre: string): ImagenSocial {
+  return { url: `/api/og/lugar/${encodeURIComponent(slug)}`, alt: `${nombre} en ${NOMBRE_SITIO}`, ancho: OG_ANCHO, alto: OG_ALTO };
+}
+
+/** Imagen OG dinámica de un ranking: /api/og/ranking/<slug> (1200x630). Pasala como `imagen` a `metadatosPagina`. */
+export function imagenOgRanking(slug: string, titulo: string): ImagenSocial {
+  return { url: `/api/og/ranking/${encodeURIComponent(slug)}`, alt: `${titulo}: ranking en ${NOMBRE_SITIO}`, ancho: OG_ANCHO, alto: OG_ALTO };
+}
+
 type OpcionesPagina = {
   /** Título de la página, sin el sufijo del sitio (lo agrega la plantilla del layout). */
   titulo: string;
   descripcion: string;
   /** Ruta absoluta dentro del sitio, por ejemplo "/lugar/la-zona-parrilla". */
   ruta: string;
-  imagen?: { url: string; alt: string };
+  imagen?: ImagenSocial;
   /** true: el título ya es el definitivo (portada), sin plantilla. */
   tituloAbsoluto?: boolean;
 };
 
 export function metadatosPagina({ titulo, descripcion, ruta, imagen = IMAGEN_POR_DEFECTO, tituloAbsoluto = false }: OpcionesPagina): Metadata {
   const tituloSocial = tituloAbsoluto ? titulo : `${titulo} · ${NOMBRE_SITIO}`;
-  const imagenes = [{ url: imagen.url, alt: imagen.alt }];
+  const imagenes = [
+    { url: absoluta(imagen.url), alt: imagen.alt, ...(imagen.ancho && imagen.alto ? { width: imagen.ancho, height: imagen.alto } : {}) },
+  ];
   return {
     title: tituloAbsoluto ? { absolute: titulo } : titulo,
     description: descripcion,
