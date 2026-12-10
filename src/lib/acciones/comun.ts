@@ -115,3 +115,13 @@ export function falloBase(error: { code?: string; message?: string } | null, con
   if (error?.code === "23514" || error?.code === "22P02") return fallo("datos_invalidos", "Hay datos con un formato inválido.");
   return fallo("error", "Algo salió mal. Probá de nuevo en un rato.");
 }
+
+/**
+ * ¿Es una falla de infraestructura (red, base caída, Storage) y no algo atribuible a la persona?
+ * Solo en ese caso se puede devolver un cupo diario. Son de la persona: 22xxx/23xxx (datos o restricciones),
+ * 42501 (permisos) y P0001 (topes de nuestros triggers).
+ */
+export function esErrorDeInfraestructura(error: { code?: string } | null): boolean {
+  const codigo = error?.code ?? "";
+  return !(codigo.startsWith("22") || codigo.startsWith("23") || codigo === "42501" || codigo === "P0001");
+}

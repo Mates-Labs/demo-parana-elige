@@ -14,7 +14,7 @@
 
 import { refresh } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
-import { abreviarNombre, esUuid, falloBase, usuarioParaAccion } from "@/lib/acciones/comun";
+import { abreviarNombre, esErrorDeInfraestructura, esUuid, falloBase, usuarioParaAccion } from "@/lib/acciones/comun";
 import { consumirCupoDiario, devolverCupoDiario } from "@/lib/acciones/limites";
 import { BUCKET_FOTOS_PENDIENTES } from "@/lib/datos/mapeos";
 import { obtenerLugaresConocidos } from "@/lib/datos/duplicados";
@@ -298,8 +298,9 @@ export async function subirFotoLugar(lugarId: string, foto: unknown): Promise<Re
       }
       // RLS: el lugar no existe, no está aprobado y no es propio.
       if (error?.code === "42501") return fallo("no_encontrado", "No se pueden subir fotos a ese lugar.");
-      // Falla de la base (no de la persona): el cupo consumido al preparar la subida se devuelve.
-      await devolverCupoDiario("foto", usuario.id);
+      // Solo una falla de infraestructura devuelve el cupo; los errores atribuibles a la persona
+      // (22xxx, 23xxx, P0001 de los topes) lo conservan para no abrir un hueco en el límite.
+      if (esErrorDeInfraestructura(error)) await devolverCupoDiario("foto", usuario.id);
       return falloBase(error, "Insertar foto");
     }
 
