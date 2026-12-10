@@ -9,7 +9,7 @@ import {
   FlechaCurva,
   IlustracionPuente,
   IlustracionSeccion,
-  PinCorona,
+  MarcaLogo,
   Rayitos,
 } from "@/components/ilustraciones/Ilustraciones";
 import { Contenedor } from "@/components/ui/Varios";
@@ -114,7 +114,7 @@ export default async function Inicio() {
                 href="/proponer"
                 className="presionable group relative flex h-full min-h-[8.5rem] items-center gap-4 overflow-hidden rounded-[1.75rem] bg-monte px-5 py-5 text-white sm:gap-6 sm:rounded-[2rem] sm:px-8"
               >
-                <PinCorona corona="#f7b32b" className="h-20 w-auto shrink-0 transition-transform duration-300 group-hover:-rotate-6 sm:h-24" />
+                <MarcaLogo className="h-20 w-auto shrink-0 transition-transform duration-300 group-hover:-rotate-6 sm:h-24" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-titulo text-[1.25rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[1.625rem]">¿Falta tu lugar favorito?</span>
                   <span className="mt-1 block text-[0.9375rem] text-white/80 sm:text-base">Proponelo y, si está en Paraná, lo sumamos al ranking.</span>

@@ -7,7 +7,7 @@
  * Qué no toca (va directo a la red): /api, /admin, /mi-cuenta, /auth, /ingresar, /_next/image,
  * otros orígenes, pedidos con Authorization o Range y respuestas con no-store/private/Set-Cookie.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE_PRECACHE = `parana-elige-precache-${VERSION}`;
 const CACHE_ESTATICOS = `parana-elige-estaticos-${VERSION}`;
 const CACHE_ICONOS = `parana-elige-iconos-${VERSION}`;
