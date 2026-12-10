@@ -148,10 +148,22 @@ export type RankingDeLugar = {
   total: number;
 };
 
+/** Tramo de horario de un lugar. `dia`: 0 = domingo. Si `cierra` < `abre` el tramo pasa de medianoche. Horas "HH:MM". */
+export type HorarioTramo = { dia: 0 | 1 | 2 | 3 | 4 | 5 | 6; abre: string; cierra: string };
+
+/** Quién verificó la ficha (insignia "Verificado por el dueño / el encargado"). */
+export type VerificadoLugar = { rol: "duenio" | "encargado"; desde: string };
+
 export type LugarDetalle = Lugar & {
   etiquetas: Etiqueta[];
   fotos: Foto[];
   rankings: RankingDeLugar[];
+  /** null = la ficha no está verificada por un responsable. */
+  verificado: VerificadoLugar | null;
+  /** Tramos de horario ordenados por día y hora de apertura (vacío = sin datos). */
+  horarios: HorarioTramo[];
+  /** Nota libre de horario ("Cerrado feriados"). */
+  horarioNota: string | null;
 };
 
 /** Punto del mapa: un lugar aprobado con coordenadas y sus categorías. */

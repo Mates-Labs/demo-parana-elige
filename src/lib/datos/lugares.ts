@@ -16,17 +16,28 @@ import {
   type FilaFoto,
   type FilaLugarResumen,
 } from "@/lib/datos/mapeos";
-import { esEtiqueta, type Lugar, type LugarDetalle, type LugarMapa, type RankingDeLugar } from "@/lib/tipos";
+import {
+  esEtiqueta,
+  type HorarioTramo,
+  type Lugar,
+  type LugarDetalle,
+  type LugarMapa,
+  type RankingDeLugar,
+  type VerificadoLugar,
+} from "@/lib/tipos";
 
 export const TAG_LUGARES = "lugares";
 export const tagLugar = (slug: string) => `lugar:${slug}`;
 
 const COLUMNAS_LUGAR =
-  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, telefono, web, estado, es_ejemplo, rubro, etiquetas";
+  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, telefono, web, estado, es_ejemplo, rubro, etiquetas, horario_nota, verificado_en";
 
 type FilaLugar = Omit<Lugar, "estado"> & {
   estado: string;
   etiquetas: string[] | null;
+  horario_nota: string | null;
+  verificado_en: string | null;
+  horarios_lugar: { dia: number; abre: string; cierra: string }[] | null;
   fotos: FilaFoto[] | null;
   lugar_categorias: { categoria_id: string; estado: string }[] | null;
 };
@@ -45,7 +56,7 @@ export async function obtenerLugar(slug: string): Promise<LugarDetalle | null> {
 
   const { data, error } = await supabase
     .from("lugares")
-    .select(`${COLUMNAS_LUGAR}, fotos (${COLUMNAS_FOTO}), lugar_categorias (categoria_id, estado)`)
+    .select(`${COLUMNAS_LUGAR}, fotos (${COLUMNAS_FOTO}), lugar_categorias (categoria_id, estado), horarios_lugar (dia, abre, cierra)`)
     .eq("slug", slug)
     .eq("estado", "aprobado")
     .maybeSingle();
@@ -97,10 +108,42 @@ export async function obtenerLugar(slug: string): Promise<LugarDetalle | null> {
     }
   }
 
-  const { fotos: _sinFotos, lugar_categorias: _sinCategorias, etiquetas, ...lugar } = fila;
+  // Insignia "verificado por el dueño / el encargado" (columna de la migración 16: si todavía no existe, cae en "encargado").
+  let verificado: VerificadoLugar | null = null;
+  if (fila.verificado_en) {
+    const { data: rolFila, error: errorRol } = await supabase.from("lugares").select("verificado_por_rol").eq("id", fila.id).maybeSingle();
+    if (errorRol) console.warn("[datos/lugares] verificado_por_rol:", errorRol.message);
+    const rol = (rolFila as { verificado_por_rol: string | null } | null)?.verificado_por_rol;
+    verificado = { rol: rol === "duenio" ? "duenio" : "encargado", desde: fila.verificado_en };
+  }
+  const horarios: HorarioTramo[] = (fila.horarios_lugar ?? [])
+    .filter((h) => Number.isInteger(h.dia) && h.dia >= 0 && h.dia <= 6)
+    .map((h) => ({ dia: h.dia as HorarioTramo["dia"], abre: h.abre.slice(0, 5), cierra: h.cierra.slice(0, 5) }))
+    .sort((a, b) => a.dia - b.dia || a.abre.localeCompare(b.abre));
+
+  const {
+    fotos: _sinFotos,
+    lugar_categorias: _sinCategorias,
+    horarios_lugar: _sinHorarios,
+    verificado_en: _sinVerificado,
+    horario_nota,
+    etiquetas,
+    ...lugar
+  } = fila;
   void _sinFotos;
   void _sinCategorias;
-  return { ...lugar, estado: "aprobado", etiquetas: (etiquetas ?? []).filter(esEtiqueta), fotos, rankings };
+  void _sinHorarios;
+  void _sinVerificado;
+  return {
+    ...lugar,
+    estado: "aprobado",
+    etiquetas: (etiquetas ?? []).filter(esEtiqueta),
+    fotos,
+    rankings,
+    verificado,
+    horarios,
+    horarioNota: horario_nota,
+  };
 }
 
 /** Slugs de todos los lugares aprobados (para generateStaticParams o sitemap). */
