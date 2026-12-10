@@ -20,7 +20,7 @@ export function BotonDenunciarFoto({ fotoId }: { fotoId: string }) {
   function alTocar() {
     if (!listo) return;
     if (!sesion) {
-      pedirIngreso();
+      pedirIngreso({ para: "denunciar" });
       return;
     }
     pedirConsentimiento(() => setAbierto(true));

@@ -36,7 +36,7 @@ export function BotonSubirFoto({ lugarId, lugarNombre }: { lugarId: string; luga
   function alTocar() {
     if (!listo) return;
     if (!sesion) {
-      pedirIngreso();
+      pedirIngreso({ para: "foto" });
       return;
     }
     if (sesion.baneado) {
@@ -119,7 +119,7 @@ function FormularioFoto({ lugarId, alTerminar }: { lugarId: string; alTerminar: 
         return;
       }
       if (r.codigo === "sin_sesion") {
-        pedirIngreso();
+        pedirIngreso({ para: "foto" });
         return;
       }
       if (r.codigo === "sin_consentimiento") {

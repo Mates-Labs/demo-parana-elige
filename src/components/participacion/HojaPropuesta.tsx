@@ -153,7 +153,9 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
 
   function cambiar<K extends keyof CamposPropuesta>(clave: K, valor: CamposPropuesta[K]) {
     setCampos((c) => ({ ...c, [clave]: valor }));
-    setErrores((e) => (e[clave] || (clave === "lat" && e.ubicacion) ? { ...e, [clave]: "", ...(clave === "lat" ? { ubicacion: "" } : {}) } : e));
+    // Dirección y punto del mapa comparten el error "ubicacion": tocar cualquiera de los dos lo limpia.
+    const ubicacion = clave === "direccion" || clave === "lat" || clave === "lng";
+    setErrores((e) => (ubicacion ? { ...e, [clave]: "", direccion: "", ubicacion: "" } : e[clave] ? { ...e, [clave]: "" } : e));
   }
 
   function alternarCategoria(id: string) {
@@ -177,7 +179,7 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
       }
       if (r.codigo === "sin_sesion") {
         guardarBorrador({ campos, pendiente: true });
-        pedirIngreso();
+        pedirIngreso({ para: "proponer" });
         return;
       }
       if (r.codigo === "sin_consentimiento") {
@@ -220,7 +222,7 @@ export function FormularioPropuesta({ prefill, alTerminar }: { prefill?: Prefill
     }
     if (!sesion) {
       guardarBorrador({ campos, pendiente: true });
-      pedirIngreso();
+      pedirIngreso({ para: "proponer" });
       return;
     }
     void enviar();
