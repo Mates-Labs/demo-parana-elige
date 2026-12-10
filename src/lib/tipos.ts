@@ -84,6 +84,9 @@ export type Lugar = {
   lng: number | null;
   whatsapp: string | null;
   instagram: string | null;
+  /** Teléfono y web públicos (los usa el JSON-LD de la ficha). */
+  telefono: string | null;
+  web: string | null;
   estado: EstadoModeracion;
   es_ejemplo: boolean;
   /** Rubro corto en español natural ("Hamburguesería"). null = sin dato. */
@@ -98,6 +101,8 @@ export type Foto = CreditoImagen & {
   alto: number | null;
   textoAlt: string | null;
   esPortada: boolean;
+  /** La subió una persona (el crédito es "Foto de Nombre A."), no es de licencia libre. */
+  deUsuario: boolean;
 };
 
 /** Lugar resumido para tarjetas, rankings y mapa. */

@@ -112,7 +112,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
   return (
     <main className="flex flex-1 flex-col lg:grid lg:grid-cols-[24rem_minmax(0,1fr)]">
       <h1 className="sr-only">Mapa de lugares de Paraná</h1>
-      <div ref={zonaMapa} className="relative isolate h-[50svh] border-y border-linea lg:order-2 lg:h-auto lg:min-h-[calc(100svh-4rem)] lg:border-y-0 lg:border-l">
+      <div ref={zonaMapa} className="relative isolate h-[50svh] border-y border-linea lg:order-2 lg:h-auto lg:min-h-[calc(100svh-var(--alto-cabecera))] lg:border-y-0 lg:border-l">
         <MapaLeaflet puntos={puntos} seleccionado={elegido} alSeleccionar={elegirDesdeMapa} className="absolute inset-0" />
         <AnimatePresence>
           {lugarElegido && (
@@ -167,7 +167,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
           )}
         </AnimatePresence>
       </div>
-      <div ref={zonaLista} className="relative lg:order-1 lg:max-h-[calc(100svh-4rem)] lg:overflow-y-auto">
+      <div ref={zonaLista} className="relative lg:order-1 lg:max-h-[calc(100svh-var(--alto-cabecera))] lg:overflow-y-auto">
         <div className="px-4 pt-5 pb-3 sm:px-6">
           <h2 className="text-[1.375rem]">Lugares con ubicación</h2>
           <p className="mt-1 text-[0.9375rem] text-musgo">

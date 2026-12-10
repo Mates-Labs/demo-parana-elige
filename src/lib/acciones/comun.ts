@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { obtenerUsuarioActual, type UsuarioActual } from "@/lib/auth";
 import { supabaseConfigurado } from "@/lib/supabase/config";
+export { abreviarNombre } from "@/lib/texto";
 import { fallo, type CodigoErrorComun, type Fallo } from "@/lib/resultado";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -106,7 +107,21 @@ export function falloBase(error: { code?: string; message?: string } | null, con
   if (error?.code === "P0001" && error.message?.includes("pendientes")) {
     return fallo("limite", "Tenés demasiadas propuestas pendientes. Esperá a que las revisemos.");
   }
+  if (error?.code === "P0001" && error.message?.includes("por día")) {
+    // El texto lo escribe nuestro trigger (migración 10) y ya es apto para mostrar.
+    return fallo("limite", error.message);
+  }
   if (error?.code === "23505") return fallo("datos_invalidos", "Eso ya existe.");
   if (error?.code === "23514" || error?.code === "22P02") return fallo("datos_invalidos", "Hay datos con un formato inválido.");
   return fallo("error", "Algo salió mal. Probá de nuevo en un rato.");
+}
+
+/**
+ * ¿Es una falla de infraestructura (red, base caída, Storage) y no algo atribuible a la persona?
+ * Solo en ese caso se puede devolver un cupo diario. Son de la persona: 22xxx/23xxx (datos o restricciones),
+ * 42501 (permisos) y P0001 (topes de nuestros triggers).
+ */
+export function esErrorDeInfraestructura(error: { code?: string } | null): boolean {
+  const codigo = error?.code ?? "";
+  return !(codigo.startsWith("22") || codigo.startsWith("23") || codigo === "42501" || codigo === "P0001");
 }

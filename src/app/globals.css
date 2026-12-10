@@ -90,6 +90,16 @@ html {
   scroll-padding-top: 4.5rem;
 }
 
+/* Altura real del encabezado: única fuente para el header y para vistas que ocupan "el resto" de la pantalla. */
+:root {
+  --alto-cabecera: 4.5rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --alto-cabecera: 6rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -236,6 +246,20 @@ dialog::backdrop {
 }
 .leaflet-control-attribution {
   font-size: 11px;
+}
+/* Área táctil de 44 px REAL (no un pseudo-elemento: .leaflet-container recorta con overflow hidden). */
+.leaflet-control-attribution {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0 0.5rem !important;
+}
+.leaflet-control-attribution a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.125rem;
 }
 .leaflet-bar {
   border: none !important;

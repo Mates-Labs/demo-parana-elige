@@ -5,25 +5,39 @@ import { usePathname } from "next/navigation";
 import { BotonGoogle } from "@/components/auth/BotonGoogle";
 import { Modal } from "@/components/ui/Modal";
 
+/** Para qué se pide el ingreso cuando no es un voto: define el título y el texto de la hoja. */
+export type ParaIngreso = "proponer" | "foto" | "denunciar";
+
+const COPY_PARA: Record<ParaIngreso, { titulo: string; texto: string }> = {
+  proponer: { titulo: "Ingresá para proponer un lugar", texto: "Para proponer un lugar necesitamos saber quién sos. Tu propuesta la revisamos antes de publicarla." },
+  foto: { titulo: "Ingresá para subir una foto", texto: "Para subir una foto necesitamos saber quién sos. La revisamos antes de publicarla." },
+  denunciar: { titulo: "Ingresá para denunciar", texto: "Para denunciar una foto necesitamos saber quién sos. Así evitamos denuncias en masa." },
+};
+
 export function HojaIngreso({
   abierto,
   motivo,
+  para,
   alCerrar,
 }: {
   abierto: boolean;
   /** Nombre del lugar que la persona quería votar, si vino desde "Votar". */
   motivo?: string;
+  /** Acción que pidió el ingreso cuando no es un voto (proponer, subir foto, denunciar). */
+  para?: ParaIngreso;
   alCerrar: () => void;
 }) {
+  const copia = !motivo && para ? COPY_PARA[para] : null;
+  const titulo = copia ? copia.titulo : motivo ? "Ingresá para votar" : "Ingresá a Paraná Elige";
   return (
-    <Modal abierto={abierto} alCerrar={alCerrar} titulo={motivo ? "Ingresá para votar" : "Ingresá a Paraná Elige"} tituloVisible ancho="sm:max-w-[26rem]">
-      <ContenidoIngreso motivo={motivo} />
+    <Modal abierto={abierto} alCerrar={alCerrar} titulo={titulo} tituloVisible ancho="sm:max-w-[26rem]">
+      <ContenidoIngreso motivo={motivo} texto={copia?.texto} />
     </Modal>
   );
 }
 
 // Aparte y solo montado con la hoja abierta: usePathname no puede correr durante el prerender.
-function ContenidoIngreso({ motivo }: { motivo?: string }) {
+function ContenidoIngreso({ motivo, texto }: { motivo?: string; texto?: string }) {
   const pathname = usePathname();
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -33,7 +47,7 @@ function ContenidoIngreso({ motivo }: { motivo?: string }) {
             Tu voto va para <strong className="font-bold text-monte">{motivo}</strong>. Un voto por categoría, y lo podés cambiar cuando quieras.
           </>
         ) : (
-          "Un voto por categoría, y lo podés cambiar cuando quieras."
+          (texto ?? "Un voto por categoría, y lo podés cambiar cuando quieras.")
         )}
       </p>
       <BotonGoogle siguiente={pathname || "/"} />

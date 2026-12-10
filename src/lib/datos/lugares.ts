@@ -22,7 +22,7 @@ export const TAG_LUGARES = "lugares";
 export const tagLugar = (slug: string) => `lugar:${slug}`;
 
 const COLUMNAS_LUGAR =
-  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, estado, es_ejemplo, rubro, etiquetas";
+  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, telefono, web, estado, es_ejemplo, rubro, etiquetas";
 
 type FilaLugar = Omit<Lugar, "estado"> & {
   estado: string;

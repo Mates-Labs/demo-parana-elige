@@ -10,9 +10,10 @@ import { useSesion } from "@/components/auth/SesionProvider";
 import { useToast } from "@/components/ui/Toasts";
 import { aceptarTerminos } from "@/lib/acciones/cuenta";
 import { votar as votarEnServidor } from "@/lib/acciones/votar";
+import { leerBorrador } from "@/lib/cliente/borrador-propuesta";
 import { VERSION_TERMINOS } from "@/lib/terminos";
 import { HojaConsentimiento } from "./HojaConsentimiento";
-import { HojaIngreso } from "./HojaIngreso";
+import { HojaIngreso, type ParaIngreso } from "./HojaIngreso";
 import { HojaPropuesta, type PrefillPropuesta } from "./HojaPropuesta";
 
 /** Secciones y categorías ACTIVAS para el selector del formulario de propuesta. */
@@ -33,7 +34,7 @@ export type DatosVoto = {
 
 type Api = {
   /** Abre la hoja de ingreso con Google. `motivo` = lugar que quería votar. Al volver del login el voto pendiente sale solo. */
-  pedirIngreso: (opciones?: { motivo?: string }) => void;
+  pedirIngreso: (opciones?: { motivo?: string; para?: ParaIngreso }) => void;
   /** Exige haber aceptado los Términos: si falta, abre la hoja y llama a `despues` al aceptar. */
   pedirConsentimiento: (despues?: () => void) => void;
   abrirPropuesta: (prefill?: PrefillPropuesta) => void;
@@ -84,7 +85,7 @@ function tomarPendiente(): DatosVoto | null {
 export function ProveedorParticipacion({ secciones, children }: { secciones: SeccionParaPropuesta[]; children: ReactNode }) {
   const toast = useToast();
   const { sesion, listo, perfilListo, votos, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, marcarConsentimiento } = useSesion();
-  const [ingreso, setIngreso] = useState<{ abierto: boolean; motivo?: string }>({ abierto: false });
+  const [ingreso, setIngreso] = useState<{ abierto: boolean; motivo?: string; para?: ParaIngreso }>({ abierto: false });
   const [consentimiento, setConsentimiento] = useState<{ abierto: boolean; enviando: boolean; error: string | null }>({
     abierto: false,
     enviando: false,
@@ -95,7 +96,7 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
   const [propuesta, setPropuesta] = useState<{ abierta: boolean; prefill?: PrefillPropuesta; clave: number }>({ abierta: false, clave: 0 });
 
   const pedirIngreso = useCallback<Api["pedirIngreso"]>((opciones) => {
-    setIngreso({ abierto: true, motivo: opciones?.motivo });
+    setIngreso({ abierto: true, motivo: opciones?.motivo, para: opciones?.para });
   }, []);
 
   const abrirPropuesta = useCallback<Api["abrirPropuesta"]>((prefill) => {
@@ -194,7 +195,11 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
     if (!listo || !hayPerfil) return;
     const pendiente = tomarPendiente();
     if (pendiente) votarRef.current(pendiente);
-  }, [listo, hayPerfil]);
+    // Volvió del login con una propuesta a medio enviar: se reabre la hoja (en /proponer el formulario ya está en la página).
+    const borrador = leerBorrador();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reabrir al volver del login: depende de sessionStorage y de la ruta, solo conocibles en el navegador
+    if (borrador?.pendiente && window.location.pathname !== "/proponer") abrirPropuesta();
+  }, [listo, hayPerfil, abrirPropuesta]);
 
   async function aceptar() {
     setConsentimiento((c) => ({ ...c, enviando: true, error: null }));
@@ -225,6 +230,7 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
       <HojaIngreso
         abierto={ingreso.abierto && !sesion}
         motivo={ingreso.motivo}
+        para={ingreso.para}
         alCerrar={() => setIngreso({ abierto: false })}
       />
       <HojaConsentimiento

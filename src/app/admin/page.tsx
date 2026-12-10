@@ -4,13 +4,13 @@
 import Link from "next/link";
 import { Icono, type NombreIcono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/Varios";
-import { contarLugaresEjemplo, obtenerResumenAdmin } from "@/lib/datos/admin";
+import { contarLugaresEjemplo, obtenerResumenAdmin, obtenerUsoAlmacenamiento, type UsoAlmacenamiento } from "@/lib/datos/admin";
 import { obtenerTemporadaActual } from "@/lib/datos/temporada";
 import { formatearNumero } from "@/lib/visual";
 import { BorrarEjemplo } from "./_ui/BorrarEjemplo";
 
 export default async function PaginaAdmin() {
-  const [resumen, temporada, ejemplos] = await Promise.all([obtenerResumenAdmin(), obtenerTemporadaActual(), contarLugaresEjemplo()]);
+  const [resumen, temporada, ejemplos, uso] = await Promise.all([obtenerResumenAdmin(), obtenerTemporadaActual(), contarLugaresEjemplo(), obtenerUsoAlmacenamiento()]);
   if (!resumen) {
     return <Aviso tono="error">No se pudo cargar el resumen. Revisá la conexión con Supabase y que la migración 8 (resumen_admin) esté aplicada; el detalle está en el log del servidor.</Aviso>;
   }
@@ -46,6 +46,8 @@ export default async function PaginaAdmin() {
         <Numero etiqueta="Lugares publicados" valor={resumen.lugares_aprobados} />
         <Numero etiqueta="Votos anulados" valor={resumen.votos_anulados} />
       </section>
+
+      <UsoEspacio uso={uso} />
 
       <section aria-labelledby="titulo-pendientes" className="flex flex-col gap-3">
         <h2 id="titulo-pendientes" className="text-[1.375rem] font-bold">
@@ -93,6 +95,80 @@ function Numero({ etiqueta, valor, destacado = false }: { etiqueta: string; valo
     <div className={`rounded-tarjeta p-4 sm:p-5 ${destacado ? "bg-monte text-white" : "bg-hoja shadow-suave"}`}>
       <p className={`text-[0.875rem] ${destacado ? "text-white/70" : "text-tinta-2"}`}>{etiqueta}</p>
       <p className="num mt-1 font-titulo text-[2rem] leading-none font-extrabold tracking-[-0.03em] sm:text-[2.5rem]">{formatearNumero(valor ?? 0)}</p>
+    </div>
+  );
+}
+
+function mb(bytes: number): string {
+  return `${(bytes / 1048576).toLocaleString("es-AR", { maximumFractionDigits: 1 })} MB`;
+}
+
+/** Espacio usado del plan gratis: Storage (fotos) y base de datos. Avisa al pasar 700 MB de Storage. */
+function UsoEspacio({ uso }: { uso: UsoAlmacenamiento | null }) {
+  if (!uso) {
+    return (
+      <Aviso tono="aviso">
+        No se pudo leer el uso de almacenamiento. Revisá que la migración 11 (uso_almacenamiento) esté aplicada; el detalle está en el log del servidor.
+      </Aviso>
+    );
+  }
+  const pasoAviso = uso.storageBytes >= uso.avisoStorageBytes;
+  const dbCerca = uso.dbBytes >= uso.dbLimiteBytes * 0.8;
+  return (
+    <section aria-labelledby="titulo-espacio" className="flex flex-col gap-3">
+      <h2 id="titulo-espacio" className="text-[1.375rem] font-bold">
+        Espacio usado
+      </h2>
+      {pasoAviso && (
+        <Aviso tono="error">
+          Las fotos ocupan {mb(uso.storageBytes)} de {mb(uso.storageLimiteBytes)}. Pasaste el aviso de {mb(uso.avisoStorageBytes)}: rechazá fotos que no sirvan o pasá a un plan con más espacio antes de llegar al tope.
+        </Aviso>
+      )}
+      {dbCerca && <Aviso tono="aviso">La base de datos usa {mb(uso.dbBytes)} de {mb(uso.dbLimiteBytes)}. Está llegando al tope del plan gratis.</Aviso>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Barra etiqueta="Fotos (Storage)" usado={uso.storageBytes} limite={uso.storageLimiteBytes} aviso={uso.avisoStorageBytes} detalle={uso.porBucket} />
+        <Barra etiqueta="Base de datos" usado={uso.dbBytes} limite={uso.dbLimiteBytes} aviso={uso.dbLimiteBytes * 0.8} />
+      </div>
+    </section>
+  );
+}
+
+function Barra({
+  etiqueta,
+  usado,
+  limite,
+  aviso,
+  detalle,
+}: {
+  etiqueta: string;
+  usado: number;
+  limite: number;
+  aviso: number;
+  detalle?: UsoAlmacenamiento["porBucket"];
+}) {
+  const pct = Math.min(100, Math.round((usado / limite) * 100));
+  const alto = usado >= aviso;
+  return (
+    <div className="rounded-tarjeta bg-hoja p-4 shadow-suave sm:p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="font-semibold">{etiqueta}</p>
+        <p className="num text-[0.9375rem] text-tinta-2">
+          {mb(usado)} de {mb(limite)}
+        </p>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={etiqueta}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        className="mt-3 h-2.5 overflow-hidden rounded-full bg-niebla-2"
+      >
+        <div className={`h-full rounded-full ${alto ? "bg-error" : "bg-monte"}`} style={{ width: `${Math.max(pct, 1)}%` }} />
+      </div>
+      {detalle && detalle.length > 0 && (
+        <p className="mt-2 text-[0.8125rem] text-tinta-2">{detalle.map((b) => `${b.bucket}: ${mb(b.bytes)} (${b.archivos})`).join(" · ")}</p>
+      )}
     </div>
   );
 }
