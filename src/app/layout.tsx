@@ -76,7 +76,7 @@ export default async function LayoutRaiz({ children }: LayoutProps<"/">) {
     categorias: s.categorias.map((c) => ({ id: c.id, slug: c.slug, nombre: c.nombre })),
   }));
   return (
-    <html lang="es-AR" className={`${jakarta.variable} ${atkinson.variable} ${roboto.variable} h-full`}>
+    <html lang="es-AR" data-scroll-behavior="smooth" className={`${jakarta.variable} ${atkinson.variable} ${roboto.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#contenido"
