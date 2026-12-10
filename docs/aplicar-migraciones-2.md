@@ -15,3 +15,9 @@ Después de aplicarlas:
 - Probar el respaldo una vez a mano (necesita `CRON_SECRET` y la clave secreta en Vercel):
   `curl -H "Authorization: Bearer $CRON_SECRET" https://parana-elige.vercel.app/api/cron/respaldo`
   Tiene que responder `{ "ok": true, ... }` y aparecer `respaldo-actual.json.gz` en Storage > respaldos.
+
+Notas de funcionamiento (no hace falta tocar las migraciones ya aplicadas):
+
+- El tope diario real de fotos y propuestas es el cupo del servidor (`consumirCupoDiario`, tabla `limites_tasa`, ventana de 1 día UTC). Los triggers de la migración 10 son solo una red de seguridad: sus conteos se calculan sobre las filas que existen, y retirar una foto o una propuesta (`retirarFoto`, `retirarPropuesta`) las borra, así que lo retirado no cuenta ahí. El cupo del servidor sí cuenta lo retirado.
+- El cupo de fotos se consume al preparar la subida; si falla Storage o el registro en la base se devuelve. Si falla algo atribuible a la persona (archivo inválido, duplicado) no se devuelve.
+- Limitación conocida: el hash `sha256`, el ancho y el alto de cada foto los informa el navegador y el servidor no los recalcula. El servidor valida el peso real y el tipo MIME del archivo subido, y la base el tope de 300 KB y el formato. Un cliente adulterado puede falsear el hash (esquiva solo el control de duplicados) o las dimensiones; toda foto se revisa a mano antes de publicarse.

@@ -39,3 +39,25 @@ export async function consumirCupoDiario(
   if (!ip) return "ok";
   return consumir(`${accion}:ip:${ip}`, maximoIp, "1 day");
 }
+
+/**
+ * Devuelve un cupo diario consumido cuando la falla fue del servidor (Storage, base),
+ * nunca cuando la persona hizo algo mal: así no se abre un hueco para evadir el tope.
+ * Usa la misma ventana fija de 1 día (UTC) que consumir_limite(); es de mejor esfuerzo.
+ */
+export async function devolverCupoDiario(accion: string, usuarioId: string): Promise<void> {
+  try {
+    const admin = crearClienteAdmin();
+    const inicio = new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000).toISOString();
+    const ip = await hashIpActual();
+    for (const clave of [`${accion}:usuario:${usuarioId}`, ...(ip ? [`${accion}:ip:${ip}`] : [])]) {
+      const { data } = await admin.from("limites_tasa").select("contador").eq("clave", clave).eq("ventana_inicio", inicio).maybeSingle();
+      const contador = (data as { contador: number } | null)?.contador ?? 0;
+      if (contador > 0) {
+        await admin.from("limites_tasa").update({ contador: contador - 1 }).eq("clave", clave).eq("ventana_inicio", inicio).eq("contador", contador);
+      }
+    }
+  } catch (e) {
+    console.error("[limites] No se pudo devolver el cupo:", e instanceof Error ? e.message : e);
+  }
+}

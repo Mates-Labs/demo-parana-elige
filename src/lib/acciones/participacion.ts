@@ -15,7 +15,7 @@
 import { refresh } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { abreviarNombre, esUuid, falloBase, usuarioParaAccion } from "@/lib/acciones/comun";
-import { consumirCupoDiario } from "@/lib/acciones/limites";
+import { consumirCupoDiario, devolverCupoDiario } from "@/lib/acciones/limites";
 import { BUCKET_FOTOS_PENDIENTES } from "@/lib/datos/mapeos";
 import { obtenerLugaresConocidos } from "@/lib/datos/duplicados";
 import { buscarCoincidencias, type Coincidencia } from "@/lib/duplicados";
@@ -229,6 +229,8 @@ export async function prepararSubidaFoto(datos: unknown): Promise<Resultado<Subi
     const { data, error } = await supabase.storage.from(BUCKET_FOTOS_PENDIENTES).createSignedUploadUrl(ruta);
     if (error || !data) {
       console.error("[participacion] No se pudo preparar la subida:", error?.message);
+      // Falla de Storage, no de la persona: el cupo no se pierde.
+      await devolverCupoDiario("foto", usuario.id);
       return fallo("error", "No pudimos preparar la subida de la foto. Probá de nuevo.");
     }
     return exito({ bucket: BUCKET_FOTOS_PENDIENTES, ruta: data.path, token: data.token }, "Subida lista.");
@@ -246,6 +248,10 @@ export async function subirFotoLugar(lugarId: string, foto: unknown): Promise<Re
     if (!esUuid(lugarId)) return fallo("datos_invalidos", "No encontramos el lugar.");
     const analisis = esquemaRegistrar.safeParse(foto);
     if (!analisis.success) return fallo("datos_invalidos", "La foto no es válida. Volvé a subirla.");
+    // Limitación conocida: `sha256`, `ancho` y `alto` los informa el navegador y no se verifican acá.
+    // El servidor sí valida peso real y tipo MIME del objeto en Storage (y la base, el tope de 300 KB).
+    // Un cliente adulterado puede mentir en el hash (evita el control de duplicados) o en las
+    // dimensiones; la revisión manual del admin antes de publicar es la defensa final.
     const { ruta, ancho, alto, sha256 } = analisis.data;
 
     const patron = new RegExp(`^${usuario.id}/[0-9a-f-]{36}\\.(webp|jpg)$`);
@@ -292,6 +298,8 @@ export async function subirFotoLugar(lugarId: string, foto: unknown): Promise<Re
       }
       // RLS: el lugar no existe, no está aprobado y no es propio.
       if (error?.code === "42501") return fallo("no_encontrado", "No se pueden subir fotos a ese lugar.");
+      // Falla de la base (no de la persona): el cupo consumido al preparar la subida se devuelve.
+      await devolverCupoDiario("foto", usuario.id);
       return falloBase(error, "Insertar foto");
     }
 

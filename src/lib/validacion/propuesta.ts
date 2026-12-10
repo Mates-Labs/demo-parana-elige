@@ -20,11 +20,9 @@ export function limpiar(valor: string): string {
 
 const texto = (max: number) => z.string().max(max * 2).transform((v) => limpiar(v).slice(0, max));
 
-/** Campo opcional: vacío = ausente. */
+/** Campo opcional: vacío = ausente. Los espacios solos cuentan como vacío (se recorta antes de decidir). */
 const opcional = <T extends z.ZodType<string>>(esquema: T) =>
-  z
-    .union([z.literal(""), z.null(), z.undefined(), esquema])
-    .transform((v) => (v === "" || v == null ? undefined : v));
+  z.preprocess((v) => (typeof v === "string" ? v.trim() : v), z.union([z.literal(""), z.null(), z.undefined(), esquema])).transform((v) => (v === "" || v == null ? undefined : v));
 
 /** "@usuario", "usuario" o un link de Instagram → "usuario". */
 function usuarioInstagram(crudo: string): string {
