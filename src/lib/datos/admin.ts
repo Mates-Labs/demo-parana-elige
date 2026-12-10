@@ -44,6 +44,8 @@ export type ResumenAdmin = {
   resenas_pendientes: number;
   reportes_abiertos: number;
   solicitudes_pendientes: number;
+  /** Errores de la app sin revisar en las últimas 24 h (resumen_admin_fase2, migración 13). */
+  errores_nuevos: number;
 };
 
 export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
@@ -54,7 +56,10 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
     console.error("[datos/admin] resumen:", error.message);
     return null;
   }
-  const r = data as Partial<ResumenAdmin>;
+  // resumen_admin_fase2 suma los contadores de la fase 2; si todavía no está aplicada, esos quedan en 0.
+  const { data: fase2, error: errorFase2 } = await supabase.rpc("resumen_admin_fase2");
+  if (errorFase2) console.warn("[datos/admin] resumen_admin_fase2:", errorFase2.message);
+  const r = { ...(data as Partial<ResumenAdmin>), ...((fase2 as Partial<ResumenAdmin> | null) ?? {}) };
   // Si la base todavía no tiene la migración 8, los contadores nuevos faltan: se muestran en 0.
   return {
     temporada_id: r.temporada_id ?? null,
@@ -71,6 +76,7 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
     resenas_pendientes: r.resenas_pendientes ?? 0,
     reportes_abiertos: r.reportes_abiertos ?? 0,
     solicitudes_pendientes: r.solicitudes_pendientes ?? 0,
+    errores_nuevos: r.errores_nuevos ?? 0,
   };
 }
 
