@@ -164,3 +164,39 @@ export type LugarMapa = LugarResumen & {
   /** Nombre de la categoría donde tiene ese mejor puesto. */
   mejorCategoria: string | null;
 };
+
+// -----------------------------------------------------------------------------
+// Búsqueda global (GET /api/buscar, RPC public.buscar)
+// -----------------------------------------------------------------------------
+
+/** Un lugar encontrado. `detalle` es "barrio · rubro" listo para mostrar (null si no hay ninguno). */
+export type ResultadoBusquedaLugar = {
+  tipo: "lugar";
+  slug: string;
+  nombre: string;
+  barrio: string | null;
+  rubro: string | null;
+  detalle: string | null;
+  /** Categoría principal activa donde compite (la de más votos); null si no compite en ninguna. */
+  categoria: { slug: string; nombre: string } | null;
+};
+
+/** Una categoría activa (ranking) encontrada. `seccion` y `detalle` son el nombre de su sección. */
+export type ResultadoBusquedaCategoria = {
+  tipo: "categoria";
+  slug: string;
+  nombre: string;
+  seccion: string;
+  detalle: string | null;
+};
+
+export type ResultadoBusqueda = {
+  /** Hasta 8, ordenados por relevancia. */
+  lugares: ResultadoBusquedaLugar[];
+  /** Hasta 4, ordenadas por relevancia. */
+  categorias: ResultadoBusquedaCategoria[];
+};
+
+/** Largo permitido de la consulta (se valida en la API y en la base). */
+export const BUSQUEDA_MIN = 2;
+export const BUSQUEDA_MAX = 60;
