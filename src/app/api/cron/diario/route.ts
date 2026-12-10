@@ -1,7 +1,9 @@
 // Tarea diaria (Vercel Cron, ver vercel.json). Protegida con CRON_SECRET:
 // Vercel envía "Authorization: Bearer <CRON_SECRET>" solo, si la variable está definida en el proyecto.
-// Hace una consulta liviana con la clave secreta: mantiene activo el proyecto de Supabase (el plan
-// gratis se pausa tras una semana sin actividad) y deja el resultado a la vista en los logs del cron.
+// Con la clave secreta: (1) consulta liviana que mantiene activo el proyecto de Supabase (el plan
+// gratis se pausa tras una semana sin actividad) y (2) aplica la retención de datos (aplicar_retencion:
+// IP a 90 días, auditoría, reportes, errores a 14 días; lo que promete /privacidad §6). Responde con los
+// conteos y deja el resultado a la vista en los logs del cron.
 
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -31,12 +33,30 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { error } = await crearClienteAdmin().from("temporadas").select("id").limit(1);
+    const admin = crearClienteAdmin();
+    const { error } = await admin.from("temporadas").select("id").limit(1);
     if (error) {
       console.error("[api/cron/diario] La base respondió con error:", error.message);
       return Response.json({ ok: false, db: "error" }, { status: 500, headers: SIN_CACHE });
     }
-    return Response.json({ ok: true, db: "up" }, { headers: SIN_CACHE });
+
+    // Retención: si falla se informa (cron en rojo), pero el ping ya cumplió su función.
+    const { data: retencion, error: errorRetencion } = await admin.rpc("aplicar_retencion");
+    if (errorRetencion) {
+      console.error("[api/cron/diario] aplicar_retencion falló:", errorRetencion.code, errorRetencion.message);
+      return Response.json({ ok: false, db: "up", retencion: "error" }, { status: 500, headers: SIN_CACHE });
+    }
+    console.log("[api/cron/diario] retención aplicada:", JSON.stringify(retencion));
+
+    // Aviso en el log si hay muchos errores sin revisar (no depende de la migración 13: es opcional).
+    const { count } = await admin
+      .from("errores_app")
+      .select("id", { count: "exact", head: true })
+      .is("visto_en", null)
+      .gt("ultima_en", new Date(Date.now() - 24 * 3_600_000).toISOString());
+    if ((count ?? 0) > 20) console.error(`[api/cron/diario] Hay ${count} errores nuevos sin revisar en /admin/errores.`);
+
+    return Response.json({ ok: true, db: "up", retencion }, { headers: SIN_CACHE });
   } catch (e) {
     // Incluye la falta de SUPABASE_SECRET_KEY: así el cron aparece en rojo en Vercel.
     console.error("[api/cron/diario] No se pudo consultar la base:", e instanceof Error ? e.message : e);

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf6f0">
+<meta name="robots" content="noindex">
+<title>Sin conexión · Paraná Elige</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#faf6f0;color:#131e30;font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+main{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 20px;overflow-x:hidden}
+.caja{width:100%;max-width:30rem}
+.marca{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.marca svg{height:36px;width:auto}
+.marca span{font-weight:800;font-size:1.375rem;letter-spacing:-.035em;line-height:1}
+.tarjeta{position:relative;background:#fcebd9;border-radius:2rem;padding:28px 24px 32px;overflow:hidden}
+.ondas{position:absolute;right:-8px;bottom:-6px;width:150px;opacity:.9}
+.kicker{margin:0;font-weight:700;color:#b9430c}
+h1{margin:8px 0 0;font-size:clamp(1.875rem,8vw,2.5rem);line-height:1.05;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+.texto{margin:14px 0 0;font-size:1.0625rem;color:#565d6e;max-width:34ch;position:relative}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:56px;margin-top:26px;padding:0 28px;border-radius:999px;border:0;background:#f26422;color:#fff;font:inherit;font-size:1.0625rem;font-weight:700;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .16s}
+.btn:hover{background:#dc5513}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid #131e30;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="caja">
+    <div class="marca">
+      <svg viewBox="0 0 44 52" aria-hidden="true" focusable="false">
+        <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill="#f26422"/>
+        <circle cx="22" cy="22" r="7.5" fill="#fff"/>
+        <g fill="#f7b32b" stroke="#f7b32b" stroke-width="1.2" stroke-linejoin="round"><path d="M10 8 6 1l6 3 4-5 3 6 2-6 3 6 4-3-1 8Z" transform="translate(5 0) scale(.82)"/></g>
+      </svg>
+      <span>Paraná Elige</span>
+    </div>
+    <section class="tarjeta" aria-labelledby="titulo">
+      <svg class="ondas" viewBox="0 0 150 60" aria-hidden="true" focusable="false" fill="none" stroke="#f7b32b" stroke-width="5" stroke-linecap="round">
+        <path d="M6 18c12-10 24 10 36 0s24 10 36 0 24 10 36 0"/>
+        <path d="M6 40c12-10 24 10 36 0s24 10 36 0 24 10 36 0" stroke="#bfe0f5"/>
+      </svg>
+      <p class="kicker">Estás sin internet</p>
+      <h1 id="titulo">Sin conexión</h1>
+      <p class="texto">Cuando vuelva internet seguimos con los rankings.</p>
+      <button class="btn" type="button" onclick="location.reload()">Reintentar</button>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { Contenedor } from "@/components/ui/Varios";
 import { requerirAdmin } from "@/lib/auth";
+import { contarErroresNuevos } from "@/lib/datos/admin-errores";
 import { NavAdmin } from "./_ui/NavAdmin";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default function LayoutAdmin({ children }: { children: ReactNode }) {
 }
 
 async function GuardiaAdmin({ children }: { children: ReactNode }) {
-  const admin = await requerirAdmin();
+  const [admin, erroresNuevos] = await Promise.all([requerirAdmin(), contarErroresNuevos()]);
   return (
     <div className="flex flex-1 flex-col pb-20">
       <div className="border-b border-linea bg-hoja">
@@ -32,7 +33,7 @@ async function GuardiaAdmin({ children }: { children: ReactNode }) {
             <p className="font-titulo text-[1.5rem] font-extrabold tracking-[-0.03em]">Panel</p>
             <p className="truncate text-[0.875rem] text-tinta-2">{admin.email}</p>
           </div>
-          <NavAdmin />
+          <NavAdmin erroresNuevos={erroresNuevos ?? 0} />
         </Contenedor>
       </div>
       <Contenedor className="flex flex-col gap-8 pt-6 lg:pt-10">{children}</Contenedor>

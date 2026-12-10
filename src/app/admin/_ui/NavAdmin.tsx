@@ -14,11 +14,12 @@ const ITEMS = [
   { href: "/admin/categorias", texto: "Categorías" },
   { href: "/admin/temporadas", texto: "Temporadas" },
   { href: "/admin/alertas", texto: "Alertas" },
+  { href: "/admin/errores", texto: "Errores" },
   { href: "/admin/usuarios", texto: "Usuarios" },
   { href: "/admin/auditoria", texto: "Auditoría" },
 ];
 
-export function NavAdmin() {
+export function NavAdmin({ erroresNuevos = 0 }: { erroresNuevos?: number }) {
   const ruta = usePathname();
   const reducir = useReducedMotion();
   return (
@@ -34,6 +35,12 @@ export function NavAdmin() {
                 className={`relative block px-3 pt-2 pb-3.5 text-[0.9375rem] font-semibold transition-colors ${activo ? "text-monte" : "text-tinta-2 hover:text-monte"}`}
               >
                 {item.texto}
+                {item.href === "/admin/errores" && erroresNuevos > 0 && (
+                  <span className="num ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-error px-1.5 text-[0.75rem] leading-5 font-bold text-white">
+                    {erroresNuevos > 99 ? "99+" : erroresNuevos}
+                    <span className="sr-only"> nuevos</span>
+                  </span>
+                )}
                 {activo && (
                   <motion.span
                     layoutId={reducir ? undefined : "nav-admin"}

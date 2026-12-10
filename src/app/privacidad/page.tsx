@@ -21,7 +21,7 @@ const SECCIONES: SeccionIndice[] = [
   { id: "baja", titulo: "Borrar tu cuenta" },
   { id: "seguridad", titulo: "Seguridad" },
   { id: "menores", titulo: "Menores de edad" },
-  { id: "cookies", titulo: "Cookies" },
+  { id: "cookies", titulo: "Cookies y analítica" },
   { id: "aaip", titulo: "Autoridad de control" },
   { id: "cambios", titulo: "Cambios en esta política" },
 ];
@@ -75,6 +75,13 @@ export default function PaginaPrivacidad() {
             por día y sin asociarlos a ninguna persona.
           </li>
           <li>
+            <strong>Medición de visitas</strong>: páginas vistas, país, tipo de dispositivo y tiempos de carga, en forma agregada y sin cookies (ver sección 11).
+          </li>
+          <li>
+            <strong>Reporte técnico de errores</strong>: si algo falla en el sitio, guardamos el mensaje técnico, la página donde ocurrió y cuántas veces pasó. No
+            guardamos tu cuenta, tu IP ni datos de tu navegador.
+          </li>
+          <li>
             <strong>Lo que nos escribas</strong>: si nos mandás un correo, guardamos el mensaje y tu dirección para responderte.
           </li>
         </Lista>
@@ -102,7 +109,7 @@ export default function PaginaPrivacidad() {
             <strong>Responder consultas y reclamos</strong>, incluidos los pedidos de derechos sobre tus datos. Base: tu pedido y obligaciones legales.
           </li>
           <li>
-            <strong>Mejorar el servicio</strong> con estadísticas agregadas que no te identifican.
+            <strong>Mejorar el servicio</strong> con estadísticas agregadas que no te identifican y con los reportes técnicos de errores, para detectar y corregir fallas.
           </li>
         </Lista>
         <p>
@@ -118,7 +125,9 @@ export default function PaginaPrivacidad() {
             <strong>Supabase</strong>: base de datos, autenticación y almacenamiento de fotos. Los datos están alojados en la región de São Paulo, Brasil.
           </li>
           <li>
-            <strong>Vercel</strong>: hosting y entrega del sitio. Procesa datos técnicos de conexión (como la IP) para servir las páginas.
+            <strong>Vercel</strong> (Vercel Inc., Estados Unidos): hosting y entrega del sitio. Procesa datos técnicos de conexión (como la IP) para servir las páginas.
+            También presta la medición de visitas y de velocidad (Vercel Web Analytics y Speed Insights), que funciona sin cookies y sin identificar personas (ver
+            sección 11).
           </li>
           <li>
             <strong>Google</strong>: inicio de sesión con tu cuenta de Google. Google trata tus datos según su propia política; nosotros recibimos solo nombre,
@@ -165,6 +174,9 @@ export default function PaginaPrivacidad() {
           </li>
           <li>
             <strong>Registro de auditoría</strong> de acciones de moderación y administración: <strong>24 meses</strong>.
+          </li>
+          <li>
+            <strong>Reportes técnicos de errores</strong>: <strong>14 días</strong>.
           </li>
           <li>
             <strong>Reportes ya resueltos o descartados</strong>: <strong>12 meses</strong>.
@@ -233,10 +245,19 @@ export default function PaginaPrivacidad() {
         </p>
       </Seccion>
 
-      <Seccion id="cookies" numero={11} titulo="Cookies">
+      <Seccion id="cookies" numero={11} titulo="Cookies y analítica">
         <p>
-          Usamos únicamente cookies técnicas para mantener tu sesión iniciada. No usamos cookies de publicidad ni de analítica de terceros. El detalle está en la{" "}
-          <Enlace href="/cookies">Política de cookies</Enlace>.
+          Usamos únicamente cookies técnicas para mantener tu sesión iniciada. No usamos cookies de publicidad ni de seguimiento.
+        </p>
+        <p>
+          Para saber cuánto se usa el sitio y qué tan rápido carga, usamos <strong>Vercel Web Analytics</strong> y <strong>Vercel Speed Insights</strong> (Vercel
+          Inc., Estados Unidos). Funcionan <strong>sin cookies</strong> y sin guardar datos que te identifiquen: reciben datos agregados como la página vista, el
+          país, el tipo de dispositivo y los tiempos de carga, y no se asocian a tu cuenta.
+          Por eso no pedimos un aviso de consentimiento para ellas. Más información en la{" "}
+          <EnlaceExterno href="https://vercel.com/docs/analytics/privacy-policy">política de privacidad de Vercel Analytics</EnlaceExterno>.
+        </p>
+        <p>
+          El detalle de las cookies está en la <Enlace href="/cookies">Política de cookies</Enlace>.
         </p>
       </Seccion>
 
