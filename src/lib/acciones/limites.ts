@@ -23,6 +23,11 @@ async function consumir(clave: string, maximo: number, ventana: string): Promise
   }
 }
 
+/** Consume un cupo de una clave cualquiera (p. ej. "errores:ip:<hash>") en la ventana indicada (intervalo de Postgres). */
+export async function consumirLimite(clave: string, maximo: number, ventana: string): Promise<EstadoLimite> {
+  return consumir(clave, maximo, ventana);
+}
+
 /**
  * Consume un cupo diario por persona y por IP (hash). Con IP compartida
  * (datos móviles, wifi de facultades) el tope por IP es mucho más alto.
