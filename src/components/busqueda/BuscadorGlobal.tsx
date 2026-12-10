@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useParticipacion } from "@/components/participacion/Participacion";
 import { useBusqueda, useNavegacionResultados, type ItemNavegable } from "@/lib/cliente/useBusqueda";
-import { BUSQUEDA_MAX } from "@/lib/tipos";
+import { BUSQUEDA_MAX, type ResultadoBusqueda } from "@/lib/tipos";
 
 /* ----------------------------------------------------------------------------
    Resaltado de coincidencias (sin acentos ni mayúsculas, con negrita + fondo)
@@ -108,26 +108,55 @@ function NucleoBuscador({ alTerminar, alEscape, escapeBorra = false, enfocarAlMo
     [router, alTerminar],
   );
 
-  const { items, indiceActivo, setIndiceActivo, onKeyDown } = useNavegacionResultados(resultados, {
-    onElegir: elegir,
-    onCerrar: () => {
-      if (escapeBorra && texto) setTexto("");
-      else alEscape();
-    },
-  });
+  // La lista del hook trae lugares primero; acá se reordena si el texto coincide con una categoría
+  // (el grupo "Categorías" va arriba) y la navegación por teclado sigue el orden visual.
+  const { items: base } = useNavegacionResultados(resultados, { onElegir: elegir });
+  const categoriaPrimero = useMemo(() => {
+    const q = sinMarcas(consulta).trim();
+    return q.length >= 2 && base.some((i) => i.tipo === "categoria" && sinMarcas(i.nombre).includes(q));
+  }, [base, consulta]);
+  const items = useMemo(() => {
+    const l = base.filter((i) => i.tipo === "lugar");
+    const c = base.filter((i) => i.tipo === "categoria");
+    return categoriaPrimero ? [...c, ...l] : [...l, ...c];
+  }, [base, categoriaPrimero]);
+  const [seleccion, setSeleccion] = useState<{ de: ResultadoBusqueda | null; indice: number }>({ de: null, indice: -1 });
+  const indiceActivo = seleccion.de === resultados && seleccion.indice < items.length ? seleccion.indice : -1;
+  const setIndiceActivo = (indice: number) => setSeleccion({ de: resultados, indice });
+  // Enter antes de que lleguen los resultados: se recuerda la consulta y se abre el primero al llegar.
+  const enterPendiente = useRef<string | null>(null);
+
+  useEffect(() => {
+    const pendiente = enterPendiente.current;
+    if (!pendiente || cargando) return;
+    enterPendiente.current = null;
+    if (pendiente === consulta && items.length > 0) elegir(items[0]);
+  }, [cargando, consulta, items, elegir]);
 
   useEffect(() => {
     if (enfocarAlMontar) campo.current?.focus();
   }, [enfocarAlMontar]);
 
   function alTeclado(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Escape" && escapeBorra && texto) e.nativeEvent.stopImmediatePropagation(); // que no cierre también el menú (React escucha en document)
-    if (e.key === "Enter" && indiceActivo < 0 && items.length > 0) {
+    if (e.key === "Escape") {
+      if (escapeBorra && texto) {
+        e.nativeEvent.stopImmediatePropagation(); // que no cierre también el menú (React escucha en document)
+        setTexto("");
+      } else {
+        alEscape();
+      }
+    } else if (e.key === "ArrowDown" && items.length > 0) {
       e.preventDefault();
-      elegir(items[0]);
-      return;
+      setIndiceActivo(indiceActivo + 1 >= items.length ? 0 : indiceActivo + 1);
+    } else if (e.key === "ArrowUp" && items.length > 0) {
+      e.preventDefault();
+      setIndiceActivo(indiceActivo <= 0 ? items.length - 1 : indiceActivo - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (indiceActivo >= 0) elegir(items[indiceActivo]);
+      else if (cargando) enterPendiente.current = consulta;
+      else if (items.length > 0) elegir(items[0]);
     }
-    onKeyDown(e);
   }
 
   const hayTexto = texto.length > 0;
@@ -180,6 +209,25 @@ function NucleoBuscador({ alTerminar, alEscape, escapeBorra = false, enfocarAlMo
     );
   };
 
+  const grupoLugares =
+    lugares.length > 0 ? (
+      <div role="group" aria-labelledby={`${id}-g-lugares`} className="pt-2">
+        <div id={`${id}-g-lugares`} className="px-2.5 pb-1 text-[0.8125rem] font-bold tracking-wide text-musgo uppercase">
+          Lugares
+        </div>
+        {lugares.map((l) => opcion(l, items.indexOf(l)))}
+      </div>
+    ) : null;
+  const grupoCategorias =
+    categorias.length > 0 ? (
+      <div role="group" aria-labelledby={`${id}-g-cats`} className="pt-2">
+        <div id={`${id}-g-cats`} className="px-2.5 pb-1 text-[0.8125rem] font-bold tracking-wide text-musgo uppercase">
+          Categorías
+        </div>
+        {categorias.map((c) => opcion(c, items.indexOf(c)))}
+      </div>
+    ) : null;
+
   return (
     <div>
       <div className="relative">
@@ -228,22 +276,7 @@ function NucleoBuscador({ alTerminar, alEscape, escapeBorra = false, enfocarAlMo
 
       <div className={claseResultados} aria-busy={cargando}>
         <div id={idLista} role="listbox" aria-label="Resultados de búsqueda" hidden={!abrirLista} className={cargando ? "opacity-60 transition-opacity" : "transition-opacity"}>
-          {lugares.length > 0 && (
-            <div role="group" aria-labelledby={`${id}-g-lugares`} className="pt-2">
-              <div id={`${id}-g-lugares`} className="px-2.5 pb-1 text-[0.8125rem] font-bold tracking-wide text-musgo uppercase">
-                Lugares
-              </div>
-              {lugares.map((l) => opcion(l, items.indexOf(l)))}
-            </div>
-          )}
-          {categorias.length > 0 && (
-            <div role="group" aria-labelledby={`${id}-g-cats`} className="pt-2">
-              <div id={`${id}-g-cats`} className="px-2.5 pb-1 text-[0.8125rem] font-bold tracking-wide text-musgo uppercase">
-                Categorías
-              </div>
-              {categorias.map((c) => opcion(c, items.indexOf(c)))}
-            </div>
-          )}
+          {categoriaPrimero ? <>{grupoCategorias}{grupoLugares}</> : <>{grupoLugares}{grupoCategorias}</>}
         </div>
 
         {primeraCarga && !error && (
@@ -386,10 +419,10 @@ export function BuscadorEscritorio() {
    Móvil: campo dentro del menú hamburguesa
 ---------------------------------------------------------------------------- */
 
-export function BuscadorMovil({ alTerminar }: { alTerminar: () => void }) {
+export function BuscadorMovil({ alTerminar, alEscape }: { alTerminar: () => void; alEscape: () => void }) {
   return (
     <div className="mx-auto mb-3 max-w-[1180px]">
-      <NucleoBuscador escapeBorra alTerminar={alTerminar} alEscape={alTerminar} />
+      <NucleoBuscador escapeBorra alTerminar={alTerminar} alEscape={alEscape} />
     </div>
   );
 }

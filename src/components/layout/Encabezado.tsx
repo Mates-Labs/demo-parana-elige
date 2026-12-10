@@ -100,7 +100,13 @@ export function Encabezado() {
           aria-label="Principal"
           className="absolute inset-x-0 top-full border-b border-linea bg-cal px-4 pt-3 pb-5 shadow-flotante motion-safe:animate-[aparecer_160ms_var(--ease-salida)] lg:hidden max-h-[calc(100svh-var(--alto-cabecera))] overflow-y-auto overscroll-contain"
         >
-          <BuscadorMovil alTerminar={() => setAbiertoEn(null)} />
+          <BuscadorMovil
+            alTerminar={() => setAbiertoEn(null)}
+            alEscape={() => {
+              setAbiertoEn(null);
+              requestAnimationFrame(() => boton.current?.focus());
+            }}
+          />
           <ul className="mx-auto flex max-w-[1180px] flex-col gap-1.5">
             {LINKS.map((l) => {
               const activo = l.activo(pathname);
