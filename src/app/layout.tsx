@@ -52,7 +52,13 @@ export const metadata: Metadata = {
   description: "Votá tus lugares favoritos de Paraná: comidas, paisajes, lugares y salidas.",
   applicationName: NOMBRE_SITIO,
   manifest: "/manifest.webmanifest",
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
   appleWebApp: { capable: true, title: NOMBRE_SITIO, statusBarStyle: "default" },
   // Base para las páginas que no arman sus propios metadatos sociales
   // (las que sí, usan metadatosPagina de @/lib/seo, con canonical incluido).
