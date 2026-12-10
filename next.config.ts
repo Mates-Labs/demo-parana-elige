@@ -27,6 +27,31 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async headers() {
+    return [
+      {
+        // Service worker: nunca en caché del navegador ni de la CDN, para que las actualizaciones lleguen.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
+        // Manifest de la PWA: se revalida siempre (nombre, colores e íconos pueden cambiar).
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+      {
+        // Página sin conexión: es lo que precachea el service worker, tiene que estar siempre fresca.
+        source: "/offline.html",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+    ];
+  },
   images: {
     // next/image se niega a optimizar imágenes de IPs privadas (127.0.0.1) salvo que se permita:
     // solo en desarrollo, con Supabase local.
