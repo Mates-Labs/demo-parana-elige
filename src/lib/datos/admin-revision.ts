@@ -17,6 +17,11 @@ export type EstadoResena = "pendiente" | "publicada" | "rechazada" | "oculta";
 
 export type ResenaAdmin = {
   id: string;
+  /** Recomienda / no recomienda (reseñas por recomendación, migración 15). */
+  recomienda: boolean;
+  /** Hasta 3 aspectos (atencion, precio, ambiente, calidad, limpieza, rapidez). */
+  aspectos: string[];
+  /** @deprecated Ya no se piden estrellas: 0 si la reseña no tiene (todas las nuevas). La UI debe usar `recomienda`. */
   estrellas: number;
   texto: string | null;
   estado: EstadoResena;
@@ -31,7 +36,7 @@ export async function obtenerResenasAdmin(estado: EstadoResena = "pendiente"): P
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("resenas")
-    .select("id, estrellas, texto, estado, motivo_rechazo, creado_en, lugares (id, slug, nombre), perfiles!resenas_usuario_id_fkey (id, nombre)")
+    .select("id, recomienda, aspectos, estrellas, texto, estado, motivo_rechazo, creado_en, lugares (id, slug, nombre), perfiles!resenas_usuario_id_fkey (id, nombre)")
     .eq("estado", estado)
     .order("creado_en", { ascending: estado === "pendiente" })
     .limit(200);
@@ -42,7 +47,9 @@ export async function obtenerResenasAdmin(estado: EstadoResena = "pendiente"): P
   type Lug = { id: string; slug: string; nombre: string };
   type Fila = {
     id: string;
-    estrellas: number;
+    recomienda: boolean;
+    aspectos: string[] | null;
+    estrellas: number | null;
     texto: string | null;
     estado: EstadoResena;
     motivo_rechazo: string | null;
@@ -52,7 +59,9 @@ export async function obtenerResenasAdmin(estado: EstadoResena = "pendiente"): P
   };
   return (data as unknown as Fila[]).map((f) => ({
     id: f.id,
-    estrellas: f.estrellas,
+    recomienda: f.recomienda,
+    aspectos: f.aspectos ?? [],
+    estrellas: f.estrellas ?? 0,
     texto: f.texto,
     estado: f.estado,
     motivoRechazo: f.motivo_rechazo,
@@ -122,17 +131,17 @@ export async function obtenerReportesAdmin(estado: EstadoReporte = "abierto"): P
   const idsLugares = idsDe("lugar");
   const [resenas, fotos, lugares] = await Promise.all([
     idsResenas.length
-      ? supabase.from("resenas").select("id, texto, estrellas, estado, lugares (nombre, slug)").in("id", idsResenas)
+      ? supabase.from("resenas").select("id, texto, recomienda, estado, lugares (nombre, slug)").in("id", idsResenas)
       : Promise.resolve({ data: [] }),
     idsFotos.length ? supabase.from("fotos").select("id, ruta, estado, lugares (nombre, slug)").in("id", idsFotos) : Promise.resolve({ data: [] }),
     idsLugares.length ? supabase.from("lugares").select("id, nombre, slug, estado").in("id", idsLugares) : Promise.resolve({ data: [] }),
   ]);
 
   const mapa = new Map<string, NonNullable<ReporteAdmin["objetivo"]>>();
-  for (const r of (resenas.data ?? []) as unknown as { id: string; texto: string | null; estrellas: number; estado: string; lugares: Rel | Rel[] | null }[]) {
+  for (const r of (resenas.data ?? []) as unknown as { id: string; texto: string | null; recomienda: boolean; estado: string; lugares: Rel | Rel[] | null }[]) {
     const l = uno(r.lugares);
     mapa.set(`resena:${r.id}`, {
-      titulo: `Reseña de ${r.estrellas} ${r.estrellas === 1 ? "estrella" : "estrellas"} en ${l?.nombre ?? "un lugar"}`,
+      titulo: `Reseña (${r.recomienda ? "lo recomienda" : "no lo recomienda"}) en ${l?.nombre ?? "un lugar"}`,
       texto: r.texto,
       estadoActual: r.estado,
       url: null,
@@ -187,9 +196,13 @@ export type EstadoSolicitud = "pendiente" | "aprobada" | "rechazada";
 export type SolicitudAdmin = {
   id: string;
   tipo: "reclamo" | "correccion" | "baja";
+  /** Relación declarada en el reclamo (duenio, encargado, empleado, otro). Es el rol público si se aprueba (empleado y otro quedan como encargado). */
   relacion: string | null;
   mensaje: string;
   prueba: string | null;
+  /** Teléfono o correo para verificar el reclamo (solo reclamos; se anula 30 días después de resolver). Dato personal: no se muestra fuera del admin. */
+  contacto: string | null;
+  /** Valores en texto; "horarios" viene resumido ("Lun 09:00-13:00; ...") y vacío = borrar todos los tramos. */
   cambios: Record<string, string>;
   estado: EstadoSolicitud;
   notaAdmin: string | null;
@@ -198,7 +211,23 @@ export type SolicitudAdmin = {
   /** Valores actuales de los campos que piden cambiar (para ver el antes y el después). */
   lugarActual: Record<string, string | null>;
   solicitante: Persona | null;
+  /** La persona ya es responsable verificada de ese lugar (una corrección suya con horarios es una "edición del dueño"). */
+  solicitanteEsResponsable: boolean;
+  /** El lugar ya tiene la insignia: rol público actual (null si no está verificado). */
+  lugarVerificadoPor: "duenio" | "encargado" | null;
+  /** Otros reclamos del mismo lugar del mismo listado (disputas), para decidir con contexto. */
+  otrosReclamos: { id: string; solicitante: string | null; relacion: string | null; estado: EstadoSolicitud }[];
 };
+
+const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+/** "Lun 09:00-13:00; Lun 17:00-21:00" (vacío si no hay tramos). */
+function resumenHorarios(tramos: { dia: number; abre: string; cierra: string }[]): string {
+  return [...tramos]
+    .sort((a, b) => a.dia - b.dia || a.abre.localeCompare(b.abre))
+    .map((t) => `${DIAS[t.dia] ?? t.dia} ${t.abre.slice(0, 5)}-${t.cierra.slice(0, 5)}`)
+    .join("; ");
+}
 
 export async function obtenerSolicitudesAdmin(estado: EstadoSolicitud = "pendiente"): Promise<SolicitudAdmin[] | null> {
   const supabase = await clienteAdmin();
@@ -206,7 +235,7 @@ export async function obtenerSolicitudesAdmin(estado: EstadoSolicitud = "pendien
   const { data, error } = await supabase
     .from("solicitudes_lugar")
     .select(
-      "id, tipo, relacion, mensaje, prueba, cambios, estado, nota_admin, creado_en, lugares (id, slug, nombre, estado, direccion, barrio, telefono, whatsapp, instagram, web), perfiles!solicitudes_lugar_usuario_id_fkey (id, nombre)",
+      "id, tipo, relacion, mensaje, prueba, contacto, cambios, estado, nota_admin, creado_en, lugares (id, slug, nombre, estado, direccion, barrio, telefono, whatsapp, instagram, web, horario_nota, verificado_por_rol, verificado_en, horarios_lugar (dia, abre, cierra)), perfiles!solicitudes_lugar_usuario_id_fkey (id, nombre)",
     )
     .eq("estado", estado)
     .order("creado_en", { ascending: estado === "pendiente" })
@@ -215,36 +244,69 @@ export async function obtenerSolicitudesAdmin(estado: EstadoSolicitud = "pendien
     console.error("[datos/admin] solicitudes:", error.message);
     return null;
   }
-  type Lug = { id: string; slug: string; nombre: string; estado: EstadoModeracion } & Record<string, string | null>;
+  type Tramo = { dia: number; abre: string; cierra: string };
+  type Lug = { id: string; slug: string; nombre: string; estado: EstadoModeracion; horarios_lugar: Tramo[] | null; verificado_en: string | null } & Record<string, unknown>;
   type Fila = {
     id: string;
     tipo: SolicitudAdmin["tipo"];
     relacion: string | null;
     mensaje: string;
     prueba: string | null;
-    cambios: Record<string, string> | null;
+    contacto: string | null;
+    cambios: Record<string, unknown> | null;
     estado: EstadoSolicitud;
     nota_admin: string | null;
     creado_en: string;
     lugares: Lug | Lug[] | null;
     perfiles: Persona | Persona[] | null;
   };
-  return (data as unknown as Fila[]).map((f) => {
+  const filas = data as unknown as Fila[];
+
+  // ¿Quién ya es responsable de los lugares del listado? (una sola consulta)
+  const idsLugares = [...new Set(filas.map((f) => uno(f.lugares)?.id).filter((x): x is string => Boolean(x)))];
+  const responsables = new Set<string>();
+  if (idsLugares.length > 0) {
+    const { data: filasResp } = await supabase.from("lugar_responsables").select("lugar_id, usuario_id").in("lugar_id", idsLugares);
+    for (const r of (filasResp ?? []) as { lugar_id: string; usuario_id: string }[]) responsables.add(`${r.lugar_id}:${r.usuario_id}`);
+  }
+
+  return filas.map((f) => {
     const l = uno(f.lugares);
-    const cambios = f.cambios ?? {};
+    const p = uno(f.perfiles);
+    const crudos = f.cambios ?? {};
+    const cambios: Record<string, string> = {};
+    for (const [k, v] of Object.entries(crudos)) {
+      cambios[k] = k === "horarios" && Array.isArray(v) ? resumenHorarios(v as Tramo[]) : typeof v === "string" ? v : String(v ?? "");
+    }
+    const valorActual = (k: string): string | null => {
+      if (!l) return null;
+      if (k === "horarios") return resumenHorarios(l.horarios_lugar ?? []) || null;
+      const v = l[k];
+      return typeof v === "string" ? v : null;
+    };
+    const rolVerificado = l?.verificado_en ? (l.verificado_por_rol === "duenio" ? "duenio" : "encargado") : null;
     return {
       id: f.id,
       tipo: f.tipo,
       relacion: f.relacion,
       mensaje: f.mensaje,
       prueba: f.prueba,
+      contacto: f.contacto,
       cambios,
       estado: f.estado,
       notaAdmin: f.nota_admin,
       creadoEn: f.creado_en,
       lugar: l ? { id: l.id, slug: l.slug, nombre: l.nombre, estado: l.estado } : null,
-      lugarActual: l ? Object.fromEntries(Object.keys(cambios).map((k) => [k, l[k] ?? null])) : {},
-      solicitante: uno(f.perfiles),
+      lugarActual: l ? Object.fromEntries(Object.keys(cambios).map((k) => [k, valorActual(k)])) : {},
+      solicitante: p,
+      solicitanteEsResponsable: Boolean(l && p && responsables.has(`${l.id}:${p.id}`)),
+      lugarVerificadoPor: rolVerificado as "duenio" | "encargado" | null,
+      otrosReclamos:
+        f.tipo === "reclamo" && l
+          ? filas
+              .filter((o) => o.id !== f.id && o.tipo === "reclamo" && uno(o.lugares)?.id === l.id)
+              .map((o) => ({ id: o.id, solicitante: uno(o.perfiles)?.nombre ?? null, relacion: o.relacion, estado: o.estado }))
+          : [],
     };
   });
 }
