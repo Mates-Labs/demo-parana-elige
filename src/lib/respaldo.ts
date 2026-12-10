@@ -44,7 +44,12 @@ export const TABLAS: DefTabla[] = [
   { nombre: "conteo_votos", clave: ["temporada_id", "categoria_id", "lugar_id"], columnas: "*" },
   { nombre: "resenas", clave: ["id"], columnas: "*" },
   { nombre: "reportes", clave: ["id"], columnas: "*" },
-  { nombre: "solicitudes_lugar", clave: ["id"], columnas: "*" },
+  {
+    nombre: "solicitudes_lugar",
+    clave: ["id"],
+    // Lista explícita: sin "contacto" (teléfono o correo del reclamo; se anula a los 30 días de resolver).
+    columnas: "id, lugar_id, usuario_id, tipo, relacion, mensaje, prueba, cambios, estado, nota_admin, resuelto_por, resuelto_en, creado_en",
+  },
   { nombre: "auditoria", clave: ["id"], columnas: "*" },
   { nombre: "ajustes_antifraude", clave: ["id"], columnas: "*" },
   { nombre: "ajustes_resenas", clave: ["id"], columnas: "*" },
