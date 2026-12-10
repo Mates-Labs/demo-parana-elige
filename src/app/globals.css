@@ -90,6 +90,16 @@ html {
   scroll-padding-top: 4.5rem;
 }
 
+/* Altura real del encabezado: única fuente para el header y para vistas que ocupan "el resto" de la pantalla. */
+:root {
+  --alto-cabecera: 4.5rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --alto-cabecera: 6rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;

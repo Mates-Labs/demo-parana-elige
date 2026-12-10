@@ -50,7 +50,7 @@ export function Encabezado() {
 
   return (
     <header ref={cabecera} className="relative z-40 bg-cal">
-      <Contenedor className="flex h-[4.5rem] items-center justify-between gap-2 border-b min-[380px]:gap-3 border-linea/70 lg:h-24">
+      <Contenedor className="flex h-[var(--alto-cabecera)] items-center justify-between gap-2 border-b min-[380px]:gap-3 border-linea/70">
         <Link href="/" aria-label="Paraná Elige, ir al inicio" className="-m-1 shrink-0 rounded-medio p-1">
           <Logo />
         </Link>
