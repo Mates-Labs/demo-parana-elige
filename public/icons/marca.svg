@@ -1,7 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 52">
-  <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill="#f26422"/>
-  <circle cx="22" cy="22" r="7.5" fill="#fff"/>
-  <g fill="#f7b32b" stroke="#f7b32b" stroke-width="1.2" stroke-linejoin="round">
-    <path d="M10 8 6 1l6 3 4-5 3 6 2-6 3 6 4-3 -1 8Z" transform="translate(5 0) scale(.82)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 20 320 482">
+  <defs>
+    <linearGradient id="pin" x1="0" y1="118" x2="0" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8a42"/>
+      <stop offset="1" stop-color="#f2602a"/>
+    </linearGradient>
+    <linearGradient id="oro" x1="0" y1="42" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd54a"/>
+      <stop offset="1" stop-color="#ffbb14"/>
+    </linearGradient>
+  </defs>
+  <path d="M166 64 212 110 256 42 300 110 346 64 340 160H172Z" fill="url(#oro)" stroke="#e69800" stroke-width="9" stroke-linejoin="round"/>
+  <g fill="#ffd548" stroke="#f0a800" stroke-width="4">
+    <circle cx="166" cy="64" r="14"/>
+    <circle cx="256" cy="42" r="14"/>
+    <circle cx="346" cy="64" r="14"/>
   </g>
+  <path d="M256 492C300 430 406 340 406 268a150 150 0 0 0-300 0c0 72 106 162 150 224Z" fill="url(#pin)"/>
+  <circle cx="256" cy="270" r="58" fill="#fff"/>
 </svg>
