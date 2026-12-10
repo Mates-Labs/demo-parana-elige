@@ -16,6 +16,7 @@ export function urlCanonica(ruta: string): string {
 export function textoCompartirRanking({ categoria, top }: { categoria: string; top: string[] }): string {
   const nombres = top.slice(0, 3);
   if (nombres.length === 0) return `Elegí lo mejor de ${categoria} en Paraná.`;
+  if (nombres.length === 1) return `El favorito de ${categoria} en Paraná es ${nombres[0]}. Votá el tuyo en Paraná Elige.`;
   const lista = nombres.map((n, i) => `${i + 1}. ${n}`).join(", ");
   return `Top ${nombres.length} de ${categoria} en Paraná: ${lista}. Votá el tuyo en Paraná Elige.`;
 }
