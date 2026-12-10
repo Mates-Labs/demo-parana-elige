@@ -8,11 +8,13 @@
 
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
+import { BotonCompartir } from "@/components/compartir/BotonCompartir";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
+import { textoCompartirRanking } from "@/lib/compartir";
 import type { EntradaIndice } from "@/lib/datos/lugares";
 import { normalizar } from "@/lib/texto";
 import type { RankingCategoria } from "@/lib/tipos";
@@ -102,6 +104,12 @@ export function ExploradorRanking({
                 </>
               )}
             </p>
+            <BotonCompartir
+              className="mt-3"
+              titulo={categoria.titulo}
+              texto={textoCompartirRanking({ categoria: categoria.nombre, top: puestos.filter((p) => p.votos > 0).slice(0, 3).map((p) => p.lugar.nombre) })}
+              ruta={`/ranking/${categoria.slug}`}
+            />
           </div>
           <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
             <IlustracionSeccion slug={categoria.slug} seccion={categoria.seccion_slug} className="h-20 w-auto" />
