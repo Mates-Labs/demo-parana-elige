@@ -23,6 +23,7 @@ export default async function PaginaAdmin() {
     { href: "/admin/reportes", texto: "Reportes abiertos", cantidad: resumen.reportes_abiertos, icono: "escudo" },
     { href: "/admin/solicitudes", texto: "Solicitudes de dueños", cantidad: resumen.solicitudes_pendientes, icono: "usuario" },
     { href: "/admin/alertas", texto: "Alertas de votos", cantidad: resumen.alertas_abiertas, icono: "alerta" },
+    { href: "/admin/errores", texto: "Errores nuevos (24 h)", cantidad: resumen.errores_nuevos, icono: "alerta" },
   ];
   const totalPendiente = pendientes.reduce((s, p) => s + p.cantidad, 0);
 
@@ -46,6 +47,15 @@ export default async function PaginaAdmin() {
         <Numero etiqueta="Lugares publicados" valor={resumen.lugares_aprobados} />
         <Numero etiqueta="Votos anulados" valor={resumen.votos_anulados} />
       </section>
+
+      {resumen.errores_nuevos > 0 && (
+        <Aviso tono="error">
+          {resumen.errores_nuevos === 1 ? "Hay 1 error nuevo" : `Hay ${resumen.errores_nuevos} errores nuevos`} en las últimas 24 horas.{" "}
+          <Link href="/admin/errores" className="inline-flex min-h-11 items-center font-bold underline underline-offset-2">
+            Revisar errores
+          </Link>
+        </Aviso>
+      )}
 
       <UsoEspacio uso={uso} />
 
