@@ -3,14 +3,13 @@
 
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Atkinson_Hyperlegible_Next, Plus_Jakarta_Sans, Roboto } from "next/font/google";
 import { Encabezado } from "@/components/layout/Encabezado";
 import { Pie } from "@/components/layout/Pie";
 import { SesionProvider } from "@/components/auth/SesionProvider";
 import { ProveedorParticipacion } from "@/components/participacion/Participacion";
 import { CapturaErrores } from "@/components/sistema/CapturaErrores";
+import { MedicionWeb } from "@/components/sistema/MedicionWeb";
 import { RegistrarSW } from "@/components/sistema/RegistrarSW";
 import { ProveedorToasts } from "@/components/ui/Toasts";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
@@ -106,8 +105,7 @@ export default async function LayoutRaiz({ children }: LayoutProps<"/">) {
         </ProveedorToasts>
         <CapturaErrores />
         <RegistrarSW />
-        <Analytics />
-        <SpeedInsights />
+        <MedicionWeb />
       </body>
     </html>
   );
