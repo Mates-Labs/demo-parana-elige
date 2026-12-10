@@ -30,7 +30,6 @@ const MARINO = "#131e30";
 const LAPACHO = "#f26422";
 const LAPACHO_TEXTO = "#b9430c"; // legible sobre crema/durazno en tamaños chicos
 const DURAZNO = "#fcebd9";
-const SOL = "#f7b32b";
 const MUSGO = "#565d6e";
 
 const LEMA = "Votá y descubrí lo mejor de Paraná";
@@ -46,13 +45,28 @@ const lienzo: CSSProperties = {
   position: "relative",
 };
 
-/** Pin con corona (versión simplificada del logo; se actualiza junto con la marca). */
+/** Pin con corona: el mismo vector que public/icons/marca.svg (marca nueva), con ids propios para Satori. */
 function Pin({ ancho }: { ancho: number }) {
+  // `ancho` conserva la escala histórica (alto = ancho * 52 / 44); el vector nuevo es más angosto.
+  const alto = Math.round((ancho * 52) / 44);
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={ancho} height={Math.round((ancho * 52) / 44)} viewBox="0 0 44 52">
-      <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill={LAPACHO} />
-      <circle cx="22" cy="22" r="7.5" fill="#ffffff" />
-      <path d="M10 8 6 1l6 3 4-5 3 6 2-6 3 6 4-3-1 8Z" transform="translate(5 0) scale(.82)" fill={SOL} stroke={SOL} strokeWidth="1.2" strokeLinejoin="round" />
+    <svg xmlns="http://www.w3.org/2000/svg" width={Math.round((alto * 320) / 482)} height={alto} viewBox="96 20 320 482">
+      <defs>
+        <linearGradient id="og-pin" x1="0" y1="118" x2="0" y2="492" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ff8a42" />
+          <stop offset="1" stopColor="#f2602a" />
+        </linearGradient>
+        <linearGradient id="og-oro" x1="0" y1="42" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffd54a" />
+          <stop offset="1" stopColor="#ffbb14" />
+        </linearGradient>
+      </defs>
+      <path d="M166 64 212 110 256 42 300 110 346 64 340 160H172Z" fill="url(#og-oro)" stroke="#e69800" strokeWidth="9" strokeLinejoin="round" />
+      <circle cx="166" cy="64" r="14" fill="#ffd548" stroke="#f0a800" strokeWidth="4" />
+      <circle cx="256" cy="42" r="14" fill="#ffd548" stroke="#f0a800" strokeWidth="4" />
+      <circle cx="346" cy="64" r="14" fill="#ffd548" stroke="#f0a800" strokeWidth="4" />
+      <path d="M256 492C300 430 406 340 406 268a150 150 0 0 0-300 0c0 72 106 162 150 224Z" fill="url(#og-pin)" />
+      <circle cx="256" cy="270" r="58" fill="#ffffff" />
     </svg>
   );
 }

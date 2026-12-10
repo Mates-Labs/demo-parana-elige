@@ -1,7 +1,7 @@
 // Ilustraciones vectoriales flat, hechas a medida para Paraná Elige.
 // Todas son decorativas (aria-hidden): el texto de cada tarjeta ya dice lo que son.
 
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 
 type Props = SVGProps<SVGSVGElement>;
 
@@ -34,15 +34,29 @@ export function PinCorona({ corona = "#fff", className, ...rest }: Props & { cor
   );
 }
 
-/** Marca del logo: pin naranja con corona amarilla asomando. */
+/** Marca del logo: pin naranja con degradé, círculo blanco y corona dorada atrás (mismo vector que public/icons/marca.svg). */
 export function MarcaLogo({ className, ...rest }: Props) {
+  const id = useId();
   return (
-    <svg viewBox="0 0 44 52" aria-hidden="true" className={className} {...rest}>
-      <path d="M22 50C12 37 4 29 4 21a18 18 0 1 1 36 0c0 8-8 16-18 29Z" fill={CORAL} />
-      <circle cx="22" cy="22" r="7.5" fill="#fff" />
-      <g fill={SOL} stroke={SOL} strokeWidth="1.2" strokeLinejoin="round">
-        <path d="M10 8 6 1l6 3 4-5 3 6 2-6 3 6 4-3 -1 8Z" transform="translate(5 0) scale(.82)" />
+    <svg viewBox="96 20 320 482" aria-hidden="true" className={className} {...rest}>
+      <defs>
+        <linearGradient id={`${id}-pin`} x1="0" y1="118" x2="0" y2="492" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ff8a42" />
+          <stop offset="1" stopColor="#f2602a" />
+        </linearGradient>
+        <linearGradient id={`${id}-oro`} x1="0" y1="42" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffd54a" />
+          <stop offset="1" stopColor="#ffbb14" />
+        </linearGradient>
+      </defs>
+      <path d="M166 64 212 110 256 42 300 110 346 64 340 160H172Z" fill={`url(#${id}-oro)`} stroke="#e69800" strokeWidth="9" strokeLinejoin="round" />
+      <g fill="#ffd548" stroke="#f0a800" strokeWidth="4">
+        <circle cx="166" cy="64" r="14" />
+        <circle cx="256" cy="42" r="14" />
+        <circle cx="346" cy="64" r="14" />
       </g>
+      <path d="M256 492C300 430 406 340 406 268a150 150 0 0 0-300 0c0 72 106 162 150 224Z" fill={`url(#${id}-pin)`} />
+      <circle cx="256" cy="270" r="58" fill="#fff" />
     </svg>
   );
 }
@@ -103,17 +117,27 @@ export function OlaPie({ className, ...rest }: Props) {
    Hero: la costanera y el puente sobre el Paraná
 ---------------------------------------------------------------------------- */
 
-// Anclajes de los cables de cada pilón sobre el tablero
-const CABLES_A = Array.from({ length: 13 }, (_, i) => 212 + i * 13);
-const CABLES_B = Array.from({ length: 13 }, (_, i) => 472 + i * 13);
+// Torres del puente (centro x) y anclajes de los cables sobre el tablero: simétricos respecto de cada torre
+const TORRE_A = 292;
+const TORRE_B = 552;
+const CABLES_A = Array.from({ length: 13 }, (_, i) => TORRE_A - 78 + i * 13);
+const CABLES_B = Array.from({ length: 13 }, (_, i) => TORRE_B - 78 + i * 13);
+const TABLERO_Y = 296; // cara superior del tablero (línea horizontal continua)
+
+// Senda de la costanera: el borde del río es una recta con pendiente fija; baranda y banco la siguen
+const PENDIENTE = 0.26;
+const bordeSenda = (x: number) => 540 - (x - 400) * PENDIENTE;
+const POSTES = Array.from({ length: 9 }, (_, i) => 436 + i * 56);
 
 function Pajaro({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return <path d="M0 0q9-9 18 0q9-9 18 0" transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke="#2b3550" strokeWidth="3" strokeLinecap="round" />;
 }
 
+/** Arbusto con sombra de contacto: la base queda apoyada en el césped. */
 function Arbusto({ x, y, w = 1, c = "#6fa05a", d = "#5a9049" }: { x: number; y: number; w?: number; c?: string; d?: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${w})`}>
+      <ellipse cx="0" cy="22" rx="52" ry="8" fill="#3f7237" opacity=".35" />
       <ellipse cx="0" cy="0" rx="46" ry="26" fill={d} />
       <ellipse cx="-18" cy="-10" rx="30" ry="22" fill={c} />
       <ellipse cx="20" cy="-8" rx="28" ry="20" fill={c} />
@@ -123,97 +147,121 @@ function Arbusto({ x, y, w = 1, c = "#6fa05a", d = "#5a9049" }: { x: number; y: 
 }
 
 export function IlustracionPuente({ className, ...rest }: Props) {
+  const id = useId();
+  const clip = `${id}-blob`;
   return (
     <svg viewBox="0 -50 860 590" aria-hidden="true" className={className} {...rest}>
       <defs>
-        <clipPath id="hero-blob">
+        <clipPath id={clip}>
           <path d="M34 350C10 270 60 212 140 200 150 108 250 64 330 92 372 24 500 22 548 94 612 74 696 92 742 150L828 150Q860 150 860 182V504Q860 540 824 540H96C28 540 58 430 34 350Z" />
         </clipPath>
-        <linearGradient id="hero-cielo" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-cielo`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#a9d4f2" />
           <stop offset="1" stopColor="#d9eefb" />
         </linearGradient>
-        <linearGradient id="hero-rio" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-rio`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#a5d3f0" />
           <stop offset="1" stopColor="#7cb9e4" />
         </linearGradient>
+        <linearGradient id={`${id}-pin`} x1="0" y1="118" x2="0" y2="492" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ff8a42" />
+          <stop offset="1" stopColor="#f2602a" />
+        </linearGradient>
+        <linearGradient id={`${id}-oro`} x1="0" y1="42" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffd54a" />
+          <stop offset="1" stopColor="#ffbb14" />
+        </linearGradient>
       </defs>
 
-      <g clipPath="url(#hero-blob)">
-        <rect width="860" height="540" fill="url(#hero-cielo)" />
-        {/* nubes */}
+      <g clipPath={`url(#${clip})`}>
+        <rect width="860" height="540" fill={`url(#${id}-cielo)`} />
+        {/* nubes (lejos del pin y de las torres) */}
         <g fill="#fff" opacity=".95">
-          <path d="M230 170c0-22 22-34 40-26 8-20 40-22 52-2 22-4 40 10 38 28Z" />
-          <path d="M470 150c2-16 20-26 36-18 10-16 36-16 44 2 16-2 30 8 28 16Z" opacity=".85" />
+          <path d="M230 170c0-22 22-34 40-26 8-20 40-22 52-2 22-4 40 10 38 28Z" transform="translate(-70 -34)" />
+          <path d="M470 150c2-16 20-26 36-18 10-16 36-16 44 2 16-2 30 8 28 16Z" opacity=".85" transform="translate(72 -42)" />
           <path d="M120 250c0-12 14-20 26-14 6-12 26-12 32 2 14-2 22 6 20 12Z" opacity=".7" />
         </g>
 
-        {/* orilla lejana */}
-        <path d="M60 322c30-16 64-12 92-4 30-14 66-14 96-2 40-14 80-8 120-2 60-10 120-8 180 0 70-10 130-6 312-14V338H60Z" fill="#8bba76" />
-        <path d="M60 336c50-10 110-6 160 0 80-8 160-6 240-2 120 2 220-6 400-2V350H60Z" fill="#6fa05a" />
+        {/* orilla lejana: de lado a lado, por detrás del tablero */}
+        <path d="M-20 322C30 306 70 308 112 318 150 304 200 306 240 316 300 304 360 308 420 316 500 304 580 308 660 316 740 306 800 308 880 314V346H-20Z" fill="#8bba76" />
+        <path d="M-20 336C60 328 140 332 220 337 340 330 460 334 560 337 680 332 780 334 880 336V352H-20Z" fill="#6fa05a" />
 
         {/* río */}
-        <rect x="0" y="340" width="860" height="200" fill="url(#hero-rio)" />
+        <rect x="0" y="344" width="860" height="200" fill={`url(#${id}-rio)`} />
         <g stroke="#d3ebfa" strokeWidth="3" strokeLinecap="round" opacity=".85">
-          <path d="M120 372h60M240 392h90M420 366h70M560 384h96M180 424h110M360 440h90" />
+          <path d="M96 376h60M236 396h90M470 372h70M590 392h96M170 428h110M360 444h90" />
         </g>
-        {/* reflejos del puente */}
-        <g stroke="#8d8aa3" strokeWidth="6" strokeLinecap="round" opacity=".35">
-          <path d="M300 352v70M380 352v56M520 352v76M600 352v60" />
+        {/* reflejos: el tablero y las torres espejados bajo el agua, en la misma vertical que el original */}
+        <g stroke="#8d8aa3" strokeLinecap="round" opacity=".3">
+          <path d="M20 392h820" strokeWidth="5" strokeDasharray="70 16 44 22" />
+          <path d={`M${TORRE_A - 24} 386 ${TORRE_A} 470M${TORRE_A + 24} 386 ${TORRE_A + 2} 470M${TORRE_B - 24} 386 ${TORRE_B} 470M${TORRE_B + 24} 386 ${TORRE_B + 2} 470`} strokeWidth="6" strokeDasharray="26 10 18 10" />
+          <path d="M150 366v26M422 366v26M700 366v26" strokeWidth="6" />
         </g>
 
-        {/* puente atirantado */}
+        {/* puente atirantado: todo apoyado en un tablero horizontal continuo */}
         <g>
-          {/* cables */}
+          {/* cables: nacen en la cima de cada torre y se anclan sobre el tablero, simétricos */}
           <g stroke="#9490aa" strokeWidth="1.6" strokeLinecap="round">
             {CABLES_A.map((x) => (
-              <path key={`a${x}`} d={`M292 198 L${x} 304`} />
+              <path key={`a${x}`} d={`M${TORRE_A} 198 L${x} ${TABLERO_Y + 3}`} />
             ))}
             {CABLES_B.map((x) => (
-              <path key={`b${x}`} d={`M552 198 L${x} 304`} />
+              <path key={`b${x}`} d={`M${TORRE_B} 198 L${x} ${TABLERO_Y + 3}`} />
             ))}
           </g>
-          {/* tablero */}
-          <path d="M60 300h800v11H60Z" fill="#5f5e72" />
-          <path d="M60 311h800v4H60Z" fill="#4a4a5e" />
-          <g fill="#7c7a90">
-            <path d="M178 315h8v28h-8ZM418 315h8v28h-8ZM690 315h8v28h-8Z" />
-          </g>
-          {/* pilones */}
+          {/* torres en A, con el pie escondido detrás del tablero */}
           <g stroke="#8e8aa3" strokeLinecap="round" fill="none">
-            <path d="M268 318 290 188M316 318 294 188" strokeWidth="11" />
-            <path d="M528 318 550 188M576 318 554 188" strokeWidth="11" />
+            <path d={`M${TORRE_A - 24} 304 ${TORRE_A - 2} 188M${TORRE_A + 24} 304 ${TORRE_A + 2} 188`} strokeWidth="11" />
+            <path d={`M${TORRE_B - 24} 304 ${TORRE_B - 2} 188M${TORRE_B + 24} 304 ${TORRE_B + 2} 188`} strokeWidth="11" />
           </g>
-          <path d="M284 218h16M544 218h16" stroke="#8e8aa3" strokeWidth="8" strokeLinecap="round" />
-          {/* reflejo de pilones */}
-          <path d="M268 346 280 410M316 346 304 410M528 346 540 416M576 346 564 416" stroke="#8e8aa3" strokeWidth="6" strokeLinecap="round" opacity=".28" />
+          <path d={`M${TORRE_A - 8} 220h16M${TORRE_B - 8} 220h16`} stroke="#8e8aa3" strokeWidth="8" strokeLinecap="round" />
+          {/* pilas bajo el tablero, hundidas en el agua */}
+          <g fill="#7c7a90">
+            <path d="M145 306h10v56h-10ZM417 306h10v56h-10ZM695 306h10v56h-10Z" />
+          </g>
+          <g stroke="#e3f2fb" strokeWidth="3" strokeLinecap="round" opacity=".9" fill="none">
+            <path d="M134 362q16 5 32 0M406 362q16 5 32 0M684 362q16 5 32 0" />
+          </g>
+          {/* tablero */}
+          <path d={`M-20 ${TABLERO_Y}h900v11h-900Z`} fill="#5f5e72" />
+          <path d={`M-20 ${TABLERO_Y + 11}h900v4h-900Z`} fill="#4a4a5e" />
+          <path d={`M-20 ${TABLERO_Y}h900v2.5h-900Z`} fill="#7c7a90" />
         </g>
 
-        {/* orilla de primer plano */}
-        <path d="M30 470C110 420 250 424 380 462c20 6 34 38 60 78H96C40 540 40 500 30 470Z" fill="#78ac64" />
-        <path d="M30 500c90-24 220-18 330 12l30 28H96C50 540 36 520 30 500Z" fill="#6aa056" />
-        {/* vegetación de la orilla izquierda */}
-        <Arbusto x={120} y={452} w={1.15} />
-        <Arbusto x={232} y={462} w={1.05} c="#79ac64" d="#5e9650" />
-        <Arbusto x={332} y={486} w={0.95} />
-        <Arbusto x={70} y={506} w={1.2} c="#5f9a4e" d="#4b8040" />
+        {/* orilla de primer plano: césped que sigue hasta la costanera */}
+        <path d="M-20 476C70 430 250 424 380 458 470 482 600 438 880 388V560H-20Z" fill="#78ac64" />
+        <path d="M-20 510C90 486 230 486 340 512L372 560H-20Z" fill="#6aa056" />
+        <Arbusto x={120} y={462} w={1.15} />
+        <Arbusto x={232} y={470} w={1.05} c="#79ac64" d="#5e9650" />
+        <Arbusto x={334} y={496} w={0.95} />
+        <Arbusto x={70} y={512} w={1.2} c="#5f9a4e" d="#4b8040" />
 
-        {/* costanera: senda y baranda */}
-        <path d="M400 540C500 492 640 440 860 408V540Z" fill="#d9c3b3" />
-        <path d="M470 540C560 504 680 462 860 436V470C700 490 600 520 560 540Z" fill="#c9b09f" opacity=".65" />
-        <path d="M430 512c60-36 132-62 200-78" stroke="#8aa070" strokeWidth="10" strokeLinecap="round" fill="none" opacity=".0" />
-        {/* baranda */}
+        {/* costanera: senda en perspectiva, borde recto contra el río */}
+        <path d={`M400 560 L400 540 L880 ${bordeSenda(880)} V560Z`} fill="#d9c3b3" />
+        <path d={`M400 540 L880 ${bordeSenda(880)}`} stroke="#ece0d2" strokeWidth="7" strokeLinecap="butt" />
+        <g stroke="#c9b09f" strokeWidth="2.5" strokeLinecap="round" opacity=".7">
+          <path d={`M486 ${bordeSenda(486) + 30} L880 ${bordeSenda(880) + 30}`} />
+          <path d={`M580 ${bordeSenda(580) + 66} L880 ${bordeSenda(880) + 66}`} />
+        </g>
+
+        {/* baranda: postes verticales apoyados sobre el borde de la senda y rieles con la misma pendiente */}
         <g stroke="#1f2b44" strokeLinecap="round">
-          <path d="M452 468 708 376" strokeWidth="6" />
-          <path d="M452 484 708 392" strokeWidth="3" opacity=".6" />
-          <path d="M466 466v28M520 446v28M574 428v28M628 408v28M682 387v28" strokeWidth="6" />
+          <path d={`M${POSTES[0]} ${bordeSenda(POSTES[0]) - 34} L880 ${bordeSenda(880) - 34}`} strokeWidth="6" />
+          <path d={`M${POSTES[0]} ${bordeSenda(POSTES[0]) - 17} L880 ${bordeSenda(880) - 17}`} strokeWidth="3" opacity=".6" />
+          {POSTES.map((x) => (
+            <path key={x} d={`M${x} ${bordeSenda(x) - 36}V${bordeSenda(x) + 3}`} strokeWidth="6" />
+          ))}
         </g>
-        {/* pasto del borde del río */}
-        
+        {POSTES.map((x) => (
+          <ellipse key={`s${x}`} cx={x} cy={bordeSenda(x) + 4} rx="8" ry="2.4" fill="#8a7060" opacity=".35" />
+        ))}
+
+        {/* sombra del árbol sobre el césped */}
+        <ellipse cx="757" cy="434" rx="60" ry="9" fill="#3f7237" opacity=".3" />
       </g>
 
-      {/* árbol de la derecha (sobresale del recorte) */}
-      <path d="M744 430c4-60 2-130-4-190l24-4c2 66 2 130 6 194Z" fill="#7a4a2e" />
+      {/* árbol de la derecha (sobresale del recorte), con la base sobre el césped */}
+      <path d="M738 438c6-8 6-20 6-32 4-50 2-110-4-166l24-4c2 56 2 110 6 166 0 14 2 26 8 36Z" fill="#7a4a2e" />
       <path d="M744 330c-20-14-34-30-40-52M752 360c18-12 32-28 40-46" stroke="#7a4a2e" strokeWidth="9" strokeLinecap="round" fill="none" />
       <g>
         <circle cx="690" cy="190" r="62" fill="#6fa05a" />
@@ -225,41 +273,48 @@ export function IlustracionPuente({ className, ...rest }: Props) {
         <circle cx="690" cy="152" r="30" fill="#86b86f" opacity=".85" />
       </g>
 
-      {/* banco de madera */}
-      <g transform="translate(618 392)">
+      {/* banco de madera: en perspectiva con la senda, patas y sombra sobre el suelo */}
+      <g transform={`translate(536 ${bordeSenda(536) - 4}) skewY(-14.6)`}>
+        <ellipse cx="82" cy="78" rx="92" ry="6" fill="#8a7060" opacity=".3" />
+        <path d="M14 38h8l-4 38h-8ZM138 38h8l-4 38h-8Z" fill="#2a2f45" opacity=".7" transform="translate(10 -2)" />
         <path d="M8 0h140l4 12H4Z" fill="#b46a34" />
         <path d="M0 14h156l4 14H-2Z" fill="#a5612f" />
         <path d="M6 28h148v10H6Z" fill="#8a4f26" />
-        <g fill="#2a2f45">
-          <path d="M12 38h8l-6 38h-8ZM136 38h8l6 38h-8Z" />
-        </g>
+        <path d="M12 38h8l-6 40h-8ZM136 38h8l6 40h-8Z" fill="#2a2f45" />
         <path d="M2 4h4M2 20h4" stroke="#d6965c" strokeWidth="2" opacity=".6" />
       </g>
 
-      {/* pin gigante con corona */}
-      <g transform="translate(560 24)">
-        <g style={{ transformOrigin: "50% 100%" }} className="motion-safe:animate-[flotar_5s_ease-in-out_infinite]">
-          <path d="M0 232C-60 156 -92 118 -92 62a92 92 0 1 1 184 0c0 56-32 94-92 170Z" transform="translate(0 0)" fill={CORAL} />
-          <path d="M-66 52a66 66 0 0 1 48-60 88 88 0 0 0-48 60Z" fill="#fff" opacity=".2" />
-          <Corona x={0} y={70} s={1.45} />
-          <path d="M-4 232h8v86h-8Z" fill={NAVY} />
+      {/* pin con corona: centrado entre las dos torres, clavado sobre el tablero */}
+      <ellipse cx="422" cy={TABLERO_Y + 3} rx="16" ry="3.5" fill="#131e30" opacity=".35" />
+      <path d={`M419 244h6V${TABLERO_Y + 2}h-6Z`} fill={NAVY} />
+      <g transform="translate(422 262)">
+        <g className="motion-safe:animate-[flotar_5s_ease-in-out_infinite]">
+          <g transform="scale(.58) translate(-256 -492)">
+            <path d="M166 64 212 110 256 42 300 110 346 64 340 160H172Z" fill={`url(#${id}-oro)`} stroke="#e69800" strokeWidth="9" strokeLinejoin="round" />
+            <g fill="#ffd548" stroke="#f0a800" strokeWidth="4">
+              <circle cx="166" cy="64" r="14" />
+              <circle cx="256" cy="42" r="14" />
+              <circle cx="346" cy="64" r="14" />
+            </g>
+            <path d="M256 492C300 430 406 340 406 268a150 150 0 0 0-300 0c0 72 106 162 150 224Z" fill={`url(#${id}-pin)`} />
+            <circle cx="256" cy="270" r="58" fill="#fff" />
+          </g>
         </g>
       </g>
       {/* destellos */}
       <g stroke={SOL} strokeWidth="9" strokeLinecap="round">
-        <path d="M468 66 484 94" />
-        <path d="M562 8V44" />
-        <path d="M656 62 640 92" />
+        <path d="M350 -2 338 -22" />
+        <path d="M422 -24V-42" />
+        <path d="M494 -2 506 -22" />
       </g>
 
       {/* pájaros */}
-      <Pajaro x={396} y={136} s={1.2} />
-      <Pajaro x={472} y={196} s={0.8} />
-      <Pajaro x={364} y={236} s={0.6} />
+      <Pajaro x={150} y={92} s={1.2} />
+      <Pajaro x={222} y={150} s={0.8} />
+      <Pajaro x={580} y={30} s={0.7} />
     </svg>
   );
 }
-
 
 /* ----------------------------------------------------------------------------
    El siriri pescador de Paraná: la escultura amarilla de la costanera, con su
