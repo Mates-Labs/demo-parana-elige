@@ -237,14 +237,19 @@ dialog::backdrop {
 .leaflet-control-attribution {
   font-size: 11px;
 }
-/* Los links de atribución son chicos a propósito (no tapan el mapa): se agranda solo el área táctil (44 px). */
-.leaflet-control-attribution a {
-  position: relative;
+/* Área táctil de 44 px REAL (no un pseudo-elemento: .leaflet-container recorta con overflow hidden). */
+.leaflet-control-attribution {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0 0.5rem !important;
 }
-.leaflet-control-attribution a::after {
-  content: "";
-  position: absolute;
-  inset: -14px -6px;
+.leaflet-control-attribution a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.125rem;
 }
 .leaflet-bar {
   border: none !important;
