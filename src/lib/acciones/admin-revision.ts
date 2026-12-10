@@ -10,6 +10,7 @@ import { adminParaAccion, esUuid, falloBase, textoOpcional } from "@/lib/accione
 import { TAG_CATEGORIAS } from "@/lib/datos/categorias";
 import { TAG_LUGARES } from "@/lib/datos/lugares";
 import { TAG_RANKINGS } from "@/lib/datos/ranking";
+import { tagResenas, TAG_RESENAS, TAG_RESENAS_RESUMEN } from "@/lib/datos/resenas";
 import { exito, fallo, type Resultado } from "@/lib/resultado";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 
@@ -44,12 +45,14 @@ export async function moderarResena(resenaId: string, decision: DecisionResena, 
         revisado_en: new Date().toISOString(),
       })
       .eq("id", resenaId)
-      .select("id");
+      .select("id, lugar_id");
     if (error) return falloBase(error, "Moderar reseña");
     if (!data?.length) return fallo("no_encontrado", "La reseña no existe.");
 
     // El cambio de estado lo audita un trigger de la base (resenas_auditar).
     updateTag(TAG_LUGARES);
+    updateTag(tagResenas((data[0] as { lugar_id: string }).lugar_id));
+    updateTag(TAG_RESENAS_RESUMEN);
     const mensajes = { publicada: "Reseña publicada.", rechazada: "Reseña rechazada.", oculta: "Reseña ocultada." };
     return exito(null, mensajes[decision]);
   } catch (e) {
@@ -127,6 +130,11 @@ export async function resolverReporte(reporteId: string, decision: "resuelto" | 
     if (error) return falloBase(error, "Resolver reporte");
 
     updateTag(TAG_LUGARES);
+    if (tipo === "resena") {
+      // Retirar o restaurar una reseña cambia la ficha y el resumen del ranking.
+      updateTag(TAG_RESENAS);
+      updateTag(TAG_RESENAS_RESUMEN);
+    }
     await auditar(admin.id, `reporte.${decision}`, "reportes", reporteId, {
       tipo,
       objetivo_id: objetivoId,
@@ -154,7 +162,10 @@ export async function resolverSolicitudLugar(solicitudId: string, decision: "apr
     const supabase = await crearClienteServidor();
     const { data, error } = await supabase.rpc("resolver_solicitud", { p_id: solicitudId, p_decision: decision, p_nota: notaLimpia });
     if (error) return falloBase(error, "Resolver solicitud");
-    const r = data as { ok?: boolean } | null;
+    const r = data as { ok?: boolean; motivo?: string } | null;
+    if (r?.motivo === "ya_no_responsable") {
+      return fallo("datos_invalidos", "Esa persona ya no es responsable de este lugar: rechazá la edición.");
+    }
     if (!r?.ok) return fallo("no_encontrado", "Esa solicitud ya fue resuelta o no existe.");
 
     // Una baja o una corrección cambian la ficha pública.
@@ -163,6 +174,31 @@ export async function resolverSolicitudLugar(solicitudId: string, decision: "apr
     return exito(null, decision === "aprobada" ? "Solicitud aprobada y aplicada." : "Solicitud rechazada.");
   } catch (e) {
     return capturar("resolverSolicitudLugar", e);
+  }
+}
+
+/**
+ * Quita a una persona de los responsables de un lugar (quitar_responsable): si era la última, el lugar pierde
+ * la insignia. Rechaza sus ediciones de horario pendientes. La RPC audita ("responsable.quitar").
+ */
+export async function quitarResponsable(lugarId: string, usuarioId: string, nota?: string): Promise<Resultado<{ quedan: number }>> {
+  try {
+    const admin = await adminParaAccion();
+    if ("ok" in admin) return admin;
+    if (!esUuid(lugarId) || !esUuid(usuarioId)) return fallo("datos_invalidos", "Datos inválidos.");
+    const notaLimpia = textoOpcional(nota, 300);
+
+    const supabase = await crearClienteServidor();
+    const { data, error } = await supabase.rpc("quitar_responsable", { p_lugar: lugarId, p_usuario: usuarioId, p_nota: notaLimpia });
+    if (error) return falloBase(error, "Quitar responsable");
+    const r = data as { ok?: boolean; quedan?: number } | null;
+    if (!r?.ok) return fallo("no_encontrado", "Esa persona no es responsable de este lugar.");
+
+    // La insignia y el contacto de la ficha cambian.
+    updateTag(TAG_LUGARES);
+    return exito({ quedan: r.quedan ?? 0 }, r.quedan ? "Responsable quitado." : "Responsable quitado. El lugar ya no está verificado.");
+  } catch (e) {
+    return capturar("quitarResponsable", e);
   }
 }
 
@@ -194,6 +230,8 @@ export async function cambiarBaneoUsuario(usuarioId: string, banear: boolean, mo
     await auditar(admin.id, banear ? "usuario.banear" : "usuario.desbanear", "perfiles", usuarioId, { motivo: motivoLimpio });
     // Las reseñas de una cuenta suspendida salen de la vista pública.
     updateTag(TAG_LUGARES);
+    updateTag(TAG_RESENAS);
+    updateTag(TAG_RESENAS_RESUMEN);
     return exito(null, banear ? "Cuenta suspendida." : "Cuenta reactivada.");
   } catch (e) {
     return capturar("cambiarBaneoUsuario", e);
