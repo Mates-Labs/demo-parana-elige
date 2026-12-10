@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoRanking, VistaRanking } from "@/components/ranking/VistaRanking";
-import { metadatosPagina } from "@/lib/seo";
+import { imagenOgRanking, metadatosPagina } from "@/lib/seo";
 import { obtenerCategoria, obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerRanking } from "@/lib/datos/ranking";
 
@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: PageProps<"/ranking/[slug]">)
     titulo: categoria.titulo,
     descripcion: `${categoria.titulo}: votá tu favorito y mirá el ranking en vivo.`,
     ruta: `/ranking/${categoria.slug}`,
-    // Portada de la categoría como imagen para compartir (ya está cargada, no cuesta nada).
-    imagen: categoria.imagen ? { url: categoria.imagen.url, alt: `${categoria.nombre} en Paraná` } : undefined,
+    // Imagen de marca generada al vuelo con el top actual.
+    imagen: imagenOgRanking(categoria.slug, categoria.titulo),
   });
 }
 

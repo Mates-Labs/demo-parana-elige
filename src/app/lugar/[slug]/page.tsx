@@ -10,7 +10,8 @@ import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
 import { Contenedor } from "@/components/ui/Varios";
-import { metadatosPagina } from "@/lib/seo";
+import { textoCompartirLugar } from "@/lib/compartir";
+import { imagenOgLugar, metadatosPagina } from "@/lib/seo";
 import { jsonLdLugar, serializarJsonLd } from "@/lib/seo-lugar";
 import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
 import { obtenerRanking } from "@/lib/datos/ranking";
@@ -29,14 +30,13 @@ export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): 
   const { slug } = await params;
   const lugar = await obtenerLugar(slug);
   if (!lugar) return { title: "Lugar no encontrado" };
-  const foto = lugar.fotos[0];
   const donde = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : "Paraná";
   return metadatosPagina({
     titulo: lugar.nombre,
     descripcion: lugar.descripcion ?? `${lugar.nombre}, en ${donde}. Mirá en qué rankings está y votalo en Paraná Elige.`,
     ruta: `/lugar/${lugar.slug}`,
-    // Sin foto propia (los del relevamiento no tienen) va la imagen del sitio.
-    imagen: foto ? { url: foto.url, alt: `Foto de ${lugar.nombre}` } : undefined,
+    // Imagen de marca generada al vuelo: nombre, zona y puesto (no depende de que haya foto).
+    imagen: imagenOgLugar(lugar.slug, lugar.nombre),
   });
 }
 
@@ -72,6 +72,17 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
 
   const principal = lugar.rankings[0]?.categoria ?? null;
   const rankings = (await Promise.all(lugar.rankings.map((r) => obtenerRanking(r.categoria.slug)))).filter((r): r is RankingCategoria => r !== null);
+
+  // Mejor puesto con votos entre los rankings donde compite (para el texto de compartir).
+  const mejor = rankings
+    .map((r) => ({ categoria: r.categoria.nombre, puesto: r.puestos.find((p) => p.lugar.id === lugar.id) }))
+    .filter((x) => x.puesto && x.puesto.votos > 0)
+    .sort((a, b) => (a.puesto?.posicion ?? 99) - (b.puesto?.posicion ?? 99))[0];
+  const textoCompartir = textoCompartirLugar({
+    nombre: lugar.nombre,
+    posicion: mejor?.puesto?.posicion ?? null,
+    categoria: mejor?.categoria ?? principal?.nombre ?? null,
+  });
 
   return (
     <main className="flex-1 pb-16">
@@ -130,7 +141,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
               </ul>
             )}
 
-            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} />
+            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} ruta={`/lugar/${lugar.slug}`} textoCompartir={textoCompartir} />
 
             {rankings.length > 0 && (
               <section aria-labelledby="en-rankings" className="mt-2">
