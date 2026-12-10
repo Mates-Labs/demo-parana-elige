@@ -5,6 +5,7 @@ Se pegan en el SQL Editor de Supabase, una por vez y en orden, esperando "Succes
 | # | Archivo (en `supabase/migrations/`) | Tanda | Qué hace |
 |---|---|---|---|
 | 13 | `20261210000100_errores_app.sql` | T1 | Tabla `errores_app` (dedupe por huella y día, tope de 1.000 filas, retención de 14 días), `sanear_texto_error()`, `registrar_error()`, `purgar_errores()`, reemplaza `aplicar_retencion()` sumando la purga de errores y crea `resumen_admin_fase2()`. |
+| 14 | `20261210000200_busqueda.sql` | T2 | Extensiones `pg_trgm` y `unaccent`, `normalizar_busqueda()`, columna `lugares.busqueda` (trigger + backfill), índice GIN trigram parcial y RPC `buscar()`. |
 
 ## T1 · Migración 13 (errores de la app)
 
@@ -55,4 +56,51 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://parana-elige.vercel.app/api
 curl -i -X POST https://parana-elige.vercel.app/api/errores \
   -H "Content-Type: application/json" \
   -d '{"origen":"cliente","mensaje":"Prueba de alerta","ruta":"/prueba"}'
+```
+
+## T2 · Migración 14 (búsqueda global)
+
+Orden: aplicarla **antes** de desplegar el código de la T2. Sin ella `GET /api/buscar` responde `503 { error: { code: "busqueda_no_disponible" } }` (sin detalle interno, sin caché) y las imágenes OG funcionan igual (no dependen de la migración).
+
+No hay variables de entorno nuevas. El límite por IP (60/min) usa `IP_HASH_SALT` y `SUPABASE_SECRET_KEY` (ya existentes); si falta alguna o la base no responde, la búsqueda sigue funcionando (falla abierta).
+
+Qué hace: `create extension if not exists pg_trgm / unaccent with schema extensions` (ya vienen en Supabase), `normalizar_busqueda()` (minúsculas, sin tildes ni signos), `lugares.busqueda` recalculada por trigger en cada insert/update (nombre, dirección, barrio, rubro, etiquetas; nadie puede escribirla a mano) con backfill, índice `lugares_busqueda_trgm` (GIN, parcial `estado = 'aprobado'`) y `buscar(p_q, p_limite)` (`stable`, `security invoker`: la RLS limita a lugares aprobados y categorías activas; `execute` solo para `anon` y `authenticated`). El backfill toca `actualizado_en` de los lugares una vez (el trigger existente). A la escala actual (cientos de lugares) Postgres puede preferir un recorrido secuencial al índice; no afecta el tiempo de respuesta.
+
+### Verificación (SQL Editor)
+
+```sql
+-- 1. Extensiones, columna, trigger e índice:
+select extname, extnamespace::regnamespace from pg_extension where extname in ('pg_trgm', 'unaccent');  -- 2 filas, esquema extensions
+select count(*) filter (where busqueda = '') as vacias, count(*) as total from public.lugares;          -- vacias = 0
+select tgname from pg_trigger where tgrelid = 'public.lugares'::regclass and tgname = 'lugares_busqueda'; -- 1 fila
+select indexname from pg_indexes where indexname = 'lugares_busqueda_trgm';                              -- 1 fila
+
+-- 2. Normalización (tildes, mayúsculas, ñ, signos):
+select public.normalizar_busqueda('  PIZZERÍA Ñandú, "Don Pepe''s"  ');  -- pizzeria nandu don pepe s
+
+-- 3. Permisos: anon y authenticated pueden buscar:
+select has_function_privilege('anon', 'public.buscar(text,integer)', 'execute');           -- true
+select has_function_privilege('authenticated', 'public.buscar(text,integer)', 'execute');  -- true
+
+-- 4. Búsqueda (como postgres no hay RLS: probar también desde la API, ver abajo):
+select jsonb_pretty(public.buscar('pizza'));          -- categoría Pizzerías + lugares de rubro Pizzería
+select jsonb_pretty(public.buscar('pizzeriaa'));      -- tolera un error de tipeo
+select jsonb_pretty(public.buscar('costanera'));      -- por barrio/nombre
+select jsonb_pretty(public.buscar('pareja'));         -- por etiqueta "Ideal en pareja"
+select public.buscar('x');                            -- {"lugares": [], "categorias": []}
+```
+
+### Verificación desde la API (después de aplicar la migración y desplegar)
+
+```bash
+BASE=https://parana-elige.vercel.app   # o http://localhost:3000
+curl -s -i "$BASE/api/buscar"                       # 400 { error: { code: "consulta_invalida" } }
+curl -s -i "$BASE/api/buscar?q=a"                   # 400
+curl -s -i "$BASE/api/buscar?q=pizza"               # 200 { lugares: [...], categorias: [...] } + Cache-Control: public, s-maxage=60, stale-while-revalidate=300
+curl -s "$BASE/api/buscar?q=pizzeriaa"              # 200, tolera el error de tipeo
+curl -s "$BASE/api/buscar?q=costanera"              # 200
+# Imágenes OG (no dependen de la migración): PNG 1200x630 de ~30-40 KB con la plantilla provisoria
+curl -s -o /tmp/r.png -w "%{http_code} %{content_type} %{size_download}\n" "$BASE/api/og/ranking/pizzerias"
+curl -s -o /tmp/l.png -w "%{http_code} %{content_type} %{size_download}\n" "$BASE/api/og/lugar/costanera-alta"
+curl -s -i "$BASE/api/og/lugar/no-existe"           # 404 JSON
 ```

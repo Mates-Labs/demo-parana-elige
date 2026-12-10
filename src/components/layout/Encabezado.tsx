@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BuscadorEscritorio, BuscadorMovil } from "@/components/busqueda/BuscadorGlobal";
 import { Contenedor } from "@/components/ui/Varios";
 import { Logo } from "./Logo";
 import { MenuCuenta } from "./MenuCuenta";
@@ -77,6 +78,7 @@ export function Encabezado() {
         </nav>
 
         <div className="flex items-center gap-1.5 min-[380px]:gap-2">
+          <BuscadorEscritorio />
           <MenuCuenta />
           <button
             ref={boton}
@@ -96,8 +98,15 @@ export function Encabezado() {
         <nav
           id="menu-movil"
           aria-label="Principal"
-          className="absolute inset-x-0 top-full border-b border-linea bg-cal px-4 pt-2 pb-5 shadow-flotante motion-safe:animate-[aparecer_160ms_var(--ease-salida)] lg:hidden"
+          className="absolute inset-x-0 top-full border-b border-linea bg-cal px-4 pt-3 pb-5 shadow-flotante motion-safe:animate-[aparecer_160ms_var(--ease-salida)] lg:hidden max-h-[calc(100svh-var(--alto-cabecera))] overflow-y-auto overscroll-contain"
         >
+          <BuscadorMovil
+            alTerminar={() => setAbiertoEn(null)}
+            alEscape={() => {
+              setAbiertoEn(null);
+              requestAnimationFrame(() => boton.current?.focus());
+            }}
+          />
           <ul className="mx-auto flex max-w-[1180px] flex-col gap-1.5">
             {LINKS.map((l) => {
               const activo = l.activo(pathname);

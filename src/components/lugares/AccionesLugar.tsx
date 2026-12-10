@@ -1,10 +1,10 @@
 "use client";
 
 // Acciones del perfil de un lugar: cómo llegar (ruta por coordenadas en Maps) y compartir
-// (hoja nativa del celular o, si no existe, copiar el link).
+// (hoja nativa del celular o menú con WhatsApp y copiar enlace).
 
-import { Navigation, Share2 } from "lucide-react";
-import { useToast } from "@/components/ui/Toasts";
+import { Navigation } from "lucide-react";
+import { BotonCompartir } from "@/components/compartir/BotonCompartir";
 
 const claseAccion =
   "presionable inline-flex h-11 items-center justify-center gap-2 rounded-full border border-linea-2 bg-hoja px-4 text-[0.9375rem] font-bold hover:border-monte";
@@ -13,49 +13,28 @@ export function AccionesLugar({
   nombre,
   lat,
   lng,
+  ruta,
+  textoCompartir,
 }: {
   nombre: string;
   lat: number | null;
   lng: number | null;
+  /** Ruta interna de la ficha, p. ej. "/lugar/pizza-mania". */
+  ruta: string;
+  /** Frase para compartir (ver textoCompartirLugar). */
+  textoCompartir: string;
 }) {
-  const toast = useToast();
   const destino = lat !== null && lng !== null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : null;
-
-  async function compartir() {
-    const url = window.location.href;
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: nombre, text: `${nombre} en Paraná Elige`, url });
-        return;
-      } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.exito("Link copiado. Pegalo donde quieras.");
-    } catch {
-      toast.error("No pudimos copiar el link. Copialo desde la barra del navegador.");
-    }
-  }
 
   return (
     <div className="flex flex-wrap gap-2">
       {destino && (
-        <a
-          href={destino}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={claseAccion}
-        >
+        <a href={destino} target="_blank" rel="noopener noreferrer" className={claseAccion}>
           <Navigation className="size-4" aria-hidden="true" />
           Cómo llegar
         </a>
       )}
-      <button type="button" onClick={compartir} className={claseAccion}>
-        <Share2 className="size-4" aria-hidden="true" />
-        Compartir
-      </button>
+      <BotonCompartir titulo={nombre} texto={textoCompartir} ruta={ruta} />
     </div>
   );
 }
