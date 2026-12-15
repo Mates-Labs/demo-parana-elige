@@ -46,7 +46,11 @@ export function AvisoCuentaEliminada() {
             </p>
             <button
               type="button"
-              onClick={() => setVisible(false)}
+              onClick={(e) => {
+                // El botón desaparece: el foco va al título para que no caiga al body.
+                e.currentTarget.closest("main")?.querySelector("h1")?.focus({ preventScroll: true });
+                setVisible(false);
+              }}
               aria-label="Cerrar aviso"
               className="presionable flex size-11 shrink-0 items-center justify-center rounded-full text-monte hover:bg-hoja"
             >

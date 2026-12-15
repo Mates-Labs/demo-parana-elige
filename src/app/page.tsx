@@ -57,7 +57,7 @@ export default async function Inicio() {
               <span>COMPARTÍ</span>
               <span className="hidden h-px w-16 bg-monte/40 sm:block" aria-hidden="true" />
             </p>
-            <h1 className="relative mt-5 font-titulo text-[4.5rem] leading-[0.92] font-extrabold tracking-[-0.045em] text-monte sm:text-[6.5rem] lg:text-[clamp(5rem,8.2vw,7.5rem)]">
+            <h1 tabIndex={-1} className="relative mt-5 outline-none font-titulo text-[4.5rem] leading-[0.92] font-extrabold tracking-[-0.045em] text-monte sm:text-[6.5rem] lg:text-[clamp(5rem,8.2vw,7.5rem)]">
               <span className="block">Paraná</span>
               <span className="block">Elige</span>
               <Rayitos className="absolute top-1/2 right-0 hidden size-14 -translate-y-1/2 sm:block lg:-right-2 lg:size-16" />
