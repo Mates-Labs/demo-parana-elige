@@ -178,8 +178,15 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
               }
             />
 
-            <Suspense fallback={<div className="esqueleto h-[4.75rem] rounded-tarjeta" />}>
-              <AreaResponsable lugarId={lugar.id} lugarNombre={lugar.nombre} slug={lugar.slug} verificado={lugar.verificado !== null} />
+            {/* Sin reclamo posible no hay esqueleto: el bloque solo aparece si quien entra es responsable. */}
+            <Suspense fallback={lugar.reclamable ? <div className="esqueleto h-[4.75rem] rounded-tarjeta" /> : null}>
+              <AreaResponsable
+                lugarId={lugar.id}
+                lugarNombre={lugar.nombre}
+                slug={lugar.slug}
+                verificado={lugar.verificado !== null}
+                reclamable={lugar.reclamable}
+              />
             </Suspense>
           </div>
         </div>
