@@ -5,6 +5,7 @@
 //   useVotar()          → votar / cambiar el voto (pide ingreso y Términos si hace falta)
 //   useParticipacion()  → pedirIngreso(), abrirPropuesta(), secciones para el formulario
 
+import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSesion } from "@/components/auth/SesionProvider";
 import { useToast } from "@/components/ui/Toasts";
@@ -14,7 +15,11 @@ import { leerBorrador } from "@/lib/cliente/borrador-propuesta";
 import { VERSION_TERMINOS } from "@/lib/terminos";
 import { HojaConsentimiento } from "./HojaConsentimiento";
 import { HojaIngreso, type ParaIngreso } from "./HojaIngreso";
-import { HojaPropuesta, type PrefillPropuesta } from "./HojaPropuesta";
+import type { PrefillPropuesta } from "./HojaPropuesta";
+
+// La hoja de propuesta arrastra zod y todo el formulario: se descarga la primera vez que se abre,
+// no en cada página (el voto y el resto de la web no la necesitan para cargar).
+const HojaPropuesta = dynamic(() => import("./HojaPropuesta").then((m) => m.HojaPropuesta), { ssr: false });
 
 /** Secciones y categorías ACTIVAS para el selector del formulario de propuesta. */
 export type SeccionParaPropuesta = {
