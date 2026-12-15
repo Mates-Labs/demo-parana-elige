@@ -218,3 +218,60 @@ select s.id, l.slug from public.solicitudes_lugar s join public.lugares l on l.i
 ### Comprobación desde la app
 
 `/lugar/costanera-alta` y `/lugar/teatro-3-de-febrero` no muestran "¿Es tu lugar?"; una pizzería sí.
+
+## T4 · Migración 18 (`20261210000500_cuenta_datos.sql`): mis datos y baja de cuenta
+
+Orden: después de la 17. Aplicarla no borra ni modifica datos. No agrega variables de entorno (usa `SUPABASE_SECRET_KEY`). Aplicala **antes** de desplegar: sin ella la descarga responde 503 y la baja contesta "todavía no está disponible" sin borrar nada.
+
+Qué hace: suma `perfiles.eliminacion_en`, protege esa columna, crea `exportar_mis_datos()` (solo `authenticated`, lo propio) y `eliminar_datos_usuario()` (solo `service_role`). La baja quita la insignia con `quitar_responsable()` (migración 16).
+
+### Verificación (SQL Editor)
+
+```sql
+-- 1. Columna y funciones
+select column_name from information_schema.columns
+ where table_schema = 'public' and table_name = 'perfiles' and column_name = 'eliminacion_en';        -- 1 fila
+
+-- 2. Permisos
+select has_function_privilege('anon',          'public.exportar_mis_datos()', 'execute');              -- false
+select has_function_privilege('authenticated', 'public.exportar_mis_datos()', 'execute');              -- true
+select has_function_privilege('anon',          'public.eliminar_datos_usuario(uuid,boolean)', 'execute'); -- false
+select has_function_privilege('authenticated', 'public.eliminar_datos_usuario(uuid,boolean)', 'execute'); -- false
+select has_function_privilege('service_role',  'public.eliminar_datos_usuario(uuid,boolean)', 'execute'); -- true
+
+-- 3. Sin sesión no exporta nada (desde el editor no hay auth.uid()): tiene que dar error 42501
+select public.exportar_mis_datos();
+
+-- 4. Exportación de una cuenta (simula su sesión; no escribe). No debe aparecer "ip_hash".
+begin;
+select set_config('request.jwt.claims', '{"sub":"<ID_DE_UNA_CUENTA>","role":"authenticated"}', true);
+select public.exportar_mis_datos()::text not like '%ip_hash":%' as sin_hashes, public.exportar_mis_datos() -> 'cuenta';
+rollback;
+
+-- 5. Prueba del borrado SIN borrar nada: se revierte. Usar una cuenta de prueba que no sea admin.
+begin;
+select public.eliminar_datos_usuario('<ID_DE_PRUEBA>', false);   -- devuelve los conteos
+select (select count(*) from public.votos where usuario_id = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.votos_historial where usuario_id = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.resenas where usuario_id = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.fotos where subida_por = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.solicitudes_lugar where usuario_id = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.lugar_responsables where usuario_id = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.reportes where usuario_id = '<ID_DE_PRUEBA>')
+     + (select count(*) from public.lugares where propuesto_por = '<ID_DE_PRUEBA>') as filas_restantes;  -- 0
+rollback;
+```
+
+### Después de una baja real (cuenta de prueba, desde la app)
+
+```sql
+select count(*) from auth.users where id = '<ID>';              -- 0
+select count(*) from public.perfiles where id = '<ID>';         -- 0
+select accion, detalle from public.auditoria where entidad_id = '<ID>' and accion like 'cuenta.%';  -- 2 filas, sin datos personales
+select count(*) from storage.objects where name like '<ID>/%';  -- 0
+-- Lugares verificados sin ninguna persona responsable (tiene que dar 0):
+select count(*) from public.lugares l where l.verificado_en is not null
+   and not exists (select 1 from public.lugar_responsables r where r.lugar_id = l.id);
+```
+
+Si `perfiles.eliminacion_en` quedó puesta y la cuenta sigue existiendo, la baja se cortó a mitad: la persona la termina volviendo a confirmar, o se pueden ver con `select id from public.perfiles where eliminacion_en is not null;`.
