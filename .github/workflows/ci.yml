@@ -23,6 +23,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Generar tipos de rutas (PageProps, LayoutProps)
+        run: npx next typegen
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
       - name: Tipos
         run: npx tsc --noEmit
       - name: Lint
@@ -69,11 +73,5 @@ jobs:
           set -e
           for f in $(ls supabase/migrations/*.sql | sort); do
             echo "==> $f"
-            psql -v ON_ERROR_STOP=1 -q -f "$f"
-          done
-      - name: Aplicar de nuevo (idempotencia)
-        run: |
-          set -e
-          for f in $(ls supabase/migrations/*.sql | sort); do
             psql -v ON_ERROR_STOP=1 -q -f "$f"
           done
