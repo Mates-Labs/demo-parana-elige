@@ -1,6 +1,7 @@
 // Filas tal como vienen de Supabase y funciones para pasarlas a los tipos del dominio.
 // Sin "server-only": no tiene secretos y lo pueden usar lecturas y acciones.
 
+import { compactar } from "@/lib/horarios";
 import { SUPABASE_URL } from "@/lib/supabase/config";
 import type {
   Categoria,
@@ -31,6 +32,8 @@ export const COLUMNAS_SECCION = `id, slug, nombre, emoji, orden, descripcion, ${
 export const COLUMNAS_CATEGORIA = `id, seccion_id, slug, nombre, titulo, descripcion, emoji, activa, destacada, es_portada, orden, ${COLUMNAS_IMAGEN}`;
 export const COLUMNAS_FOTO = "id, ruta, ancho, alto, texto_alt, es_portada, autor, licencia, fuente_url, origen, estado, creado_en";
 export const COLUMNAS_LUGAR_RESUMEN = "id, slug, nombre, barrio, direccion, lat, lng, es_ejemplo";
+/** Relación a pedir junto a COLUMNAS_LUGAR_RESUMEN cuando el resumen necesita "Abierto ahora". */
+export const COLUMNAS_HORARIOS = "horarios_lugar (dia, abre, cierra)";
 
 // ---------------------------------------------------------------------------
 // Tipos de fila
@@ -89,6 +92,7 @@ export type FilaLugarResumen = {
   lat: number | null;
   lng: number | null;
   es_ejemplo: boolean;
+  horarios_lugar?: { dia: number; abre: string; cierra: string }[] | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -180,6 +184,7 @@ export function aLugarResumen(fila: FilaLugarResumen, fotos?: FilaFoto[] | null)
     lng: fila.lng,
     es_ejemplo: fila.es_ejemplo,
     foto: elegirPortada(fotos),
+    horarios: compactar(fila.horarios_lugar ?? []),
   };
 }
 

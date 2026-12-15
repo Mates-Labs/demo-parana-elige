@@ -32,6 +32,8 @@ const DESTINO_DATOS: [string, string][] = [
   ["Acceso, perfil y constancia de aceptación", "Se borran."],
   ["Votos, historial de votos y huellas de IP", "Se borran, y los rankings se recalculan."],
   ["Reseñas", "Se borran."],
+  ["Lugares guardados en Quiero ir", "Se borran."],
+  ["Preferencia y avisos por correo", "La preferencia se borra con tu perfil. Los avisos en cola se borran con tu cuenta."],
   ["Fotos", "Se borran, salvo que marques dejar las aprobadas publicadas sin tu nombre."],
   ["Propuestas de lugares pendientes", "Se borran."],
   ["Propuestas ya revisadas", "Quedan sin autor: son datos de un comercio."],
@@ -74,6 +76,15 @@ export default function PaginaPrivacidad() {
           <li>
             <strong>Tu actividad en el sitio</strong>: tus votos (a qué lugar votaste en cada categoría y temporada, y cuándo los cambiaste), tus reseñas,
             los lugares y fotos que proponés, los reportes que hagas y, si sos responsable de un local, tu vínculo con él.
+          </li>
+          <li>
+            <strong>Lugares guardados (&quot;Quiero ir&quot;)</strong>: qué lugares guardaste y cuándo. Hasta 200, privados: solo los ves vos. No se publican ni se
+            usan para rankings.
+          </li>
+          <li>
+            <strong>Preferencia de avisos por correo</strong> y, mientras estén activados, los avisos pendientes de envío: de qué lugar, foto o reclamo se trata y,
+            si lo rechazamos, el motivo que escribió quien moderó. La cola <strong>no guarda tu correo</strong>: la dirección de tu cuenta de Google se lee recién
+            al enviar y se usa solo para esos avisos.
           </li>
           <li>
             <strong>Reclamo de un local</strong>: si pedís verificar la ficha de tu negocio, tu relación con el lugar, lo que nos cuentes para comprobarlo y un
@@ -126,6 +137,11 @@ export default function PaginaPrivacidad() {
             casillas de aceptación; podés retirarlo borrando tu cuenta.
           </li>
           <li>
+            <strong>Guardarte tu lista de &quot;Quiero ir&quot;</strong> y <strong>avisarte por correo</strong> el resultado de lo que enviaste (lugares, fotos y
+            reclamos). Base: tu pedido al guardar o al enviar, y tu elección: los avisos vienen activados, no llevan publicidad y los apagás en{" "}
+            <Enlace href="/mi-cuenta#mis-avisos">tu cuenta</Enlace> o con el enlace de baja que trae cada correo (se da de baja con un toque, sin ingresar).
+          </li>
+          <li>
             <strong>Responder consultas y reclamos</strong>, incluidos los pedidos de derechos sobre tus datos. Base: tu pedido y obligaciones legales.
           </li>
           <li>
@@ -152,6 +168,10 @@ export default function PaginaPrivacidad() {
           <li>
             <strong>Google</strong>: inicio de sesión con tu cuenta de Google. Google trata tus datos según su propia política; nosotros recibimos solo nombre,
             correo y foto.
+          </li>
+          <li>
+            <strong>Proveedor de correo</strong> (Gmail de Google o Resend, según la configuración): envía los avisos. Recibe tu dirección y el texto de cada aviso,
+            solo en el momento de enviarlo.
           </li>
         </Lista>
         <p>
@@ -213,6 +233,12 @@ export default function PaginaPrivacidad() {
           </li>
           <li>
             <strong>Borrador de una reseña sin enviar</strong>: queda solo en la pestaña de tu navegador y se descarta al cerrarla.
+          </li>
+          <li>
+            <strong>Avisos por correo</strong>: cada aviso de la cola, enviado o no, se borra a los <strong>30 días</strong> de crearse.
+          </li>
+          <li>
+            <strong>Lugares guardados</strong>: hasta que los quites o borres tu cuenta.
           </li>
           <li>
             <strong>Cuenta, votos y reseñas publicadas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).

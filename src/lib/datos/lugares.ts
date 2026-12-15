@@ -12,6 +12,7 @@ import {
   aFoto,
   aLugarResumen,
   COLUMNAS_FOTO,
+  COLUMNAS_HORARIOS,
   COLUMNAS_LUGAR_RESUMEN,
   porcentaje,
   type FilaFoto,
@@ -185,7 +186,7 @@ export async function obtenerLugaresMapa(): Promise<LugarMapa[]> {
   const [{ data, error }, categorias, temporada] = await Promise.all([
     supabase
       .from("lugares")
-      .select(`${COLUMNAS_LUGAR_RESUMEN}, fotos (${COLUMNAS_FOTO}), lugar_categorias (categoria_id, estado)`)
+      .select(`${COLUMNAS_LUGAR_RESUMEN}, fotos (${COLUMNAS_FOTO}), lugar_categorias (categoria_id, estado), ${COLUMNAS_HORARIOS}`)
       .eq("estado", "aprobado")
       .not("lat", "is", null)
       .order("nombre"),

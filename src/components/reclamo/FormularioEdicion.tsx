@@ -3,15 +3,15 @@
 // "Proponer cambios" del responsable verificado: se envían SOLO los campos que cambiaron y quedan
 // pendientes de aprobación. Los errores se muestran en cada campo y el resumen dice qué va a cambiar.
 
-import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParticipacion } from "@/components/participacion/Participacion";
 import { Boton } from "@/components/ui/Boton";
+import { EditorHorarios, type TramoEditable } from "@/components/ui/EditorHorarios";
 import { Aviso, claseCampo, claseEtiquetaCampo, ErrorCampo } from "@/components/ui/Varios";
 import { proponerEdicionLugar } from "@/lib/acciones/reclamos";
 import type { HorarioTramo } from "@/lib/tipos";
-import { DIAS_SEMANA, esquemaCambiosDueno, HORARIO_NOTA_MAX, MAX_TRAMOS, normalizarHorarios } from "@/lib/validacion/reclamo";
+import { DIAS_SEMANA, esquemaCambiosDueno, HORARIO_NOTA_MAX, normalizarHorarios } from "@/lib/validacion/reclamo";
 
 const CONTACTOS = [
   { clave: "telefono", etiqueta: "Teléfono", tipo: "tel", ayuda: "Con característica, por ejemplo 343 4567890." },
@@ -23,7 +23,6 @@ const CONTACTOS = [
 type ClaveContacto = (typeof CONTACTOS)[number]["clave"];
 type Clave = ClaveContacto | "horario_nota" | "horarios";
 type Errores = Partial<Record<Clave, string>>;
-type Tramo = { id: number; dia: HorarioTramo["dia"]; abre: string; cierra: string };
 
 export type ValoresActuales = Record<ClaveContacto | "horario_nota", string> & { horarios: HorarioTramo[] };
 
@@ -44,8 +43,7 @@ export function FormularioEdicion({ lugarId, slug, actual }: { lugarId: string; 
     web: actual.web,
     horario_nota: actual.horario_nota,
   }));
-  const [tramos, setTramos] = useState<Tramo[]>(() => actual.horarios.map((t, i) => ({ id: i, ...t })));
-  const [siguienteId, setSiguienteId] = useState(actual.horarios.length);
+  const [tramos, setTramos] = useState<TramoEditable[]>(() => actual.horarios.map((t, i) => ({ id: i, ...t })));
   const [errores, setErrores] = useState<Errores>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -99,22 +97,9 @@ export function FormularioEdicion({ lugarId, slug, actual }: { lugarId: string; 
     if (problema) setErrores((e) => ({ ...e, [clave]: problema }));
   }
 
-  function editarTramos(nuevo: Tramo[]) {
+  function editarTramos(nuevo: TramoEditable[]) {
     setTramos(nuevo);
     limpiarError("horarios");
-  }
-
-  function agregar(dia: HorarioTramo["dia"]) {
-    editarTramos([...tramos, { id: siguienteId, dia, abre: "", cierra: "" }]);
-    setSiguienteId(siguienteId + 1);
-  }
-
-  function copiarLunes() {
-    const lunes = tramos.filter((t) => t.dia === 1);
-    let id = siguienteId;
-    const resto = SEMANA.slice(1).flatMap((dia) => lunes.map((t) => ({ ...t, id: id++, dia })));
-    setSiguienteId(id);
-    editarTramos([...lunes, ...resto]);
   }
 
   async function enviar() {
@@ -222,68 +207,8 @@ export function FormularioEdicion({ lugarId, slug, actual }: { lugarId: string; 
         ))}
       </fieldset>
 
-      <fieldset id="edicion-horarios" tabIndex={-1} aria-describedby={errores.horarios ? "edicion-horarios-error" : undefined}>
-        <legend className="font-titulo text-[1.25rem] font-extrabold tracking-[-0.03em]">Horarios</legend>
-        <p className="mt-1 text-[0.9375rem] text-musgo">
-          Podés cargar hasta {MAX_TRAMOS} horarios en la semana. Un día sin horarios se muestra como cerrado. Si cierra después de medianoche, poné la hora igual (20:00 a 02:00).
-        </p>
-        <ul className="mt-3 divide-y divide-linea rounded-tarjeta border border-linea bg-hoja">
-          {SEMANA.map((dia) => {
-            const delDia = tramos.filter((t) => t.dia === dia);
-            const nombre = DIAS_SEMANA[dia];
-            return (
-              <li key={dia} className="px-3 py-3 sm:px-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold">{mayuscula(nombre)}</span>
-                  <button
-                    type="button"
-                    onClick={() => agregar(dia)}
-                    disabled={tramos.length >= MAX_TRAMOS}
-                    aria-label={`Agregar horario el ${nombre}`}
-                    className="presionable -mr-2 inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[0.875rem] font-bold text-lapacho-oscuro hover:bg-cal disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                    Agregar
-                  </button>
-                </div>
-                {delDia.length === 0 && <p className="text-[0.875rem] text-musgo">Sin horario</p>}
-                {delDia.map((t, i) => (
-                  <div key={t.id} className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2">
-                    {(["abre", "cierra"] as const).map((campo) => (
-                      <label key={campo} className="min-w-0 text-[0.8125rem] text-musgo">
-                        {campo === "abre" ? "Abre" : "Cierra"}
-                        <span className="sr-only">
-                          {" "}
-                          el {nombre}, horario {i + 1}
-                        </span>
-                        <input
-                          type="time"
-                          value={t[campo]}
-                          onChange={(e) => editarTramos(tramos.map((x) => (x.id === t.id ? { ...x, [campo]: e.target.value } : x)))}
-                          className={`${claseCampo} num mt-0.5 h-12 min-w-0 appearance-none !px-2.5 !py-2`}
-                        />
-                      </label>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => editarTramos(tramos.filter((x) => x.id !== t.id))}
-                      aria-label={`Quitar horario ${i + 1} del ${nombre}`}
-                      className="presionable flex h-12 w-11 items-center justify-center rounded-medio text-musgo hover:bg-cal hover:text-error"
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-                {dia === 1 && delDia.length > 0 && delDia.length * 7 <= MAX_TRAMOS && (
-                  <button type="button" onClick={copiarLunes} className="presionable mt-1 inline-flex min-h-11 items-center text-[0.875rem] font-bold underline underline-offset-4">
-                    Copiar el lunes a toda la semana
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <ErrorCampo id="edicion-horarios-error">{errores.horarios}</ErrorCampo>
+      <div>
+        <EditorHorarios id="edicion-horarios" tramos={tramos} alCambiar={editarTramos} error={errores.horarios} />
 
         <div className="mt-4">
           <label htmlFor="edicion-horario_nota" className={claseEtiquetaCampo}>
@@ -307,7 +232,7 @@ export function FormularioEdicion({ lugarId, slug, actual }: { lugarId: string; 
           </p>
           <ErrorCampo id="edicion-horario_nota-error">{errores.horario_nota}</ErrorCampo>
         </div>
-      </fieldset>
+      </div>
 
       <div className="rounded-tarjeta bg-durazno p-4 sm:p-5">
         <h2 className="text-[1.125rem]">Lo que vas a pedir</h2>

@@ -81,6 +81,11 @@ export default function PaginaTerminos() {
           <li>intentar vulnerar la seguridad del sitio, extraer datos de forma masiva o sobrecargar el servicio;</li>
           <li>usar el sitio para fines ilícitos o para perjudicar a un local o a otras personas.</li>
         </Lista>
+        <p>
+          Con tu cuenta también podés guardar lugares en <strong>&quot;Quiero ir&quot;</strong> (hasta 200). Es una lista privada: solo vos la ves y se borra con tu
+          cuenta. Y podés recibir <strong>avisos por correo</strong> sobre lo que enviaste (si aprobamos o no un lugar, una foto o un reclamo). Vienen activados, no
+          incluyen publicidad y los apagás cuando quieras desde tu cuenta o con el enlace de baja de cada correo.
+        </p>
       </Seccion>
 
       <Seccion id="votacion" numero={4} titulo="Reglas de votación y antifraude">
@@ -204,7 +209,8 @@ export default function PaginaTerminos() {
         <p>
           Hacemos lo posible para que la información sea correcta y el sitio funcione, pero el servicio se ofrece &quot;tal cual está&quot; y puede tener
           interrupciones, errores o datos desactualizados (horarios, teléfonos, precios, si un local sigue abierto). Antes de ir a un lugar conviene confirmar los
-          datos con el propio local.
+          datos con el propio local. El estado &quot;Abierto ahora&quot; sale de los horarios cargados en cada ficha, en hora de Paraná: es orientativo, y los lugares sin
+          horario cargado no aparecen en ese filtro.
         </p>
         <p>
           Las reseñas y los votos son opiniones de personas usuarias; {LEGAL.titular} no las respalda ni responde por su contenido. Tampoco es responsable por la

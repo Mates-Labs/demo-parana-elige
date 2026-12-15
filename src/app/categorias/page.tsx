@@ -2,7 +2,9 @@
 
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { metadatosPagina } from "@/lib/seo";
+import { jsonLdLista, jsonLdMigas } from "@/lib/seo-estructurado";
 import Link from "next/link";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { IconoCategoria } from "@/components/ranking/iconos";
@@ -23,6 +25,19 @@ export default async function PaginaCategorias() {
   const rankings = new Map((await Promise.all(slugs.map(async (slug) => [slug, await obtenerRanking(slug)] as const))));
   return (
     <main className="flex-1 pb-16">
+      <JsonLd
+        datos={[
+          jsonLdMigas([
+            { nombre: "Inicio", ruta: "/" },
+            { nombre: "Todos los rankings", ruta: "/categorias" },
+          ]),
+          jsonLdLista(
+            "Rankings de Paraná Elige",
+            "/categorias",
+            secciones.flatMap((s) => s.categorias.map((c) => ({ nombre: c.titulo, ruta: `/ranking/${c.slug}` }))),
+          ),
+        ]}
+      />
       <Contenedor className="pt-6 sm:pt-10">
         <h1 className="text-[2.25rem] sm:text-[3rem]">Todas las categorías</h1>
         <p className="mt-1.5 text-musgo">Elegí uno y votá tu favorito.</p>

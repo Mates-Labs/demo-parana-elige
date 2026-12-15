@@ -52,6 +52,12 @@ type Api = {
   confirmarVoto: (categoriaId: string, conteos: Record<string, number> | null) => void;
   marcarConsentimiento: () => void;
   cerrarSesion: () => Promise<void>;
+  /** ids de lugares guardados ("Quiero ir"). null mientras se leen o sin sesión. */
+  guardados: ReadonlySet<string> | null;
+  /** false si la tabla de guardados todavía no existe en la base (migración sin aplicar). */
+  guardadosDisponibles: boolean;
+  /** Marca o desmarca un guardado al instante. Lo usa `useGuardados`. */
+  fijarGuardadoLocal: (lugarId: string, guardado: boolean) => void;
 };
 
 const Contexto = createContext<Api | null>(null);
@@ -80,6 +86,9 @@ type DatosUsuario = {
   perfil: PerfilLocal;
   votos: Record<string, string>;
   ajustes: Record<string, AjusteConteo>;
+  /** null = todavía no se leyó. */
+  guardados: ReadonlySet<string> | null;
+  guardadosDisponibles: boolean;
 };
 
 const SIN_VOTOS: Record<string, string> = {};
@@ -155,7 +164,27 @@ export function SesionProvider({ children }: { children: ReactNode }) {
         },
         votos: {},
         ajustes: {},
+        guardados: null,
+        guardadosDisponibles: true,
       });
+
+      // "Quiero ir": la RLS deja leer solo lo propio. Sin la migración 19 la tabla no existe.
+      void supabase
+        .from("guardados")
+        .select("lugar_id")
+        .limit(200)
+        .then(({ data: filasGuardados, error: errorGuardados }) => {
+          if (!activo) return;
+          if (errorGuardados) {
+            const sinTabla = errorGuardados.code === "PGRST205" || errorGuardados.code === "42P01";
+            if (!sinTabla) console.error("[sesion] No se pudieron leer los guardados:", errorGuardados.message);
+            setDatos((d) => (d && d.id === idUsuario ? { ...d, guardados: new Set(), guardadosDisponibles: !sinTabla ? d.guardadosDisponibles : false } : d));
+            return;
+          }
+          const ids = (filasGuardados as { lugar_id: string }[]).map((f) => f.lugar_id);
+          // Lo tocado mientras cargaba (optimista) gana sobre lo leído.
+          setDatos((d) => (d && d.id === idUsuario ? { ...d, guardados: new Set([...ids, ...(d.guardados ?? [])]) } : d));
+        });
 
       const { data: temporada } = await supabase.from("temporadas").select("id").eq("activa", true).maybeSingle();
       if (!activo || !temporada) return;
@@ -183,6 +212,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const perfil = vigente?.perfil ?? null;
   const votos = vigente?.votos ?? SIN_VOTOS;
   const ajustes = vigente?.ajustes ?? SIN_AJUSTES;
+  const guardados = vigente?.guardados ?? null;
+  const guardadosDisponibles = vigente?.guardadosDisponibles ?? true;
 
   const sesion = useMemo<Sesion | null>(() => {
     if (!identidad) return null;
@@ -242,6 +273,18 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     [actualizar],
   );
 
+  const fijarGuardadoLocal = useCallback<Api["fijarGuardadoLocal"]>(
+    (lugarId, guardado) => {
+      actualizar((d) => {
+        const siguiente = new Set(d.guardados ?? []);
+        if (guardado) siguiente.add(lugarId);
+        else siguiente.delete(lugarId);
+        return { ...d, guardados: siguiente };
+      });
+    },
+    [actualizar],
+  );
+
   const marcarConsentimiento = useCallback(() => {
     actualizar((d) => ({ ...d, perfil: { ...d.perfil, consentimiento: true } }));
   }, [actualizar]);
@@ -269,8 +312,26 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       confirmarVoto,
       marcarConsentimiento,
       cerrarSesion,
+      guardados,
+      guardadosDisponibles,
+      fijarGuardadoLocal,
     }),
-    [listo, configurado, sesion, perfilListo, votos, ajustes, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, marcarConsentimiento, cerrarSesion],
+    [
+      listo,
+      configurado,
+      sesion,
+      perfilListo,
+      votos,
+      ajustes,
+      aplicarVotoLocal,
+      revertirVotoLocal,
+      confirmarVoto,
+      marcarConsentimiento,
+      cerrarSesion,
+      guardados,
+      guardadosDisponibles,
+      fijarGuardadoLocal,
+    ],
   );
 
   return <Contexto.Provider value={api}>{children}</Contexto.Provider>;

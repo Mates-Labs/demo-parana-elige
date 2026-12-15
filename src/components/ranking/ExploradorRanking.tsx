@@ -11,11 +11,15 @@ import { ChevronRight, Plus, Search, ThumbsUp, TrendingUp, X } from "lucide-reac
 import { BotonCompartir } from "@/components/compartir/BotonCompartir";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
+import { BotonQuieroIr } from "@/components/lugares/BotonQuieroIr";
+import { ChipAbierto, estaAbiertoAhora } from "@/components/lugares/EstadoAbierto";
+import { FiltroAbiertoAhora, useResumenAbiertos } from "@/components/lugares/FiltroAbiertoAhora";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
+import { useAhora } from "@/lib/cliente/useAhora";
 import { textoCompartirRanking } from "@/lib/compartir";
-import type { EntradaIndice } from "@/lib/datos/lugares";
+import { useIndiceBusqueda, type EstadoIndice } from "@/lib/cliente/useIndiceBusqueda";
 import type { ResumenResenas } from "@/lib/resenas";
 import { normalizar } from "@/lib/texto";
 import type { RankingCategoria } from "@/lib/tipos";
@@ -27,12 +31,10 @@ type Orden = "votos" | "semana";
 
 export function ExploradorRanking({
   ranking,
-  indice,
   otrasCategorias,
   resenas = {},
 }: {
   ranking: RankingCategoria;
-  indice: EntradaIndice[];
   /** Categorías de la misma sección (sub-selector). */
   otrasCategorias: { slug: string; nombre: string }[];
   /** Resumen de reseñas por lugar (solo los que tienen). */
@@ -45,6 +47,9 @@ export function ExploradorRanking({
   const votar = useVotar();
   const [busqueda, setBusqueda] = useState("");
   const [orden, setOrden] = useState<Orden>("votos");
+  const [soloAbiertos, setSoloAbiertos] = useState(false);
+  const ahora = useAhora();
+  const resumenAbiertos = useResumenAbiertos(puestos.map((p) => p.lugar.horarios));
 
   // Las filas se animan al reordenar, pero no cuando el estado guardado llega
   // al cargar la página.
@@ -56,11 +61,15 @@ export function ExploradorRanking({
   }, [listo]);
 
   const q = normalizar(busqueda);
+  // Los lugares de otras categorías se piden recién al escribir (no viajan con la página).
+  const buscaEnOtras = q.length >= 2;
+  const { indice, estado: estadoIndice, reintentar } = useIndiceBusqueda(buscaEnOtras);
   const visibles = useMemo(() => {
     const lista = orden === "semana" ? [...puestos].sort((a, b) => a.posicionSemana - b.posicionSemana) : puestos;
-    if (!q) return lista;
-    return lista.filter((p) => normalizar(`${p.lugar.nombre} ${p.lugar.barrio ?? ""}`).includes(q));
-  }, [puestos, orden, q]);
+    const abiertos = soloAbiertos && ahora ? lista.filter((p) => estaAbiertoAhora(p.lugar.horarios, ahora)) : lista;
+    if (!q) return abiertos;
+    return abiertos.filter((p) => normalizar(`${p.lugar.nombre} ${p.lugar.barrio ?? ""}`).includes(q));
+  }, [puestos, orden, q, soloAbiertos, ahora]);
 
   const enOtras = useMemo(() => {
     if (q.length < 2) return [];
@@ -153,6 +162,7 @@ export function ExploradorRanking({
           </div>
           <SelectorOrden orden={orden} alCambiar={setOrden} />
         </div>
+        <FiltroAbiertoAhora className="mt-2.5" activo={soloAbiertos} alCambiar={setSoloAbiertos} resumen={resumenAbiertos} />
 
         {/* Lista */}
         <div aria-live="polite" className="sr-only">
@@ -183,10 +193,22 @@ export function ExploradorRanking({
           </LayoutGroup>
         ) : (
           <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
-            {q ? (
+            {soloAbiertos && !q ? (
+              <>
+                <p className="text-[1.0625rem] font-bold">Ahora no hay lugares abiertos en este ranking.</p>
+                <p className="mt-1 text-musgo">Solo cuentan los lugares con horario cargado. Probá más tarde o mirá todos.</p>
+                <button
+                  type="button"
+                  onClick={() => setSoloAbiertos(false)}
+                  className="presionable mt-4 inline-flex h-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte"
+                >
+                  Ver todos los lugares
+                </button>
+              </>
+            ) : q ? (
               <>
                 <p className="text-[1.0625rem] font-bold [overflow-wrap:anywhere]">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
-                <p className="mt-1 text-musgo">¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking.</p>
+                <p className="mt-1 text-musgo">{soloAbiertos ? "Con el filtro Abierto ahora solo se buscan lugares con horario cargado." : "¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking."}</p>
               </>
             ) : (
               <>
@@ -194,16 +216,21 @@ export function ExploradorRanking({
                 <p className="mt-1 text-musgo">Proponé el primero y arrancamos.</p>
               </>
             )}
-            <button
-              type="button"
-              onClick={() => abrirPropuesta({ nombre: busqueda.trim() || undefined, categoriaSlug: categoria.slug })}
-              className="presionable mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-monte px-5 font-bold text-white hover:bg-monte-2"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Proponer un lugar
-            </button>
+            {!(soloAbiertos && !q) && (
+              <button
+                type="button"
+                onClick={() => abrirPropuesta({ nombre: busqueda.trim() || undefined, categoriaSlug: categoria.slug })}
+                className="presionable mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-monte px-5 font-bold text-white hover:bg-monte-2"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Proponer un lugar
+              </button>
+            )}
           </div>
         )}
+
+        {/* Estado de la búsqueda en otras categorías (con resultados propios reserva alto; sin ellos la tarjeta de "no encontramos" ya ocupa el lugar) */}
+        {buscaEnOtras && estadoIndice !== "listo" && <EstadoOtrosRankings estado={estadoIndice} alReintentar={reintentar} reservar={visibles.length > 0} />}
 
         {/* Coincidencias en otras categorías */}
         {enOtras.length > 0 && (
@@ -321,6 +348,66 @@ export function ExploradorRanking({
           <p className="px-1 text-[0.8125rem] text-musgo">Los datos de los lugares son de relevamiento propio y de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).</p>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * Leyenda de carga o de error (con reintento) mientras el índice de otros rankings no está listo.
+ * El botón "Reintentar" sigue montado (aria-disabled) mientras se reintenta, así el foco no se pierde;
+ * si el pedido termina bien y el foco estaba acá, pasa al buscador.
+ */
+function EstadoOtrosRankings({ estado, alReintentar, reservar }: { estado: EstadoIndice; alReintentar: () => void; reservar: boolean }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [fallo, setFallo] = useState(false);
+  if (estado === "error" && !fallo) setFallo(true);
+  const cargando = estado === "cargando";
+
+  useLayoutEffect(() => {
+    const nodo = caja.current;
+    return () => {
+      if (nodo && nodo.contains(document.activeElement)) document.getElementById("buscar")?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  const conBoton = fallo;
+  // Sin resultados propios: mientras carga es solo aviso para lectores (sr-only). Si falla, la caja aparece como contenido
+  // nuevo AL FINAL de la página, debajo del cartel "No encontramos…": no desplaza nada visible, así que no hace falta reservarla.
+  // Con resultados propios la caja ya está en pantalla cargando y en error: ambos estados comparten EXACTAMENTE la misma
+  // estructura de dos filas (texto de alto fijo, botón o su espacio reservado) y la misma altura fija, sin saltos del pie.
+  const oculto = !conBoton && !reservar;
+  return (
+    <div
+      ref={caja}
+      role="status"
+      aria-live="polite"
+      className={
+        oculto
+          ? "sr-only"
+          : "mt-6 box-border flex h-[8.5rem] flex-col justify-center gap-2 overflow-hidden rounded-tarjeta border border-linea bg-hoja px-4 sm:h-24 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+      }
+    >
+      <div className="flex h-12 min-w-0 items-center sm:h-auto sm:flex-1">
+        <p className={cargando || !conBoton ? "line-clamp-2 text-musgo" : "line-clamp-2 font-bold"}>
+          {cargando || !conBoton ? "Buscando en otros rankings…" : "No pudimos buscar en otros rankings."}
+        </p>
+      </div>
+      <div className="flex h-11 shrink-0 items-center sm:w-32 sm:justify-end">
+        {conBoton ? (
+          <button
+            type="button"
+            aria-disabled={cargando}
+            onClick={() => {
+              if (!cargando) alReintentar();
+            }}
+            className="presionable inline-flex h-11 min-w-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte aria-disabled:cursor-progress aria-disabled:opacity-60"
+          >
+            Reintentar
+          </button>
+        ) : (
+          <span className="block h-3 w-2/3 rounded-full bg-cal-2 motion-safe:animate-pulse sm:w-full" aria-hidden="true" />
+        )}
+      </div>
     </div>
   );
 }
@@ -495,21 +582,33 @@ function Fila({
 
       <BotonVoto votado={p.votado} nombre={p.lugar.nombre} onClick={alVotar} className="self-center" />
 
-      {(p.etiquetas.length > 0 || recomienda !== null) && (
-        <ul className="col-span-2 col-start-2 mt-2 flex flex-wrap gap-1.5" aria-label="Recomendación y etiquetas">
-          {recomienda !== null && (
-            <li className="num inline-flex items-center gap-1 rounded-full bg-ok-claro px-2.5 py-0.5 text-[0.8125rem] font-bold text-ok">
-              <ThumbsUp className="size-3" aria-hidden="true" />
-              {recomienda} % lo recomienda
-            </li>
-          )}
-          {p.etiquetas.slice(0, 2).map((e) => (
-            <li key={e} className="rounded-full border border-linea px-2.5 py-0.5 text-[0.8125rem] text-musgo">
-              {e}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="col-span-2 col-start-2 mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+        {(p.etiquetas.length > 0 || recomienda !== null || p.lugar.horarios.length > 0) && (
+          <ul className="mr-1 flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Horario, recomendación y etiquetas">
+            {p.lugar.horarios.length > 0 && (
+              <li className="min-w-0">
+                <ChipAbierto horarios={p.lugar.horarios} />
+              </li>
+            )}
+            {recomienda !== null && (
+              <li className="num inline-flex items-center gap-1 rounded-full bg-ok-claro px-2.5 py-0.5 text-[0.8125rem] font-bold text-ok">
+                <ThumbsUp className="size-3" aria-hidden="true" />
+                {recomienda} % lo recomienda
+              </li>
+            )}
+            {p.etiquetas.slice(0, 2).map((e) => (
+              <li key={e} className="rounded-full border border-linea px-2.5 py-0.5 text-[0.8125rem] text-musgo">
+                {e}
+              </li>
+            ))}
+          </ul>
+        )}
+        <BotonQuieroIr
+          lugarId={p.lugar.id}
+          nombre={p.lugar.nombre}
+          className={p.etiquetas.length > 0 || recomienda !== null || p.lugar.horarios.length > 0 ? "ml-auto -mr-2" : "-ml-3.5 sm:-ml-3"}
+        />
+      </div>
     </div>
   );
 }

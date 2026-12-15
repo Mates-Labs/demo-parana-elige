@@ -6,8 +6,10 @@
 import "server-only";
 import { obtenerUsuarioActual } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { correoActivo } from "@/lib/correo/proveedor";
+import { normalizarHorarios } from "@/lib/validacion/reclamo";
 import { BUCKET_FOTOS_PENDIENTES, uno, urlFotoPublica } from "@/lib/datos/mapeos";
-import type { EstadoAlerta, EstadoModeracion, Temporada } from "@/lib/tipos";
+import type { EstadoAlerta, EstadoModeracion, HorarioTramo, Temporada } from "@/lib/tipos";
 
 export async function clienteAdmin() {
   const usuario = await obtenerUsuarioActual();
@@ -50,6 +52,10 @@ export type ResumenAdmin = {
   ediciones_pendientes: number;
   /** Reclamos de lugar pendientes (ya cuentan dentro de solicitudes_pendientes). */
   reclamos_pendientes: number;
+  /** Avisos por correo que no se pudieron enviar (resumen_admin_fase2, migración 20). */
+  avisos_fallidos: number;
+  /** false: no hay proveedor de correo configurado, los avisos no salen. */
+  correo_activo: boolean;
 };
 
 export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
@@ -83,6 +89,8 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
     errores_nuevos: r.errores_nuevos ?? 0,
     ediciones_pendientes: r.ediciones_pendientes ?? 0,
     reclamos_pendientes: r.reclamos_pendientes ?? 0,
+    avisos_fallidos: r.avisos_fallidos ?? 0,
+    correo_activo: correoActivo(),
   };
 }
 
@@ -152,6 +160,8 @@ export type LugarAdmin = {
   telefono: string | null;
   web: string | null;
   horarioNota: string | null;
+  /** Tramos cargados, ordenados por día y apertura. */
+  horarios: HorarioTramo[];
   etiquetas: string[];
   origen: string;
   estado: EstadoModeracion;
@@ -178,6 +188,7 @@ type FilaLugarAdmin = {
   telefono: string | null;
   web: string | null;
   horario_nota: string | null;
+  horarios_lugar: { dia: number; abre: string; cierra: string }[] | null;
   etiquetas: string[] | null;
   origen: string;
   estado: EstadoModeracion;
@@ -194,7 +205,7 @@ type FilaLugarAdmin = {
 };
 
 const SELECT_LUGAR_ADMIN =
-  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, rubro, telefono, web, horario_nota, etiquetas, origen, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada)";
+  "id, slug, nombre, descripcion, direccion, barrio, lat, lng, whatsapp, instagram, rubro, telefono, web, horario_nota, etiquetas, origen, estado, motivo_rechazo, es_ejemplo, creado_en, propuesto_por, perfiles!lugares_propuesto_por_fkey (id, nombre), lugar_categorias (estado, categorias (id, slug, nombre)), fotos (id, ruta, estado, es_portada), horarios_lugar (dia, abre, cierra)";
 
 async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promise<LugarAdmin[]> {
   const pendientes = filas.flatMap((f) => (f.fotos ?? []).filter((x) => x.estado !== "aprobado").map((x) => x.ruta));
@@ -214,6 +225,9 @@ async function mapearLugares(supabase: Cliente, filas: FilaLugarAdmin[]): Promis
     telefono: f.telefono,
     web: f.web,
     horarioNota: f.horario_nota,
+    horarios: normalizarHorarios(
+      (f.horarios_lugar ?? []).map((t) => ({ dia: t.dia as HorarioTramo["dia"], abre: t.abre.slice(0, 5), cierra: t.cierra.slice(0, 5) })),
+    ),
     etiquetas: f.etiquetas ?? [],
     origen: f.origen,
     estado: f.estado,

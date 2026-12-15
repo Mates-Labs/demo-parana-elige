@@ -38,6 +38,16 @@ export function imagenOgRanking(slug: string, titulo: string): ImagenSocial {
   return { url: `/api/og/ranking/${encodeURIComponent(slug)}`, alt: `${titulo}: ranking en ${NOMBRE_SITIO}`, ancho: OG_ANCHO, alto: OG_ALTO };
 }
 
+/** Recorta un texto a `max` caracteres en un límite de palabra, con puntos suspensivos si hizo falta. */
+export function recortarTexto(texto: string, max: number): string {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  if (limpio.length <= max) return limpio;
+  const corte = limpio.slice(0, max - 1);
+  const ultimoEspacio = corte.lastIndexOf(" ");
+  const base = ultimoEspacio > max * 0.6 ? corte.slice(0, ultimoEspacio) : corte;
+  return `${base.replace(/[\s,.;:–-]+$/, "")}…`;
+}
+
 type OpcionesPagina = {
   /** Título de la página, sin el sufijo del sitio (lo agrega la plantilla del layout). */
   titulo: string;

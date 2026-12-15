@@ -1,6 +1,8 @@
 // Lecturas públicas de secciones y categorías.
-// Usan "use cache": se sirven desde caché y se renuevan solas cada pocos minutos
-// (o al instante cuando un admin edita algo: updateTag("categorias")).
+// Usan "use cache": se sirven desde caché y se renuevan solas cada hora
+// (o al instante cuando un admin edita algo: updateTag("categorias")). Las categorías casi
+// no cambian y solo las toca el panel de admin, que invalida la etiqueta; así la portada y el
+// resto de las páginas no se regeneran cada minuto por nada.
 
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
@@ -31,7 +33,7 @@ type FilaCategoriaConSeccion = FilaCategoria & {
  */
 export async function obtenerSeccionesConCategorias(): Promise<SeccionConCategorias[] | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag(TAG_CATEGORIAS);
 
   if (!supabaseConfigurado()) return null;
@@ -60,7 +62,7 @@ export async function obtenerSeccionesConCategorias(): Promise<SeccionConCategor
 /** Todas las categorías activas en una lista plana, con el slug y nombre de su sección. */
 export async function obtenerCategorias(): Promise<CategoriaConSeccion[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag(TAG_CATEGORIAS);
 
   if (!supabaseConfigurado()) return [];

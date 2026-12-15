@@ -32,6 +32,9 @@ export async function obtenerResumenEliminacion(): Promise<ResumenEliminacion | 
   const [votos, resenas, fotosAprobadas, fotosSinAprobar, propuestasPendientes, propuestasRevisadas, solicitudes, lugaresResponsable, denuncias] =
     respuestas.map((r) => r.count ?? 0);
 
+  // Aparte: sin la migración 19 la tabla no existe y eso no tiene que tapar el resto del resumen.
+  const { count: guardados } = await contar("guardados", "usuario_id");
+
   const { data: claims } = await supabase.auth.getClaims();
   return {
     votos,
@@ -43,6 +46,7 @@ export async function obtenerResumenEliminacion(): Promise<ResumenEliminacion | 
     solicitudes,
     lugaresResponsable,
     denuncias,
+    guardados: guardados ?? 0,
     bloqueo: usuario.esAdmin ? "es_admin" : usuario.baneado ? "cuenta_suspendida" : null,
     sesionReciente: esSesionReciente(claims?.claims?.amr, null),
   };

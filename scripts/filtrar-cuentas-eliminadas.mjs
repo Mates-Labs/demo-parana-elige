@@ -51,6 +51,7 @@ export function filtrarCuentasEliminadas(tablas, ids) {
     return sinReferencias(f, ["propuesto_por", "revisado_por"]);
   });
   aplicar("horarios_lugar", (f) => (lugaresBorrados.has(f.lugar_id) ? null : f));
+  aplicar("guardados", (f) => (eliminado(f.usuario_id) || lugaresBorrados.has(f.lugar_id) ? null : f));
 
   // Insignias: si la única persona responsable se dio de baja, el lugar no vuelve verificado.
   const responsables = salida.lugar_responsables?.filas ?? [];
