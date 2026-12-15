@@ -1,7 +1,9 @@
 "use client";
 
-// Galería de la ficha: escenario de proporción fija con todas las fotos apiladas (cambiar de foto
+// Galería de la ficha: escenario de proporción fija con las fotos apiladas (cambiar de foto
 // no remonta nada ni deja el recuadro vacío), flechas, swipe, teclado, miniaturas y crédito.
+// Solo la foto activa y sus vecinas (anterior y siguiente) tienen imagen montada: las demás
+// se montan cuando se acercan y quedan, así no se bajan todas al abrir la ficha.
 
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -69,6 +71,9 @@ export function FotosLugar({
   const [visible, setVisible] = useState(0);
   const [listas, setListas] = useState<ReadonlySet<number>>(new Set());
   const [fallan, setFallan] = useState<ReadonlySet<number>>(new Set());
+  // Fotos con imagen montada: la activa y sus vecinas; una vez montada queda (no se vuelve a pedir).
+  const [montadas, setMontadas] = useState<ReadonlySet<number>>(() => new Set(total > 1 ? [0, 1, total - 1] : [0]));
+  const [desborde, setDesborde] = useState({ izq: false, der: false });
   const miniaturas = useRef<HTMLUListElement>(null);
   const toque = useRef<{ x: number; y: number } | null>(null);
 
@@ -85,8 +90,30 @@ export function FotosLugar({
 
   const marcarLista = (i: number, conError = false) => {
     setListas((l) => (l.has(i) ? l : new Set(l).add(i)));
-    if (conError) setFallan((f) => (f.has(i) ? f : new Set(f).add(i)));
+    if (conError) marcarFalla(i);
   };
+  const marcarFalla = (i: number) => setFallan((f) => (f.has(i) ? f : new Set(f).add(i)));
+
+  // Al cambiar de foto se montan la nueva y sus vecinas (con vuelta al principio y al final).
+  const vecinas = [indice, (indice + 1) % total, (indice - 1 + total) % total];
+  if (total > 0 && vecinas.some((v) => !montadas.has(v))) setMontadas((m) => new Set([...m, ...vecinas]));
+
+  // Qué lado de la tira de miniaturas tiene más fotos fuera de la vista (para los fundidos de borde).
+  const medirTira = useCallback(() => {
+    const ul = miniaturas.current;
+    if (!ul) return;
+    const izq = ul.scrollLeft > 2;
+    const der = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 2;
+    setDesborde((d) => (d.izq === izq && d.der === der ? d : { izq, der }));
+  }, []);
+  useEffect(() => {
+    const ul = miniaturas.current;
+    if (!ul) return;
+    medirTira();
+    const ro = new ResizeObserver(medirTira);
+    ro.observe(ul);
+    return () => ro.disconnect();
+  }, [medirTira, total]);
 
   // La miniatura activa queda a la vista dentro de su tira (sin mover la página).
   useEffect(() => {
@@ -148,6 +175,7 @@ export function FotosLugar({
         {fotos.map((f, i) => {
           const entera = seMuestraEntera(f);
           const activa = i === mostrar;
+          const montada = montadas.has(i) || activa;
           return (
             <div
               key={f.id}
@@ -158,7 +186,7 @@ export function FotosLugar({
                 <div role="img" aria-label={`${alt(f)} (sin foto)`} className="flex size-full items-center justify-center bg-durazno">
                   <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[78%] max-h-40 w-auto" />
                 </div>
-              ) : (
+              ) : !montada ? null : (
                 <>
                   {entera && (
                     <Image src={f.url} alt="" fill sizes="120px" aria-hidden="true" className="scale-125 object-cover opacity-40 blur-2xl" />
@@ -216,7 +244,14 @@ export function FotosLugar({
           <p className="sr-only" aria-live="polite">
             Foto {indice + 1} de {total}
           </p>
-          <ul ref={miniaturas} className="relative mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Fotos del lugar">
+          <ul
+            ref={miniaturas}
+            onScroll={medirTira}
+            aria-label="Fotos del lugar"
+            data-izq={desborde.izq || undefined}
+            data-der={desborde.der || undefined}
+            className="miniaturas-tira relative mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {fotos.map((f, i) => (
               <li key={f.id} className="shrink-0">
                 <button
@@ -226,7 +261,13 @@ export function FotosLugar({
                   aria-current={i === indice || undefined}
                   className="presionable relative block size-16 overflow-hidden rounded-medio ring-2 ring-transparent transition-shadow aria-[current=true]:ring-lapacho"
                 >
-                  <Image src={f.url} alt="" fill sizes="64px" className="object-cover" />
+                  {fallan.has(i) ? (
+                    <span className="flex size-full items-center justify-center bg-durazno">
+                      <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[70%] w-auto" />
+                    </span>
+                  ) : (
+                    <Image src={f.url} alt="" fill sizes="64px" onError={() => marcarFalla(i)} className="object-cover" />
+                  )}
                 </button>
               </li>
             ))}

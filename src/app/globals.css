@@ -433,3 +433,14 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+/* Tira de miniaturas sin barra de scroll: un fundido en el borde avisa que hay más fotos hacia ese lado. */
+.miniaturas-tira[data-der] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.miniaturas-tira[data-izq] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+.miniaturas-tira[data-izq][data-der] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
