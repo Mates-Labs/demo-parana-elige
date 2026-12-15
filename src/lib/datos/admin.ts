@@ -488,49 +488,66 @@ export type AlertaAdmin = {
   ipHashCorto: string | null;
 };
 
-export async function obtenerAlertasAdmin(estado: EstadoAlerta | "todas" = "abierta"): Promise<AlertaAdmin[] | null> {
-  const supabase = await clienteAdmin();
-  if (!supabase) return null;
-  let consulta = supabase
-    .from("alertas_votos")
-    .select("id, tipo, estado, cantidad, ventana_desde, ventana_hasta, detalle, nota, creado_en, ip_hash, categorias (slug, nombre), lugares (slug, nombre)")
-    .order("creado_en", { ascending: false })
-    .limit(200);
-  if (estado !== "todas") consulta = consulta.eq("estado", estado);
-  const { data, error } = await consulta;
-  if (error) {
-    console.error("[datos/admin] alertas:", error.message);
-    return null;
-  }
-  type Ref = { slug: string; nombre: string };
-  type Fila = {
-    id: string;
-    tipo: AlertaAdmin["tipo"];
-    estado: EstadoAlerta;
-    cantidad: number;
-    ventana_desde: string;
-    ventana_hasta: string;
-    detalle: Record<string, unknown>;
-    nota: string | null;
-    creado_en: string;
-    ip_hash: string | null;
-    categorias: Ref | Ref[] | null;
-    lugares: Ref | Ref[] | null;
-  };
-  return (data as unknown as Fila[]).map((f) => ({
+const COLUMNAS_ALERTA =
+  "id, tipo, estado, cantidad, ventana_desde, ventana_hasta, detalle, nota, creado_en, ip_hash, categorias (slug, nombre), lugares (slug, nombre)";
+
+type RefAlerta = { slug: string; nombre: string };
+type FilaAlerta = {
+  id: string;
+  tipo: AlertaAdmin["tipo"];
+  estado: EstadoAlerta;
+  cantidad: number;
+  ventana_desde: string;
+  ventana_hasta: string;
+  detalle: Record<string, unknown> | null;
+  nota: string | null;
+  creado_en: string;
+  ip_hash: string | null;
+  categorias: RefAlerta | RefAlerta[] | null;
+  lugares: RefAlerta | RefAlerta[] | null;
+};
+
+function aAlerta(f: FilaAlerta): AlertaAdmin {
+  return {
     id: f.id,
     tipo: f.tipo,
     estado: f.estado,
     cantidad: f.cantidad,
     ventanaDesde: f.ventana_desde,
     ventanaHasta: f.ventana_hasta,
-    detalle: f.detalle,
+    detalle: f.detalle ?? {},
     nota: f.nota,
     creadoEn: f.creado_en,
+    // Las alertas por cuenta (cambios repetidos, ritmo imposible) no tienen lugar ni categoría.
     categoria: uno(f.categorias),
     lugar: uno(f.lugares),
     ipHashCorto: f.ip_hash ? f.ip_hash.slice(0, 8) : null,
-  }));
+  };
+}
+
+export async function obtenerAlertasAdmin(estado: EstadoAlerta | "todas" = "abierta"): Promise<AlertaAdmin[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  let consulta = supabase.from("alertas_votos").select(COLUMNAS_ALERTA).order("creado_en", { ascending: false }).limit(200);
+  if (estado !== "todas") consulta = consulta.eq("estado", estado);
+  const { data, error } = await consulta;
+  if (error) {
+    console.error("[datos/admin] alertas:", error.message);
+    return null;
+  }
+  return (data as unknown as FilaAlerta[]).map(aAlerta);
+}
+
+/** Una alerta por id. undefined si no existe; null si no hay permiso o falla la lectura. */
+export async function obtenerAlertaAdmin(id: string): Promise<AlertaAdmin | null | undefined> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("alertas_votos").select(COLUMNAS_ALERTA).eq("id", id).maybeSingle();
+  if (error) {
+    console.error("[datos/admin] alerta:", error.message);
+    return null;
+  }
+  return data ? aAlerta(data as unknown as FilaAlerta) : undefined;
 }
 
 /** Secciones (para el selector al editar categorías o lugares). */
