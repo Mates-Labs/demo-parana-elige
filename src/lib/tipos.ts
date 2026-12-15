@@ -1,6 +1,8 @@
 // Tipos del dominio, con los mismos nombres que las tablas de Supabase.
 // (Si más adelante generan los tipos con `supabase gen types`, pueden reemplazarlos.)
 
+import type { TramoCompacto } from "@/lib/horarios";
+
 /** Etiquetas de contexto (chips) que ayudan a decidir sin leer. Misma lista cerrada que el check de la base. */
 export const ETIQUETAS = [
   "Ideal en pareja",
@@ -117,6 +119,8 @@ export type LugarResumen = {
   es_ejemplo: boolean;
   /** Foto de portada aprobada (o la primera aprobada). null = usar ilustración / foto de ejemplo. */
   foto: Foto | null;
+  /** Horarios compactos para "Abierto ahora" (vacío = sin horario cargado, nunca "cerrado"). */
+  horarios: TramoCompacto[];
 };
 
 export type PuestoRanking = {

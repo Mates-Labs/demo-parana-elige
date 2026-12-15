@@ -12,6 +12,7 @@ import { ordenarPuestos } from "@/lib/ranking-orden";
 import {
   aLugarResumen,
   COLUMNAS_FOTO,
+  COLUMNAS_HORARIOS,
   COLUMNAS_LUGAR_RESUMEN,
   type FilaFoto,
   type FilaLugarResumen,
@@ -31,7 +32,7 @@ async function lugaresPorId(ids: string[]): Promise<Map<string, LugarConEtiqueta
   if (ids.length === 0) return mapa;
   const { data, error } = await crearClientePublico()
     .from("lugares")
-    .select(`${COLUMNAS_LUGAR_RESUMEN}, etiquetas, fotos (${COLUMNAS_FOTO})`)
+    .select(`${COLUMNAS_LUGAR_RESUMEN}, etiquetas, fotos (${COLUMNAS_FOTO}), ${COLUMNAS_HORARIOS}`)
     .in("id", ids)
     .eq("estado", "aprobado");
   if (error) {
