@@ -17,7 +17,7 @@ import type { NextRequest } from "next/server";
 import { connection } from "next/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { limpiarFotosHuerfanas } from "@/lib/limpieza-fotos";
-import { ARCHIVO_ACTUAL, ARCHIVO_PREVIO, FRACCION_MINIMA, exportarRespaldo, pesoArchivo, subirArchivo } from "@/lib/respaldo";
+import { ARCHIVO_ACTUAL, ARCHIVO_PREVIO, BUCKET_RESPALDOS, FRACCION_MINIMA, exportarRespaldo, pesoArchivo, subirArchivo } from "@/lib/respaldo";
 
 /** Segundos. El plan Hobby de Vercel admite hasta 60; con unos miles de filas sobra. */
 export const maxDuration = 60;
@@ -69,6 +69,11 @@ export async function GET(request: NextRequest) {
     }
 
     await subirArchivo(admin, ARCHIVO_ACTUAL, buffer);
+
+    // Con un respaldo bueno, el "previo" (un sospechoso viejo) ya no sirve. Además puede tener datos
+    // de cuentas que después se eliminaron: no se guarda más de lo que promete /privacidad.
+    const { error: errorPrevio } = await admin.storage.from(BUCKET_RESPALDOS).remove([ARCHIVO_PREVIO]);
+    if (errorPrevio) console.error("[api/cron/respaldo] No se pudo borrar el respaldo previo:", errorPrevio.message);
 
     // Aprovecha la corrida semanal para soltar archivos que nadie va a usar. Si falla, el respaldo ya está hecho.
     let huerfanas: { revisados: number; borrados: number; bytes: number } | { error: string };
