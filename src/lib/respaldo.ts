@@ -20,11 +20,15 @@ type DefTabla = {
   clave: string[];
   /** Columnas a exportar; "*" = todas. Nunca incluir secretos ni hashes de IP. */
   columnas: string;
+  /** Columnas de una migración que puede no estar aplicada: si faltan, se exporta sin ellas. */
+  columnasNuevas?: string;
+  /** Tabla de una migración que puede no estar aplicada: si no existe, queda vacía. */
+  opcional?: boolean;
 };
 
 // Orden de dependencias (de padres a hijos): es el orden en que se restaura.
 // No se exportan: votos_historial y resenas_internas (llevan hashes de IP), limites_tasa, alertas_votos
-// y clics_lugar (se regeneran), valoraciones_lugar (la recalcula un trigger).
+// y clics_lugar (se regeneran), valoraciones_lugar (la recalcula un trigger), avisos_correo (cola de 30 días).
 export const TABLAS: DefTabla[] = [
   { nombre: "secciones", clave: ["id"], columnas: "*" },
   { nombre: "categorias", clave: ["id"], columnas: "*" },
@@ -34,11 +38,14 @@ export const TABLAS: DefTabla[] = [
     clave: ["id"],
     // Lista explícita: si algún día se agrega una columna sensible, no entra sola.
     columnas: "id, nombre, avatar_url, rol, creado_en, terminos_aceptados_en, terminos_version, mayor_18_confirmado_en, baneado_en, baneado_motivo",
+    // Sin esto, restaurar volvería a activar los avisos de quien los apagó.
+    columnasNuevas: "avisos_correo",
   },
   { nombre: "lugares", clave: ["id"], columnas: "*" },
   { nombre: "lugar_categorias", clave: ["lugar_id", "categoria_id"], columnas: "*" },
   { nombre: "horarios_lugar", clave: ["id"], columnas: "*" },
   { nombre: "lugar_responsables", clave: ["lugar_id", "usuario_id"], columnas: "*" },
+  { nombre: "guardados", clave: ["usuario_id", "lugar_id"], columnas: "*", opcional: true },
   { nombre: "fotos", clave: ["id"], columnas: "*" },
   { nombre: "votos", clave: ["id"], columnas: "id, usuario_id, temporada_id, categoria_id, lugar_id, anulado, anulado_motivo, creado_en, actualizado_en" },
   { nombre: "conteo_votos", clave: ["temporada_id", "categoria_id", "lugar_id"], columnas: "*" },
@@ -71,11 +78,21 @@ export type ResultadoExportacion = {
 
 async function exportarTabla(admin: SupabaseClient, def: DefTabla): Promise<Record<string, unknown>[]> {
   const filas: Record<string, unknown>[] = [];
+  let columnas = def.columnasNuevas ? `${def.columnas}, ${def.columnasNuevas}` : def.columnas;
   for (let desde = 0; ; desde += PAGINA) {
-    let consulta = admin.from(def.nombre).select(def.columnas);
+    let consulta = admin.from(def.nombre).select(columnas);
     for (const c of def.clave) consulta = consulta.order(c, { ascending: true });
     const { data, error } = await consulta.range(desde, desde + PAGINA - 1);
-    if (error) throw new Error(`No se pudo leer ${def.nombre}: ${error.message}`);
+    if (error) {
+      // 42703: falta la columna nueva. Se repite la misma página sin ella.
+      if (error.code === "42703" && columnas !== def.columnas) {
+        columnas = def.columnas;
+        desde -= PAGINA;
+        continue;
+      }
+      if (def.opcional && (error.code === "PGRST205" || error.code === "42P01")) return [];
+      throw new Error(`No se pudo leer ${def.nombre}: ${error.message}`);
+    }
     const pagina = (data ?? []) as unknown as Record<string, unknown>[];
     filas.push(...pagina);
     if (pagina.length < PAGINA) break;

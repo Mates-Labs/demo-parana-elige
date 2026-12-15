@@ -34,6 +34,8 @@ export type ResumenEliminacion = {
   solicitudes: number;
   lugaresResponsable: number;
   denuncias: number;
+  /** Lugares en "Quiero ir". */
+  guardados: number;
   /** Motivo por el que no puede borrarse sola (null = puede). */
   bloqueo: "es_admin" | "cuenta_suspendida" | null;
   /** false: hay que volver a ingresar antes de confirmar. */
@@ -56,6 +58,8 @@ export type ExportacionDatos = {
     terminos_aceptados_en: string | null;
     terminos_version: string | null;
     mayor_18_confirmado_en: string | null;
+    /** null antes de la migración 20. */
+    avisos_correo: boolean | null;
     suspension: { desde: string; motivo: string | null } | null;
   };
   votos: { categoria: string; lugar: string; temporada: string; creado_en: string; actualizado_en: string; anulado: boolean }[];
@@ -105,6 +109,8 @@ export type ExportacionDatos = {
     resuelto_en: string | null;
   }[];
   responsable_de: { lugar: string; rol: "duenio" | "encargado"; desde: string }[];
+  guardados: { lugar: string; guardado_en: string }[];
+  avisos_por_correo: { tipo: string; lugar: string | null; estado: string; creado_en: string; enviado_en: string | null }[];
   nota: string;
 };
 

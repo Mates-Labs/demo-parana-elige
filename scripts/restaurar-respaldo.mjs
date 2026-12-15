@@ -149,4 +149,8 @@ for (const tabla of respaldo.orden) {
 console.log("");
 if (!aplicar) console.log("Simulación terminada. Revisá los números y, si están bien, repetí con --aplicar.");
 else console.log(hayErrores ? "Terminó con errores (ver arriba)." : "Restauración terminada.");
+if (aplicar) {
+  console.log("Restaurar puede haber encolado avisos por correo. Antes de que corra el cron, en el SQL Editor:");
+  console.log("  delete from public.avisos_correo where estado = 'pendiente';");
+}
 process.exit(hayErrores ? 1 : 0);
