@@ -19,8 +19,10 @@ import { SeccionResenas } from "@/components/resenas/SeccionResenas";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
 import { Contenedor } from "@/components/ui/Varios";
 import { textoCompartirLugar } from "@/lib/compartir";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { imagenOgLugar, metadatosPagina } from "@/lib/seo";
-import { jsonLdLugar, serializarJsonLd } from "@/lib/seo-lugar";
+import { jsonLdMigas } from "@/lib/seo-estructurado";
+import { descripcionFicha, jsonLdLugar, tituloFicha } from "@/lib/seo-lugar";
 import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
 import { obtenerRanking } from "@/lib/datos/ranking";
 import { obtenerResenasPublicas, obtenerResumenResenas } from "@/lib/datos/resenas";
@@ -40,10 +42,9 @@ export async function generateMetadata({ params }: PageProps<"/lugar/[slug]">): 
   const { slug } = await params;
   const lugar = await obtenerLugar(slug);
   if (!lugar) return { title: "Lugar no encontrado" };
-  const donde = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : "Paraná";
   return metadatosPagina({
-    titulo: lugar.nombre,
-    descripcion: lugar.descripcion ?? `${lugar.nombre}, en ${donde}. Mirá en qué rankings está y votalo en Paraná Elige.`,
+    titulo: tituloFicha(lugar),
+    descripcion: descripcionFicha(lugar),
     ruta: `/lugar/${lugar.slug}`,
     // Imagen de marca generada al vuelo: nombre, zona y puesto (no depende de que haya foto).
     imagen: imagenOgLugar(lugar.slug, lugar.nombre),
@@ -60,7 +61,7 @@ export default function PaginaLugar({ params }: PageProps<"/lugar/[slug]">) {
 
 function EsqueletoLugar() {
   return (
-    <div aria-busy="true" aria-label="Cargando lugar" className="flex-1 pb-16">
+    <div aria-busy="true" aria-label="Cargando lugar" className="min-h-svh flex-1 pb-16">
       <Contenedor className="pt-14">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
           <div className="esqueleto aspect-[16/9] rounded-tarjeta lg:aspect-[4/3]" />
@@ -81,7 +82,13 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
   if (!lugar) notFound();
 
   const principal = lugar.rankings[0]?.categoria ?? null;
-  const rankings = (await Promise.all(lugar.rankings.map((r) => obtenerRanking(r.categoria.slug)))).filter((r): r is RankingCategoria => r !== null);
+  // Rankings y reseñas se piden a la vez: no dependen entre sí.
+  const [rankingsCrudos, resumen, pagina] = await Promise.all([
+    Promise.all(lugar.rankings.map((r) => obtenerRanking(r.categoria.slug))),
+    obtenerResumenResenas(lugar.id),
+    obtenerResenasPublicas(lugar.id),
+  ]);
+  const rankings = rankingsCrudos.filter((r): r is RankingCategoria => r !== null);
 
   // Mejor puesto con votos entre los rankings donde compite (para el texto de compartir).
   const mejor = rankings
@@ -95,12 +102,20 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
   });
 
   const horariosCompactos = compactar(lugar.horarios);
-  const [resumen, pagina] = await Promise.all([obtenerResumenResenas(lugar.id), obtenerResenasPublicas(lugar.id)]);
 
   return (
     <main className="flex-1 pb-16">
       {/* JSON-LD: datos propios del lugar, serializados y con "<" escapado (ver serializarJsonLd). */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializarJsonLd(jsonLdLugar(lugar)) }} />
+      <JsonLd
+        datos={[
+          jsonLdLugar(lugar),
+          jsonLdMigas([
+            { nombre: "Inicio", ruta: "/" },
+            ...(principal ? [{ nombre: principal.nombre, ruta: `/ranking/${principal.slug}` }] : []),
+            { nombre: lugar.nombre, ruta: `/lugar/${lugar.slug}` },
+          ]),
+        ]}
+      />
       <Contenedor className="pt-2 sm:pt-4">
         {principal && (
           <Link

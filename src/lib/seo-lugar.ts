@@ -1,7 +1,7 @@
 // Datos estructurados (schema.org, JSON-LD) de la ficha de un lugar.
 // Solo datos propios: nada de calificaciones, reseñas ni contenido de Google.
 
-import { URL_SITIO } from "@/lib/seo";
+import { NOMBRE_SITIO, recortarTexto, URL_SITIO } from "@/lib/seo";
 import type { HorarioTramo, LugarDetalle } from "@/lib/tipos";
 
 type TipoSchema =
@@ -97,7 +97,41 @@ export function jsonLdLugar(lugar: LugarDetalle): Record<string, unknown> {
   return datos;
 }
 
-/** Serializa para un <script type="application/ld+json">: escapa "<" para que ningún texto cierre la etiqueta. */
-export function serializarJsonLd(datos: Record<string, unknown>): string {
-  return JSON.stringify(datos).replace(/</g, "\u003c").replace(/\u2028/g, "\u2028").replace(/\u2029/g, "\u2029");
+/** Serializa para un <script type="application/ld+json">: escapa "<" (y los separadores de línea Unicode) para que ningún texto cierre la etiqueta. */
+export function serializarJsonLd(datos: Record<string, unknown> | Record<string, unknown>[]): string {
+  return JSON.stringify(datos).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
+// --- Título y descripción de la ficha (SEO on-page) ---------------------------------------------
+
+const TITULO_MIN = 30;
+const TITULO_MAX = 60;
+const DESCRIPCION_MIN = 70;
+const DESCRIPCION_MAX = 160;
+
+/**
+ * Título de la ficha SIN el sufijo del sitio (la plantilla del layout lo agrega): el más informativo
+ * que entre en 30 a 60 caracteres con el sufijo. Solo usa datos propios (nombre, categoría, zona).
+ */
+export function tituloFicha(lugar: Pick<LugarDetalle, "nombre" | "barrio" | "rankings">): string {
+  const sufijo = ` · ${NOMBRE_SITIO}`.length;
+  const categoria = lugar.rankings[0]?.categoria.nombre ?? null;
+  const zona = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : null;
+  const variantes = [
+    categoria ? `${lugar.nombre} · ${categoria} en Paraná` : null,
+    zona ? `${lugar.nombre} en ${zona}` : null,
+    `${lugar.nombre} en Paraná`,
+  ].filter((v): v is string => v !== null);
+  const cabe = variantes.find((v) => v.length + sufijo >= TITULO_MIN && v.length + sufijo <= TITULO_MAX);
+  return cabe ?? variantes.find((v) => v.length + sufijo <= TITULO_MAX) ?? lugar.nombre;
+}
+
+/** Descripción de la ficha de 70 a 160 caracteres: la propia del lugar, completada con datos reales si es corta. */
+export function descripcionFicha(lugar: Pick<LugarDetalle, "nombre" | "barrio" | "descripcion" | "rankings">): string {
+  const donde = lugar.barrio && lugar.barrio !== "Paraná" ? `${lugar.barrio}, Paraná` : "Paraná";
+  const cierre = lugar.rankings.length > 0 ? ` Mirá su puesto en el ranking y votalo en ${NOMBRE_SITIO}.` : ` Mirá en qué rankings compite y votalo en ${NOMBRE_SITIO}.`;
+  const propia = lugar.descripcion?.replace(/\s+/g, " ").trim() ?? "";
+  const base = propia ? (/[.!?…]$/.test(propia) ? propia : `${propia}.`) : `${lugar.nombre}, en ${donde}.`;
+  const completa = base.length >= DESCRIPCION_MIN ? base : `${base}${cierre}`;
+  return recortarTexto(completa, DESCRIPCION_MAX);
 }

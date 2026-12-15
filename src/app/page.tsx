@@ -12,9 +12,11 @@ import {
   MarcaLogo,
   Rayitos,
 } from "@/components/ilustraciones/Ilustraciones";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { AvisoCuentaEliminada } from "@/components/sistema/AvisoCuentaEliminada";
 import { Contenedor } from "@/components/ui/Varios";
 import { metadatosPagina } from "@/lib/seo";
+import { jsonLdSitio } from "@/lib/seo-estructurado";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
 
 export const metadata: Metadata = metadatosPagina({
@@ -38,6 +40,7 @@ export default async function Inicio() {
 
   return (
     <main className="flex-1 overflow-x-clip pb-16 lg:pb-20">
+      <JsonLd datos={jsonLdSitio()} />
       <AvisoCuentaEliminada />
 
       {/* Hero */}

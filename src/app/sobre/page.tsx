@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Contenedor } from "@/components/ui/Varios";
 
 export const metadata: Metadata = metadatosPagina({
-  titulo: "Cómo funciona",
+  titulo: "Cómo se votan los rankings",
   descripcion: "Cómo se arman los rankings de Paraná Elige: una cuenta, un voto por categoría.",
   ruta: "/sobre",
 });
