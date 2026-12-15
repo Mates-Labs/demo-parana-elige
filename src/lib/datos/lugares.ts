@@ -7,6 +7,7 @@ import { supabaseConfigurado } from "@/lib/supabase/config";
 import { obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerTemporadaActual } from "@/lib/datos/temporada";
 import { TAG_RANKINGS } from "@/lib/datos/ranking";
+import { leerReclamable } from "@/lib/datos/reclamable";
 import {
   aFoto,
   aLugarResumen,
@@ -116,6 +117,7 @@ export async function obtenerLugar(slug: string): Promise<LugarDetalle | null> {
     const rol = (rolFila as { verificado_por_rol: string | null } | null)?.verificado_por_rol;
     verificado = { rol: rol === "duenio" ? "duenio" : "encargado", desde: fila.verificado_en };
   }
+  const reclamable = (await leerReclamable(supabase, fila.id, fila.slug)) === true;
   const horarios: HorarioTramo[] = (fila.horarios_lugar ?? [])
     .filter((h) => Number.isInteger(h.dia) && h.dia >= 0 && h.dia <= 6)
     .map((h) => ({ dia: h.dia as HorarioTramo["dia"], abre: h.abre.slice(0, 5), cierra: h.cierra.slice(0, 5) }))
@@ -141,6 +143,7 @@ export async function obtenerLugar(slug: string): Promise<LugarDetalle | null> {
     fotos,
     rankings,
     verificado,
+    reclamable,
     horarios,
     horarioNota: horario_nota,
   };

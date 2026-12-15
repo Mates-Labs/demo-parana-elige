@@ -160,6 +160,8 @@ export type LugarDetalle = Lugar & {
   rankings: RankingDeLugar[];
   /** null = la ficha no está verificada por un responsable. */
   verificado: VerificadoLugar | null;
+  /** true = es un comercio: se puede ofrecer "¿Es tu lugar?". false en espacios públicos. */
+  reclamable: boolean;
   /** Tramos de horario ordenados por día y hora de apertura (vacío = sin datos). */
   horarios: HorarioTramo[];
   /** Nota libre de horario ("Cerrado feriados"). */

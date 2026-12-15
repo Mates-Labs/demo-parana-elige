@@ -9,6 +9,7 @@ import { refresh } from "next/cache";
 import { auditar } from "@/lib/acciones/auditoria";
 import { esErrorDeInfraestructura, esUuid, falloBase, usuarioParaAccion } from "@/lib/acciones/comun";
 import { consumirCupoDiario, devolverCupoDiario } from "@/lib/acciones/limites";
+import { leerReclamable } from "@/lib/datos/reclamable";
 import { exito, fallo, type CodigoErrorComun, type Fallo, type Resultado } from "@/lib/resultado";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import type { HorarioTramo } from "@/lib/tipos";
@@ -23,9 +24,10 @@ const EDICIONES_POR_DIA = 5;
 const EDICIONES_POR_DIA_IP = 20;
 
 const MENSAJE_NO_VERIFICABLE = "No pudimos comprobar tus límites de uso. Probá de nuevo en un rato.";
+const MENSAJE_NO_RECLAMABLE = "Este lugar no se puede reclamar: es un espacio público o no es un comercio.";
 const MENSAJE_PENDIENTES = "Tenés demasiadas solicitudes pendientes. Esperá a que las revisemos.";
 
-export type CodigoReclamo = CodigoErrorComun | "ya_verificado" | "duplicado" | "cuenta_nueva";
+export type CodigoReclamo = CodigoErrorComun | "ya_verificado" | "no_reclamable" | "duplicado" | "cuenta_nueva";
 export type CodigoEdicion = CodigoErrorComun | "no_responsable" | "sin_cambios" | "duplicado";
 
 /** Cambios que puede pedir el responsable verificado (una clave presente reemplaza el valor actual). */
@@ -53,6 +55,7 @@ function mapearErrorSolicitud(error: { code?: string; message?: string }, contex
   if (error.code === "P0001") {
     if (mensaje.includes("muy nueva")) return fallo("cuenta_nueva", "Tu cuenta es muy nueva para enviar solicitudes. Probá de nuevo más tarde.");
     if (mensaje.includes("ya tiene un responsable")) return fallo("ya_verificado", "Este lugar ya tiene un responsable verificado. Si es un error, escribinos desde Contacto.");
+    if (mensaje.includes("no se puede reclamar")) return fallo("no_reclamable", MENSAJE_NO_RECLAMABLE);
     if (mensaje.includes("pendientes")) return fallo("limite", MENSAJE_PENDIENTES);
     if (mensaje.includes("Términos")) return fallo("sin_consentimiento", "Antes de seguir, aceptá los Términos y confirmá que tenés 18 años o más.");
   }
@@ -83,7 +86,7 @@ export async function solicitarReclamo(datos: unknown): Promise<Resultado<{ id: 
 
     const { data: lugar, error: errorLugar } = await supabase
       .from("lugares")
-      .select("id, verificado_en")
+      .select("id, slug, verificado_en")
       .eq("id", d.lugarId)
       .eq("estado", "aprobado")
       .maybeSingle();
@@ -92,6 +95,10 @@ export async function solicitarReclamo(datos: unknown): Promise<Resultado<{ id: 
     if ((lugar as { verificado_en: string | null }).verificado_en) {
       return fallo("ya_verificado", "Este lugar ya tiene un responsable verificado. Si es un error, escribinos desde Contacto.");
     }
+
+    const reclamable = await leerReclamable(supabase, d.lugarId, (lugar as { slug: string }).slug);
+    if (reclamable === null) return fallo("error", "No pudimos enviar tu solicitud. Probá de nuevo en un rato.");
+    if (!reclamable) return fallo("no_reclamable", MENSAJE_NO_RECLAMABLE);
 
     const { data: abierta } = await supabase
       .from("solicitudes_lugar")
