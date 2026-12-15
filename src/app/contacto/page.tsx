@@ -55,14 +55,15 @@ export default function PaginaContacto() {
         </p>
         <Lista>
           <li>
-            <strong>Acceso</strong>: pedí una copia de los datos que tenemos de tu cuenta. Respondemos en hasta {PLAZOS_ARCO.acceso}.
+            <strong>Acceso</strong>: descargá tus datos desde <Enlace href="/mi-cuenta#tus-datos">tu cuenta</Enlace> o pedinos una copia. Respondemos en hasta{" "}
+            {PLAZOS_ARCO.acceso}.
           </li>
           <li>
             <strong>Rectificación o actualización</strong>: indicanos qué dato está mal y cuál es el correcto. Plazo: {PLAZOS_ARCO.rectificacionSupresion}.
           </li>
           <li>
-            <strong>Supresión o baja de cuenta</strong>: pedinos que borremos tu cuenta y tus datos, asunto &quot;Baja de cuenta&quot;. Plazo:{" "}
-            {PLAZOS_ARCO.rectificacionSupresion}.
+            <strong>Supresión o baja de cuenta</strong>: eliminala desde <Enlace href="/mi-cuenta#tus-datos">tu cuenta</Enlace> o pedinos que la borremos, asunto
+            &quot;Baja de cuenta&quot;. Plazo: {PLAZOS_ARCO.rectificacionSupresion}.
           </li>
         </Lista>
         <p>
