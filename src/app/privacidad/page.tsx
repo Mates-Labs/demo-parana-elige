@@ -24,6 +24,7 @@ const SECCIONES: SeccionIndice[] = [
   { id: "menores", titulo: "Menores de edad" },
   { id: "cookies", titulo: "Cookies y analítica" },
   { id: "aaip", titulo: "Autoridad de control" },
+  { id: "beneficios", titulo: "Beneficios por votar y revisión de actividad" },
   { id: "cambios", titulo: "Cambios en esta política" },
 ];
 
@@ -39,6 +40,9 @@ const DESTINO_DATOS: [string, string][] = [
   ["Propuestas ya revisadas", "Quedan sin autor: son datos de un comercio."],
   ["Denuncias que enviaste", "Quedan sin autor y sin tu texto."],
   ["Reclamos, pedidos de cambios y rol de responsable", "Se borran. Si no queda otra persona responsable, el lugar pierde la insignia de verificado."],
+  ["Códigos de beneficios por votar", "Los que no usaste quedan anulados y todos se desvinculan de tu cuenta. Se borran 12 meses después de vencido el canje."],
+  ["Huella cifrada de tu correo (beneficios)", "Se conserva hasta 30 días después de que vence el beneficio, para que dar de baja la cuenta no permita recibirlo dos veces. No permite conocer tu correo."],
+  ["Alertas de actividad sospechosa", "Se corta el vínculo con tu cuenta. Las resueltas se borran a los 12 meses."],
   ["Registro de auditoría", "Se conserva 24 meses con un identificador interno."],
   ["Copias de seguridad", "Se reemplazan en un máximo de 14 días."],
 ];
@@ -89,6 +93,11 @@ export default function PaginaPrivacidad() {
           <li>
             <strong>Reclamo de un local</strong>: si pedís verificar la ficha de tu negocio, tu relación con el lugar, lo que nos cuentes para comprobarlo y un
             teléfono o correo de contacto. El contacto solo lo ve quien administra el sitio.
+          </li>
+          <li>
+            <strong>Beneficios por votar</strong> (cuando estén activados): el código que recibís, de qué lugar es, su estado (vigente, usado, suspendido, vencido) y las
+            fechas de entrega y canje; y una <strong>huella cifrada de tu correo</strong> (ver sección 13). El local que ofrece el beneficio solo ve que un código es válido
+            cuando lo canjea: no ve tu nombre ni tu correo.
           </li>
           <li>
             <strong>Constancia de aceptación</strong>: fecha y versión de los Términos que aceptaste y confirmación de que sos mayor de 18 años.
@@ -207,7 +216,15 @@ export default function PaginaPrivacidad() {
         <p>Aplicamos un proceso automático diario que borra o anula lo que ya no necesitamos:</p>
         <Lista>
           <li>
-            <strong>Huella de IP</strong> en votos, historial de votos y reseñas: se elimina a los <strong>90 días</strong>.
+            <strong>Huella de IP</strong> en votos, historial de votos, reseñas y alertas de actividad sospechosa: se elimina a los <strong>90 días</strong>. A los 90 días
+            las alertas también pierden la referencia a la cuenta señalada.
+          </li>
+          <li>
+            <strong>Alertas de actividad sospechosa ya resueltas</strong> (revisadas o descartadas): <strong>12 meses</strong>.
+          </li>
+          <li>
+            <strong>Beneficios por votar</strong>: la huella cifrada del correo se borra <strong>30 días</strong> después de que vence el plazo de canje, y los códigos,{" "}
+            <strong>12 meses</strong> después de ese vencimiento.
           </li>
           <li>
             <strong>Contadores de límite de uso</strong> (para frenar ráfagas de pedidos): se borran al día.
@@ -363,7 +380,37 @@ export default function PaginaPrivacidad() {
         </p>
       </Seccion>
 
-      <Seccion id="cambios" numero={13} titulo="Cambios en esta política">
+      <Seccion id="beneficios" numero={13} titulo="Beneficios por votar y revisión de actividad">
+        <p>
+          Algunos locales pueden ofrecer un beneficio a quien vote por ellos. <strong>Hoy esos beneficios están apagados</strong>: no se muestran ni se entregan. Esta
+          sección describe cómo tratamos los datos cuando se activen y cómo revisamos votos sospechosos, que ya funciona.
+        </p>
+        <p>
+          <strong>Beneficios.</strong> Si votás por un lugar con la etiqueta &quot;Beneficio por votar&quot;, te damos un código que ves solo vos en{" "}
+          <Enlace href="/mi-cuenta#mis-beneficios">tu cuenta</Enlace>. Para entregar <strong>un solo código por persona</strong> aunque cambies el voto, vuelvas o borres la
+          cuenta, calculamos una <strong>huella cifrada de tu correo</strong> (HMAC con una clave secreta del servidor, sobre el correo normalizado). La huella no permite
+          recuperar tu correo, no se muestra a nadie y no se incluye en la copia de tus datos. Base: tu voto, que es el pedido del beneficio, y nuestro interés legítimo
+          en evitar abusos.
+        </p>
+        <p>
+          <strong>Plazos.</strong> La huella se borra 30 días después de que vence el plazo de canje; los códigos, 12 meses después. Si borrás tu cuenta, los códigos sin
+          usar se anulan, todos se desvinculan de vos y la huella queda hasta ese plazo (ver sección 8).
+        </p>
+        <p>
+          <strong>El local.</strong> El local ofrece y cumple el beneficio, y es responsable de él; {SITIO} no lo garantiza. Cuando el responsable verificado canjea un
+          código solo ve si es válido y qué beneficio es.
+        </p>
+        <p>
+          <strong>Revisión de actividad sospechosa.</strong> Para que el ranking sea confiable detectamos patrones raros: muchas cuentas desde la misma conexión, cuentas
+          recién creadas que votan enseguida, cambios de voto repetidos o ritmos imposibles para una persona. Para recibir un beneficio la cuenta tiene que tener más de 24
+          horas y hay un máximo de 3 beneficios cada 7 días. Ningún voto se anula automáticamente: una persona del equipo revisa cada alerta y decide. La anulación es{" "}
+          <strong>reversible</strong>: nada se borra y los votos se pueden restaurar. Si tu voto se anula, en tu cuenta lo ves como &quot;Revisión de actividad
+          sospechosa&quot; y, si hay un código, queda suspendido hasta que se restaure. Si creés que es un error, escribinos desde <Enlace href="/contacto">Contacto</Enlace>:
+          podés pedir la revisión, el acceso y la rectificación de tus datos.
+        </p>
+      </Seccion>
+
+      <Seccion id="cambios" numero={14} titulo="Cambios en esta política">
         <p>
           Si cambiamos esta política, publicamos la nueva versión acá con su fecha de actualización. Si el cambio afecta de forma importante el uso de tus datos,
           te lo avisamos en el sitio y, cuando corresponda, te pedimos aceptar de nuevo.
