@@ -5,7 +5,18 @@
 // tapa más que la pantalla; en escritorio queda centrado.
 
 import { X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+
+// Se monta solo con la hoja abierta: usePathname no puede correr durante el prerender.
+function CerrarAlCambiarRuta({ alCerrar }: { alCerrar: () => void }) {
+  const ruta = usePathname();
+  const rutaInicial = useRef(ruta);
+  useEffect(() => {
+    if (ruta !== rutaInicial.current) alCerrar();
+  }, [ruta, alCerrar]);
+  return null;
+}
 
 export function Modal({
   abierto,
@@ -77,6 +88,7 @@ export function Modal({
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
+        {abierto && <CerrarAlCambiarRuta alCerrar={alCerrar} />}
         {abierto && children}
       </div>
     </dialog>
