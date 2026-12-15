@@ -11,7 +11,7 @@ import { ChevronRight, Plus, Search, ThumbsUp, TrendingUp, X } from "lucide-reac
 import { BotonCompartir } from "@/components/compartir/BotonCompartir";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { BotonQuieroIr } from "@/components/lugares/BotonQuieroIr";
 import { ChipAbierto, estaAbiertoAhora } from "@/components/lugares/EstadoAbierto";
@@ -64,7 +64,6 @@ export function ExploradorRanking({
   // Los lugares de otras categorías se piden recién al escribir (no viajan con la página).
   const buscaEnOtras = q.length >= 2;
   const { indice, estado: estadoIndice, reintentar } = useIndiceBusqueda(buscaEnOtras);
-  const indiceListo = !buscaEnOtras || estadoIndice === "listo";
   const visibles = useMemo(() => {
     const lista = orden === "semana" ? [...puestos].sort((a, b) => a.posicionSemana - b.posicionSemana) : puestos;
     const abiertos = soloAbiertos && ahora ? lista.filter((p) => estaAbiertoAhora(p.lugar.horarios, ahora)) : lista;
@@ -192,7 +191,7 @@ export function ExploradorRanking({
               ))}
             </ol>
           </LayoutGroup>
-        ) : !indiceListo && !(soloAbiertos && !q) ? null : (
+        ) : (
           <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
             {soloAbiertos && !q ? (
               <>
@@ -230,8 +229,8 @@ export function ExploradorRanking({
           </div>
         )}
 
-        {/* Estado de la búsqueda en otras categorías (alto reservado: no corre el contenido al llegar) */}
-        {buscaEnOtras && estadoIndice !== "listo" && <EstadoOtrosRankings estado={estadoIndice} alReintentar={reintentar} />}
+        {/* Estado de la búsqueda en otras categorías (con resultados propios reserva alto; sin ellos la tarjeta de "no encontramos" ya ocupa el lugar) */}
+        {buscaEnOtras && estadoIndice !== "listo" && <EstadoOtrosRankings estado={estadoIndice} alReintentar={reintentar} reservar={visibles.length > 0} />}
 
         {/* Coincidencias en otras categorías */}
         {enOtras.length > 0 && (
@@ -353,17 +352,44 @@ export function ExploradorRanking({
   );
 }
 
-/** Leyenda de carga o de error (con reintento) mientras el índice de otros rankings no está listo. */
-function EstadoOtrosRankings({ estado, alReintentar }: { estado: EstadoIndice; alReintentar: () => void }) {
+/**
+ * Leyenda de carga o de error (con reintento) mientras el índice de otros rankings no está listo.
+ * El botón "Reintentar" sigue montado (aria-disabled) mientras se reintenta, así el foco no se pierde;
+ * si el pedido termina bien y el foco estaba acá, pasa al buscador.
+ */
+function EstadoOtrosRankings({ estado, alReintentar, reservar }: { estado: EstadoIndice; alReintentar: () => void; reservar: boolean }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [fallo, setFallo] = useState(false);
+  if (estado === "error" && !fallo) setFallo(true);
+  const cargando = estado === "cargando";
+
+  useLayoutEffect(() => {
+    const nodo = caja.current;
+    return () => {
+      if (nodo && nodo.contains(document.activeElement)) document.getElementById("buscar")?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  const conBoton = fallo;
+  // Primera carga sin resultados propios: solo aviso para lectores, sin caja que luego se retire y mueva el pie.
+  const oculto = !conBoton && !reservar;
   return (
-    <div role="status" aria-live="polite" className="mt-6 flex min-h-[6rem] flex-col justify-center rounded-tarjeta border border-linea bg-hoja px-4 py-4">
-      {estado === "error" ? (
+    <div
+      ref={caja}
+      role="status"
+      aria-live="polite"
+      className={oculto ? "sr-only" : "mt-6 flex min-h-[6rem] flex-col justify-center rounded-tarjeta border border-linea bg-hoja px-4 py-4"}
+    >
+      {conBoton ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="font-bold">No pudimos buscar en otros rankings.</p>
+          <p className="font-bold">{cargando ? "Buscando en otros rankings…" : "No pudimos buscar en otros rankings."}</p>
           <button
             type="button"
-            onClick={alReintentar}
-            className="presionable inline-flex h-11 min-w-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte"
+            aria-disabled={cargando}
+            onClick={() => {
+              if (!cargando) alReintentar();
+            }}
+            className="presionable inline-flex h-11 min-w-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte aria-disabled:cursor-progress aria-disabled:opacity-60"
           >
             Reintentar
           </button>
