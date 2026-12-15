@@ -179,8 +179,42 @@ for (const [slug, f] of Object.entries(FOTOS)) {
     autor,
     licencia,
     fuente,
+    portada: true,
     sha256: createHash("sha256").update(bytes).digest("hex"),
   });
+}
+
+// Galerías: fotos extra (no portada) de lugares que ya tienen portada. Fuente: scripts/data/fotos-galerias.json
+// (la misma que usa scripts/generar-fotos-galerias.mjs para la migración 21).
+const ARCHIVO_GALERIAS = join(RAIZ, "scripts", "data", "fotos-galerias.json");
+if (existsSync(ARCHIVO_GALERIAS)) {
+  for (const g of JSON.parse(readFileSync(ARCHIVO_GALERIAS, "utf8"))) {
+    const ruta = join(FOTOS_DIR, `${g.archivo}.webp`);
+    if (!lugares.has(g.slug)) {
+      errores.push(`Galería "${g.archivo}": el lugar "${g.slug}" no existe`);
+      continue;
+    }
+    if (!existsSync(ruta)) {
+      errores.push(`Galería "${g.archivo}": no existe public/fotos/commons/${g.archivo}.webp`);
+      continue;
+    }
+    if (g.alt.length > 200 || g.autor.length > 120 || g.licencia.length > 60 || !g.fuente.startsWith("https://")) {
+      errores.push(`Galería "${g.archivo}": autor/licencia/alt/fuente fuera de los límites de la tabla`);
+    }
+    fotos.push({
+      slug: g.slug,
+      ruta: `/fotos/commons/${g.archivo}.webp`,
+      ancho: g.ancho,
+      alto: g.alto,
+      peso: statSync(ruta).size,
+      alt: g.alt,
+      autor: g.autor,
+      licencia: g.licencia,
+      fuente: g.fuente,
+      portada: false,
+      sha256: createHash("sha256").update(readFileSync(ruta)).digest("hex"),
+    });
+  }
 }
 
 if (errores.length) {
@@ -239,16 +273,16 @@ function sqlFotos(trozo) {
   const filas = trozo
     .map(
       (f) =>
-        `  (${q(f.slug)}, ${q(f.ruta)}, ${f.ancho}, ${f.alto}, ${f.peso}, ${q(f.alt)}, ${q(f.autor)}, ${q(f.licencia)}, ${q(f.fuente)}, ${q(f.sha256)})`,
+        `  (${q(f.slug)}, ${q(f.ruta)}, ${f.ancho}, ${f.alto}, ${f.peso}, ${q(f.alt)}, ${q(f.autor)}, ${q(f.licencia)}, ${q(f.fuente)}, ${q(f.sha256)}, ${f.portada})`,
     )
     .join(",\n");
   return `insert into public.fotos
   (lugar_id, ruta, ancho, alto, peso_bytes, texto_alt, estado, es_portada, origen, autor, licencia, fuente_url, sha256)
-select l.id, v.ruta, v.ancho, v.alto, v.peso, v.alt, 'aprobado'::public.estado_moderacion, true, 'licencia_libre',
+select l.id, v.ruta, v.ancho, v.alto, v.peso, v.alt, 'aprobado'::public.estado_moderacion, v.portada, 'licencia_libre',
        v.autor, v.licencia, v.fuente, v.sha256
 from (values
 ${filas}
-) as v(slug, ruta, ancho, alto, peso, alt, autor, licencia, fuente, sha256)
+) as v(slug, ruta, ancho, alto, peso, alt, autor, licencia, fuente, sha256, portada)
 join public.lugares l on l.slug = v.slug
 on conflict do nothing;
 `;
