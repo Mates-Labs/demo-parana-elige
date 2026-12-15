@@ -185,7 +185,7 @@ for (const [slug, f] of Object.entries(FOTOS)) {
 }
 
 // Galerías: fotos extra (no portada) de lugares que ya tienen portada. Fuente: scripts/data/fotos-galerias.json
-// (la misma que usa scripts/generar-fotos-galerias.mjs para la migración 21).
+// (la misma que usa scripts/generar-fotos-galerias.mjs para la migración 23).
 const ARCHIVO_GALERIAS = join(RAIZ, "scripts", "data", "fotos-galerias.json");
 if (existsSync(ARCHIVO_GALERIAS)) {
   for (const g of JSON.parse(readFileSync(ARCHIVO_GALERIAS, "utf8"))) {

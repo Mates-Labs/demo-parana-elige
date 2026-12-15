@@ -67,14 +67,14 @@ const valores = filas
 const lugares = [...new Set(filas.map((f) => f.slug))];
 
 const sql = `-- =============================================================================
--- Paraná Elige · Migración 21: galerías de fotos libres (Wikimedia Commons)
+-- Paraná Elige · Migración 23: galerías de fotos libres (Wikimedia Commons)
 -- -----------------------------------------------------------------------------
 -- ARCHIVO GENERADO por scripts/generar-fotos-galerias.mjs. No editar a mano.
 -- Suma ${filas.length} fotos de licencia libre (CC BY, CC BY-SA, CC0 o dominio público) a ${lugares.length} lugares
 -- que ya tienen foto de portada. Cada una con autor, licencia y enlace a la página del archivo.
 -- Los archivos .webp están en public/fotos/commons/ (van con el deploy, no en Storage).
 --
--- Requiere las migraciones 1 a 20 y haber cargado supabase/seed_lugares*.sql (los lugares y sus portadas).
+-- Requiere las migraciones 1 a 22 y haber cargado supabase/seed_lugares*.sql (los lugares y sus portadas).
 -- Si algún lugar todavía no existe, esa foto se omite en silencio: volver a correr este archivo después.
 -- Idempotente: inserta solo lo que falta (por lugar + ruta). Las portadas no se tocan (es_portada = false).
 -- Las fotos nuevas se ordenan después de la portada, en el orden de la lista (creado_en + orden segundos).
@@ -93,7 +93,7 @@ where not exists (
 )
 on conflict do nothing;
 
--- Control: tiene que dar ${filas.length} (o más, si ya había otras fotos libres cargadas) y 0 en "sin_credito".
+-- Control: tiene que dar al menos ${filas.length} en galeria_libre (más, si ya había otras fotos libres cargadas) y 0 en sin_credito.
 select
   (select count(*) from public.fotos where origen = 'licencia_libre' and not es_portada) as galeria_libre,
   (select count(*) from public.fotos where origen = 'licencia_libre' and (autor is null or licencia is null or fuente_url is null)) as sin_credito;
@@ -121,6 +121,7 @@ La migración que las carga es \`supabase/migrations/20261221000100_fotos_galeri
 
 - Fotos nuevas: ${filas.length} en ${lugares.length} lugares. Peso total: ${(total / 1048576).toFixed(1)} MB (máximo por foto: ${kb(Math.max(...filas.map((f) => f.peso)))}).
 - Todas con licencia CC BY, CC BY-SA, CC0 o dominio público. Ninguna NC/ND. Ninguna de Google Maps ni de Instagram.
+- Las fotos se muestran reducidas, recortadas y convertidas a WebP; mantienen su licencia.
 - Cada foto se identificó por el título/descripción/categoría del archivo en Commons o por su coordenada (menos de 60 m del lugar), y se miró la imagen antes de aceptarla.
 - Por lugar: ${resumen}.
 
@@ -131,9 +132,8 @@ ${tabla}
 ## Notas de identificación
 
 - \`costanera-alta-baranda-maceta\`: el archivo está a 65 m de la coordenada del lugar (el resto, a menos de 60 m); se aceptó porque muestra la misma baranda de la portada.
-- \`rosedal-condor-columna\` y \`rosedal-condor-detalle\`: el rosedal no tiene fotos propias en Commons; se usó la Columna del Libertador (cóndor de bronce) que queda a 4-8 m de la coordenada del lugar, en el mismo sector del Parque Urquiza.
-- \`costanera-baja-*\`: son fotos tituladas "Costanera de Paraná" (Commons no distingue entre costanera alta y baja); \`costanera-baja-vista-nocturna\` está tomada desde la otra orilla.
-- \`playa-costanera\`: título "Costanera Paraná", descripción "Parque Urquiza en la Costanera": es la playa con sombrillas de paja.
+- \`rosedal-condor-columna\`: el rosedal no tiene fotos propias en Commons; se usó la Columna del Libertador (cóndor de bronce) que queda a pocos metros de la coordenada del lugar, en el mismo sector del Parque Urquiza.
+- \`costanera-baja-*\`: son fotos tituladas "Costanera de Paraná" (Commons no distingue entre costanera alta y baja).
 - \`plaza-alvear-*\`, \`catedral-*\`, \`anfiteatro-*\`: varias son verticales (el visor las recorta al centro en 4:3).
 - Las fotos de la Casa de Gobierno de la Secretaría de Comunicación de Entre Ríos son CC BY 2.5 ar (atribución, sin NC/ND).
 
@@ -141,7 +141,8 @@ ${tabla}
 
 No hay lugares sin ninguna candidata válida, pero estos tienen pocas (Commons no tiene más fotos identificables de ellos con licencia libre):
 
-- \`rosedal-parque-urquiza\`: 2 (ver nota).
+- \`rosedal-parque-urquiza\`: 1 (ver nota).
+- \`museo-bellas-artes\`: 1. Se sacaron las vistas desde la plaza y del monumento por no mostrar el museo con claridad.
 - \`museo-historico-leguizamon\`: 1. Las demás candidatas eran de otro tema (trabajos en cuero, una silla, una muestra de la comunidad eslovena) o la Catedral.
 - \`museo-de-la-ciudad\`: 1. Las demás eran de la Biblioteca Popular de Paraná (edificio vecino, no el museo).
 - \`plaza-carbo\`: 1 (la otra foto de Commons ya es la portada).
