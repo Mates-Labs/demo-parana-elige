@@ -371,18 +371,29 @@ function EstadoOtrosRankings({ estado, alReintentar, reservar }: { estado: Estad
   }, []);
 
   const conBoton = fallo;
-  // Primera carga sin resultados propios: solo aviso para lectores, sin caja que luego se retire y mueva el pie.
+  // Sin resultados propios: mientras carga es solo aviso para lectores (sr-only). Si falla, la caja aparece como contenido
+  // nuevo AL FINAL de la página, debajo del cartel "No encontramos…": no desplaza nada visible, así que no hace falta reservarla.
+  // Con resultados propios la caja ya está en pantalla cargando y en error: ambos estados comparten EXACTAMENTE la misma
+  // estructura de dos filas (texto de alto fijo, botón o su espacio reservado) y la misma altura fija, sin saltos del pie.
   const oculto = !conBoton && !reservar;
   return (
     <div
       ref={caja}
       role="status"
       aria-live="polite"
-      className={oculto ? "sr-only" : "mt-6 flex min-h-[7rem] flex-col justify-center rounded-tarjeta border border-linea bg-hoja px-4 py-4 sm:min-h-[6rem]"}
+      className={
+        oculto
+          ? "sr-only"
+          : "mt-6 box-border flex h-[8.5rem] flex-col justify-center gap-2 overflow-hidden rounded-tarjeta border border-linea bg-hoja px-4 sm:h-24 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+      }
     >
-      {conBoton ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="font-bold">{cargando ? "Buscando en otros rankings…" : "No pudimos buscar en otros rankings."}</p>
+      <div className="flex h-12 min-w-0 items-center sm:h-auto sm:flex-1">
+        <p className={cargando || !conBoton ? "line-clamp-2 text-musgo" : "line-clamp-2 font-bold"}>
+          {cargando || !conBoton ? "Buscando en otros rankings…" : "No pudimos buscar en otros rankings."}
+        </p>
+      </div>
+      <div className="flex h-11 shrink-0 items-center sm:w-32 sm:justify-end">
+        {conBoton ? (
           <button
             type="button"
             aria-disabled={cargando}
@@ -393,13 +404,10 @@ function EstadoOtrosRankings({ estado, alReintentar, reservar }: { estado: Estad
           >
             Reintentar
           </button>
-        </div>
-      ) : (
-        <>
-          <p className="text-musgo">Buscando en otros rankings…</p>
-          <span className="mt-3 block h-3 w-2/3 rounded-full bg-cal-2 motion-safe:animate-pulse" aria-hidden="true" />
-        </>
-      )}
+        ) : (
+          <span className="block h-3 w-2/3 rounded-full bg-cal-2 motion-safe:animate-pulse sm:w-full" aria-hidden="true" />
+        )}
+      </div>
     </div>
   );
 }
