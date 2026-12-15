@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CorreoContacto, Destacado, Enlace, EnlaceExterno, Lista, PaginaLegal, Seccion, type SeccionIndice } from "@/components/legal/PaginaLegal";
+import { DESCARGAS_DIA, MINUTOS_REAUTENTICACION } from "@/lib/cuenta";
 import { LEGAL, LEYENDA_AAIP, PLAZOS_ARCO, SITIO, datosTitularCompletos } from "@/lib/legal";
 import { metadatosPagina } from "@/lib/seo";
 
@@ -24,6 +25,20 @@ const SECCIONES: SeccionIndice[] = [
   { id: "cookies", titulo: "Cookies y analítica" },
   { id: "aaip", titulo: "Autoridad de control" },
   { id: "cambios", titulo: "Cambios en esta política" },
+];
+
+/** Qué pasa con cada dato en la baja: es lo que hace eliminar_datos_usuario() (migración 18). */
+const DESTINO_DATOS: [string, string][] = [
+  ["Acceso, perfil y constancia de aceptación", "Se borran."],
+  ["Votos, historial de votos y huellas de IP", "Se borran, y los rankings se recalculan."],
+  ["Reseñas", "Se borran."],
+  ["Fotos", "Se borran, salvo que marques dejar las aprobadas publicadas sin tu nombre."],
+  ["Propuestas de lugares pendientes", "Se borran."],
+  ["Propuestas ya revisadas", "Quedan sin autor: son datos de un comercio."],
+  ["Denuncias que enviaste", "Quedan sin autor y sin tu texto."],
+  ["Reclamos, pedidos de cambios y rol de responsable", "Se borran. Si no queda otra persona responsable, el lugar pierde la insignia de verificado."],
+  ["Registro de auditoría", "Se conserva 24 meses con un identificador interno."],
+  ["Copias de seguridad", "Se reemplazan en un máximo de 14 días."],
 ];
 
 export default function PaginaPrivacidad() {
@@ -200,7 +215,14 @@ export default function PaginaPrivacidad() {
             <strong>Borrador de una reseña sin enviar</strong>: queda solo en la pestaña de tu navegador y se descarta al cerrarla.
           </li>
           <li>
-            <strong>Cuenta, votos, reseñas publicadas y propuestas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
+            <strong>Cuenta, votos y reseñas publicadas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
+          </li>
+          <li>
+            <strong>Propuestas de lugares</strong>: al borrar tu cuenta se eliminan las que siguen pendientes de revisión. Las ya revisadas se conservan sin tu
+            nombre, porque son datos de un comercio.
+          </li>
+          <li>
+            <strong>Copias de seguridad</strong>: se reemplazan en un máximo de <strong>14 días</strong>.
           </li>
         </Lista>
         <p>
@@ -212,20 +234,24 @@ export default function PaginaPrivacidad() {
         <p>La Ley 25.326 te reconoce estos derechos sobre tus datos personales, que son gratuitos:</p>
         <Lista>
           <li>
-            <strong>Acceso</strong>: saber qué datos tuyos tenemos. Respondemos en un máximo de {PLAZOS_ARCO.acceso}.
+            <strong>Acceso</strong>: saber qué datos tuyos tenemos. Con la sesión iniciada los descargás al momento desde{" "}
+            <Enlace href="/mi-cuenta#tus-datos">tu cuenta, sección Tus datos</Enlace>: es un archivo JSON, hasta {DESCARGAS_DIA} veces por día. No incluye la
+            huella cifrada de la IP, los contadores de límite de uso ni los registros internos de moderación. Si lo pedís por correo, respondemos en un máximo
+            de {PLAZOS_ARCO.acceso}.
           </li>
           <li>
             <strong>Rectificación y actualización</strong>: corregir datos inexactos o desactualizados. Plazo: {PLAZOS_ARCO.rectificacionSupresion}.
           </li>
           <li>
-            <strong>Supresión</strong>: pedir que borremos tus datos. Plazo: {PLAZOS_ARCO.rectificacionSupresion}.
+            <strong>Supresión</strong>: borrar tus datos. Podés eliminar tu cuenta vos en el momento (ver sección 8) o pedírnoslo por correo, con un plazo de{" "}
+            {PLAZOS_ARCO.rectificacionSupresion}.
           </li>
           <li>
             <strong>Retirar tu consentimiento</strong> en cualquier momento, lo que implica dejar de usar las funciones que requieren cuenta.
           </li>
         </Lista>
         <p>
-          Para ejercerlos escribí a <CorreoContacto /> desde el mismo correo con el que ingresás, indicando qué derecho querés ejercer. Podemos pedirte que
+          Para rectificar un dato, o si no podés usar las opciones de tu cuenta, escribí a <CorreoContacto /> desde el mismo correo con el que ingresás, indicando qué derecho querés ejercer. Podemos pedirte que
           confirmes tu identidad para proteger tus datos. Más detalles en <Enlace href="/contacto">Contacto</Enlace>.
         </p>
         <p>
@@ -235,9 +261,36 @@ export default function PaginaPrivacidad() {
 
       <Seccion id="baja" numero={8} titulo="Borrar tu cuenta">
         <p>
-          Podés pedir que borremos tu cuenta y tus datos escribiendo a <CorreoContacto /> con el asunto &quot;Baja de cuenta&quot;. Al darla de baja eliminamos tu
-          perfil y, junto con él, tus votos, reseñas y propuestas pendientes asociados. Los totales agregados del ranking se recalculan sin tus votos. Te
-          confirmamos cuando esté hecho.
+          Podés eliminar tu cuenta desde <Enlace href="/mi-cuenta#tus-datos">tu cuenta, sección Tus datos</Enlace>. Antes de confirmar te mostramos qué se
+          borra y qué queda. Es inmediato y no se puede deshacer. Por seguridad, tenés que haber iniciado sesión en los últimos {MINUTOS_REAUTENTICACION}{" "}
+          minutos.
+        </p>
+        <table className="w-full table-fixed border-collapse text-left text-[0.9375rem] leading-snug">
+          <caption className="sr-only">Qué pasa con cada dato al eliminar tu cuenta</caption>
+          <thead>
+            <tr className="border-b-2 border-monte">
+              <th scope="col" className="w-[40%] py-2 pr-3 font-bold">
+                Dato
+              </th>
+              <th scope="col" className="py-2 font-bold">
+                Qué pasa
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {DESTINO_DATOS.map(([dato, destino]) => (
+              <tr key={dato} className="border-b border-linea align-top">
+                <th scope="row" className="py-2.5 pr-3 font-bold [overflow-wrap:anywhere]">
+                  {dato}
+                </th>
+                <td className="py-2.5">{destino}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          Las cuentas suspendidas y las de administración no se pueden borrar desde la web: tienen que pedirlo por correo a <CorreoContacto /> con el asunto
+          &quot;Baja de cuenta&quot;.
         </p>
         <p>
           Tu cuenta de Google es independiente: borrar tu cuenta de {SITIO} no la afecta. Podés además quitarle el acceso a {SITIO} desde la configuración de

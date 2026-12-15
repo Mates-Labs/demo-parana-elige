@@ -33,6 +33,14 @@ node --env-file=.env.local scripts/restaurar-respaldo.mjs --archivo ./copia.json
 node --env-file=.env.local scripts/restaurar-respaldo.mjs --tablas lugares,fotos --aplicar
 ```
 
+### Cuentas eliminadas
+
+Restaurar no revive a quien borró su cuenta. Antes de escribir (y también en la simulación) el script arma la lista de cuentas eliminadas con: las filas `cuenta.eliminar` y `cuenta.eliminar_datos` de la auditoría (del respaldo y de la base actual) y los perfiles del respaldo cuyo acceso ya no existe en Auth. De esas cuentas omite perfil, votos (y los descuenta de `conteo_votos`), reseñas, fotos, solicitudes, rol de responsable (y la insignia si eran las únicas) y propuestas pendientes; las denuncias y propuestas revisadas quedan sin autor. Si no puede leer la auditoría o Auth, no restaura nada. Las fotos que la persona dejó "sin su nombre" no se reponen desde el respaldo (si la fila actual existe, queda como está). La lógica está en `scripts/filtrar-cuentas-eliminadas.mjs`.
+
+Si la mayoría de los perfiles no tiene cuenta en Auth (por ejemplo, proyecto nuevo) el script se detiene; `--omitir-sin-auth` lo fuerza.
+
+Los datos de una cuenta eliminada siguen dentro de los archivos del bucket `respaldos` hasta que se reemplazan: el actual, el domingo siguiente; el `previo`, apenas un respaldo sale bien (se borra). En total, como máximo 14 días salvo que el respaldo semanal falle: en ese caso hay que revisarlo.
+
 Notas:
 
 - `.env.local` tiene que tener `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SECRET_KEY`. Nunca se escriben en el código ni en el archivo del respaldo.

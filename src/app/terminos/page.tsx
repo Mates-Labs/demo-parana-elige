@@ -112,8 +112,10 @@ export default function PaginaTerminos() {
         <p>
           Al enviarlo nos das una <strong>licencia gratuita, no exclusiva y por el tiempo que el contenido esté publicado</strong> para alojarlo, mostrarlo,
           reproducirlo, adaptarlo técnicamente (por ejemplo recortar o comprimir una foto) y comunicarlo públicamente dentro de {SITIO} y en sus vistas previas al
-          compartir links. No lo vendemos ni lo usamos para publicidad de terceros. Si lo borrás o se da de baja tu cuenta, dejamos de mostrarlo, salvo copias que
-          debamos conservar por obligación legal o para resolver un reclamo.
+          compartir links. No lo vendemos ni lo usamos para publicidad de terceros. Si lo borrás o se da de baja tu cuenta, dejamos de mostrarlo, con estas
+          excepciones, que conservan esta licencia: las propuestas de lugares que ya revisamos (nombre, dirección, descripción y categorías), que quedan sin tu
+          nombre porque son datos de un comercio y siguen publicadas si las aprobamos; las fotos aprobadas que al eliminar la cuenta elijas dejar publicadas sin
+          tu nombre; y las copias que debamos conservar por obligación legal o para resolver un reclamo.
         </p>
         <p>
           <strong>Moderación.</strong> Las reseñas y otros contenidos pueden revisarse antes o después de publicarse. Podemos rechazar, editar mínimamente (por
@@ -222,7 +224,8 @@ export default function PaginaTerminos() {
         </p>
         <p>
           Cuando sea posible te avisamos el motivo. Si pensás que fue un error, escribinos desde <Enlace href="/contacto">Contacto</Enlace> y lo revisamos. Podés dejar
-          de usar el sitio y pedir la baja de tu cuenta cuando quieras (ver <Enlace href="/privacidad#derechos">Privacidad</Enlace>).
+          de usar el sitio y eliminar tu cuenta cuando quieras desde la sección Tus datos de tu cuenta (ver{" "}
+          <Enlace href="/privacidad#baja">Borrar tu cuenta</Enlace>).
         </p>
       </Seccion>
 

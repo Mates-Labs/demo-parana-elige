@@ -5,7 +5,18 @@
 // tapa más que la pantalla; en escritorio queda centrado.
 
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+
+// Se monta solo con la hoja abierta: usePathname no puede correr durante el prerender.
+function CerrarAlCambiarRuta({ alCerrar }: { alCerrar: () => void }) {
+  const ruta = usePathname();
+  const rutaInicial = useRef(ruta);
+  useEffect(() => {
+    if (ruta !== rutaInicial.current) alCerrar();
+  }, [ruta, alCerrar]);
+  return null;
+}
 
 export function Modal({
   abierto,
@@ -14,6 +25,8 @@ export function Modal({
   tituloVisible = false,
   children,
   ancho = "sm:max-w-md",
+  bloqueado = false,
+  cerrarAlTocarFondo = true,
 }: {
   abierto: boolean;
   alCerrar: () => void;
@@ -22,6 +35,10 @@ export function Modal({
   tituloVisible?: boolean;
   children: ReactNode;
   ancho?: string;
+  /** Hay una acción en curso: ni Escape, ni la X, ni el fondo cierran. */
+  bloqueado?: boolean;
+  /** false en formularios y confirmaciones: un toque afuera no los descarta. */
+  cerrarAlTocarFondo?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -32,12 +49,27 @@ export function Modal({
     if (!abierto && dialogo.open) dialogo.close();
   }, [abierto]);
 
+  // Si la ruta se oculta (Activity) con la hoja abierta, se cierra: un <dialog>
+  // modal escondido dejaría la página siguiente sin poder tocarse.
+  useLayoutEffect(() => {
+    const dialogo = ref.current;
+    return () => {
+      if (dialogo?.open) dialogo.close();
+    };
+  }, []);
+
   return (
     <dialog
       ref={ref}
       onClose={alCerrar}
       onClick={(e) => {
-        if (e.target === ref.current) alCerrar();
+        if (e.target === ref.current && cerrarAlTocarFondo && !bloqueado) alCerrar();
+      }}
+      onCancel={(e) => {
+        if (bloqueado) e.preventDefault();
+      }}
+      onKeyDown={(e) => {
+        if (bloqueado && e.key === "Escape") e.preventDefault();
       }}
       aria-label={titulo}
       className={`m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-visible bg-transparent p-0 text-monte open:flex sm:m-auto ${ancho}`}
@@ -49,12 +81,14 @@ export function Modal({
           <button
             type="button"
             onClick={alCerrar}
-            className="presionable -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-musgo hover:bg-cal hover:text-monte"
+            disabled={bloqueado}
+            className="presionable disabled:opacity-40 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-musgo hover:bg-cal hover:text-monte"
             aria-label="Cerrar"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
+        {abierto && <CerrarAlCambiarRuta alCerrar={alCerrar} />}
         {abierto && children}
       </div>
     </dialog>
