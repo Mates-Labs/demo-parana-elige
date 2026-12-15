@@ -8,6 +8,7 @@ Se pegan en el SQL Editor de Supabase, una por vez y en orden, esperando "Succes
 | 14 | `20261210000200_busqueda.sql` | T2 | Extensiones `pg_trgm` y `unaccent`, `normalizar_busqueda()`, columna `lugares.busqueda` (trigger + backfill), índice GIN trigram parcial y RPC `buscar()`. |
 | 15 | `20261210000300_resenas_recomendacion.sql` | T3 | Reseñas por recomendación: `resenas.recomienda` y `aspectos`, `valoraciones_lugar.recomiendan`, reemplaza `proteger_resena()` y `recalcular_valoracion()`, amplía la vista `resenas_publicas`. |
 | 16 | `20261210000400_reclamos_ediciones.sql` | T3 | Reclamos y ediciones del dueño: `solicitudes_lugar.contacto`, `lugares.verificado_por_rol`, reemplaza `validar_solicitud()`, `resolver_solicitud()`, `proteger_campos_sistema_lugar()`, `aplicar_retencion()` y `resumen_admin_fase2()`; crea `quitar_responsable()` y `purgar_solicitudes()`. |
+| 17 | `20261210000450_lugares_reclamables.sql` | T3 | Solo se reclaman comercios: `lugar_es_reclamable()` y `validar_solicitud()`; `proteger_resena()` frena `(343) 456-7890` y `wa.me/`. |
 
 ## T1 · Migración 13 (errores de la app)
 
@@ -182,3 +183,38 @@ Respuesta de cada reseña: `{ id, recomienda, texto, aspectos, autor, creadoEn }
 4. "¿Es tu lugar?" crea un reclamo `pendiente` con contacto y relación; `/admin/solicitudes` los muestra. Aprobarlo crea el responsable, marca `verificado_en` y `verificado_por_rol` y la ficha muestra "Verificado por el dueño" (o por el encargado).
 5. El responsable propone horarios y datos de contacto: queda una solicitud `correccion` pendiente y recién al aprobarla se actualiza la ficha (`horario_nota` y `horarios_lugar`).
 6. Para retirar a un responsable (y quitar la insignia si era el último): acción `quitarResponsable` del panel (llama a `quitar_responsable()`); también se puede desde SQL: `select public.quitar_responsable('<lugar_id>', '<usuario_id>', 'motivo');`.
+
+## T3 · Migración 17 (solo comercios se reclaman, filtro de teléfonos)
+
+Orden: después de la 16. No toca datos ni agrega variables de entorno. El código funciona sin ella (la app ya aplica la regla); la migración la repite en la base, que es la que frena un insert directo por la API.
+
+Regla: alguna categoría aprobada entre restaurantes, parrillas, pizzerias, hamburgueserias, rotiserias, cafeterias, panaderias, heladerias, bares o teatro-y-cine; ninguna entre plazas-y-parques, rio-y-playas o miradores; y no es `teatro-3-de-febrero`. Para cambiarla hay que tocar `src/lib/datos/reclamable.ts` y `lugar_es_reclamable()`.
+
+### Verificación (SQL Editor)
+
+```sql
+-- 1. La regla en dos espacios públicos:
+select slug, public.lugar_es_reclamable(id) from public.lugares
+ where slug in ('costanera-alta', 'teatro-3-de-febrero') order by slug;     -- ambos false
+select count(*) filter (where public.lugar_es_reclamable(id)) as comercios, count(*) as aprobados
+  from public.lugares where estado = 'aprobado';                            -- comercios > 0 y < aprobados
+
+-- 2. Permisos y triggers vigentes:
+select has_function_privilege('anon', 'public.lugar_es_reclamable(uuid)', 'execute');          -- false
+select has_function_privilege('authenticated', 'public.lugar_es_reclamable(uuid)', 'execute'); -- false
+select prosrc like '%lugar_es_reclamable%' from pg_proc where oid = 'public.validar_solicitud()'::regprocedure; -- true
+select strpos(prosrc, '{0,2}){8,}') > 0 and strpos(prosrc, 'wa\.me/') > 0 from pg_proc where oid = 'public.proteger_resena()'::regprocedure; -- true
+
+-- 3. Filtro de teléfonos (debe dar: true, true, false, false):
+select t, t ~ '([0-9][ .()-]{0,2}){8,}' or t ~* '(https?://|www\.|\ywa\.me/)' as bloqueado
+  from (values ('Llamá al (343) 456-7890'), ('wa.me/549343'),
+               ('Pagamos $12.500 y $8.000 entre dos'), ('Abren de 20:00 a 00:30')) as v(t);
+
+-- 4. Reclamos pendientes anteriores sobre lugares no reclamables (rechazarlos desde /admin/solicitudes):
+select s.id, l.slug from public.solicitudes_lugar s join public.lugares l on l.id = s.lugar_id
+ where s.tipo = 'reclamo' and s.estado = 'pendiente' and public.lugar_es_reclamable(l.id) is not true;
+```
+
+### Comprobación desde la app
+
+`/lugar/costanera-alta` y `/lugar/teatro-3-de-febrero` no muestran "¿Es tu lugar?"; una pizzería sí.
