@@ -28,7 +28,7 @@ type DefTabla = {
 
 // Orden de dependencias (de padres a hijos): es el orden en que se restaura.
 // No se exportan: votos_historial y resenas_internas (llevan hashes de IP), limites_tasa, alertas_votos
-// y clics_lugar (se regeneran), valoraciones_lugar (la recalcula un trigger), avisos_correo (cola de 30 días).
+// y clics_lugar (se regeneran), ajustes_cupones (el interruptor), valoraciones_lugar (la recalcula un trigger), avisos_correo (cola de 30 días).
 export const TABLAS: DefTabla[] = [
   { nombre: "secciones", clave: ["id"], columnas: "*" },
   { nombre: "categorias", clave: ["id"], columnas: "*" },
@@ -41,13 +41,32 @@ export const TABLAS: DefTabla[] = [
     // Sin esto, restaurar volvería a activar los avisos de quien los apagó.
     columnasNuevas: "avisos_correo",
   },
+  // Lotes de anulación de votos (migración 21). Sin alerta_id: las alertas no se respaldan y la FK fallaría al restaurar.
+  {
+    nombre: "anulaciones_votos",
+    clave: ["id"],
+    columnas: "id, motivo, cantidad, creado_por, creado_en, revertida_por, revertida_en",
+    opcional: true,
+  },
   { nombre: "lugares", clave: ["id"], columnas: "*" },
   { nombre: "lugar_categorias", clave: ["lugar_id", "categoria_id"], columnas: "*" },
   { nombre: "horarios_lugar", clave: ["id"], columnas: "*" },
   { nombre: "lugar_responsables", clave: ["lugar_id", "usuario_id"], columnas: "*" },
   { nombre: "guardados", clave: ["usuario_id", "lugar_id"], columnas: "*", opcional: true },
+  // Cupones (migración 22). Los ajustes (el interruptor cupones_activos) NO se respaldan: restaurar nunca los enciende.
+  { nombre: "cupones", clave: ["id"], columnas: "*", opcional: true },
+  {
+    nombre: "cupon_codigos",
+    clave: ["id"],
+    // Sin "huella" (hash del correo): como los hashes de IP, no se respalda. Restaurar no reinicia los códigos entregados.
+    columnas: "id, cupon_id, usuario_id, voto_id, codigo, estado, creado_en, usado_en, usado_por",
+    opcional: true,
+  },
   { nombre: "fotos", clave: ["id"], columnas: "*" },
-  { nombre: "votos", clave: ["id"], columnas: "id, usuario_id, temporada_id, categoria_id, lugar_id, anulado, anulado_motivo, creado_en, actualizado_en" },
+  { nombre: "votos", clave: ["id"], columnas: "id, usuario_id, temporada_id, categoria_id, lugar_id, anulado, anulado_motivo, creado_en, actualizado_en",
+    // Migración 21: estado de la anulación (si falta, se exporta sin estas columnas).
+    columnasNuevas: "anulado_en, anulacion_id",
+  },
   { nombre: "conteo_votos", clave: ["temporada_id", "categoria_id", "lugar_id"], columnas: "*" },
   { nombre: "resenas", clave: ["id"], columnas: "*" },
   { nombre: "reportes", clave: ["id"], columnas: "*" },
