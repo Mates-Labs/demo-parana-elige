@@ -218,3 +218,111 @@ export type ResultadoBusqueda = {
 /** Largo permitido de la consulta (se valida en la API y en la base). */
 export const BUSQUEDA_MIN = 2;
 export const BUSQUEDA_MAX = 60;
+
+// ---------------------------------------------------------------------------
+// Fase 3 · T6: antifraude de votos y cupones por votar
+// ---------------------------------------------------------------------------
+
+/** Tipos de alerta de la cola de revisión (migración 21). */
+export type TipoAlerta = "pico_lugar" | "ip_repetida" | "cuentas_nuevas" | "cambios_repetidos" | "ritmo_imposible";
+
+/** Señales de un voto sospechoso. "con_cupon" es informativa (0 puntos) y la agrega el servidor. */
+export type Senal = "cuenta_nueva" | "voto_inmediato" | "ip_compartida" | "ritmo_rapido" | "solo_este_lugar" | "con_cupon";
+
+/** Puntos de cada señal (los mismos que calcula obtener_votos_alerta). Solo para explicarlas en pantalla. */
+export const PUNTOS_SENAL: Record<Senal, number> = {
+  cuenta_nueva: 2,
+  voto_inmediato: 2,
+  ip_compartida: 2,
+  ritmo_rapido: 2,
+  solo_este_lugar: 1,
+  con_cupon: 0,
+};
+
+export type VotoSospechoso = {
+  votoId: string;
+  /** "Cuenta 1", "Cuenta 2"…: nunca el id ni el correo. Estable dentro de una alerta. */
+  alias: string;
+  puntos: number;
+  senales: Senal[];
+  votadoEn: string;
+  anulado: boolean;
+  /** Lote que lo anuló (null si nunca se anuló). Con anulado=false y lote presente: fue restaurado. */
+  anulacionId: string | null;
+  lugarId: string;
+  categoriaId: string;
+  edadCuentaHoras: number;
+  /** puntos >= umbral de revisión (ajustes_antifraude.revision_puntos): viene preseleccionado en la pantalla. */
+  sugerido: boolean;
+};
+
+export type LoteAnulacion = {
+  id: string;
+  alertaId: string | null;
+  /** Solo lo ve un admin. */
+  motivo: string;
+  /** Votos del lote. */
+  cantidad: number;
+  /** Cuántos siguen anulados hoy. 0 = lote restaurado por completo. */
+  anuladosVigentes: number;
+  creadoEn: string;
+  creadoPorNombre: string | null;
+  revertidaEn: string | null;
+};
+
+export type EstadoCupon = "borrador" | "activo" | "pausado" | "finalizado";
+/** "vencido" no se guarda: se calcula cuando un código vigente pasó su fecha de canje. */
+export type EstadoCodigoCupon = "vigente" | "usado" | "suspendido" | "anulado" | "vencido";
+
+/** Lo que ve el público de un beneficio que se está entregando hoy (nunca códigos ni quién lo pidió). */
+export type CuponPublico = {
+  lugarId: string;
+  titulo: string;
+  condiciones: string;
+  desde: string;
+  hasta: string;
+  canjeHasta: string;
+  /** Códigos que quedan por entregar. */
+  restantes: number;
+  tope: number;
+  /** Siempre true mientras la fila aparezca (la vista solo trae lo que hoy se entrega). */
+  disponible: boolean;
+};
+
+/** Un código de la persona (solo ve los suyos). */
+export type MiCupon = {
+  /** Sin formato: 8 caracteres. Mostrar con formatearCodigo(). */
+  codigo: string;
+  lugar: { slug: string; nombre: string };
+  titulo: string;
+  condiciones: string;
+  canjeHasta: string;
+  estado: EstadoCodigoCupon;
+  entregadoEn: string | null;
+  usadoEn: string | null;
+};
+
+export type CuponAdmin = {
+  id: string;
+  lugar: { id: string; slug: string; nombre: string };
+  titulo: string;
+  condiciones: string;
+  desde: string;
+  hasta: string;
+  canjeHasta: string;
+  tope: number;
+  entregados: number;
+  canjeados: number;
+  estado: EstadoCupon;
+  pedidoPor: string;
+  creadoEn: string;
+};
+
+export type CodigoCuponAdmin = {
+  id: string;
+  /** Sin formato: 8 caracteres. */
+  codigo: string;
+  estado: EstadoCodigoCupon;
+  entregadoEn: string;
+  usadoEn: string | null;
+};

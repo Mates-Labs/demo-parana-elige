@@ -9,7 +9,7 @@ import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { correoActivo } from "@/lib/correo/proveedor";
 import { normalizarHorarios } from "@/lib/validacion/reclamo";
 import { BUCKET_FOTOS_PENDIENTES, uno, urlFotoPublica } from "@/lib/datos/mapeos";
-import type { EstadoAlerta, EstadoModeracion, HorarioTramo, Temporada } from "@/lib/tipos";
+import type { EstadoAlerta, EstadoModeracion, HorarioTramo, Temporada, TipoAlerta } from "@/lib/tipos";
 
 export async function clienteAdmin() {
   const usuario = await obtenerUsuarioActual();
@@ -474,7 +474,7 @@ export async function obtenerTemporadasAdmin(): Promise<Temporada[] | null> {
 // ---------------------------------------------------------------------------
 export type AlertaAdmin = {
   id: string;
-  tipo: "pico_lugar" | "ip_repetida" | "cuentas_nuevas";
+  tipo: TipoAlerta;
   estado: EstadoAlerta;
   cantidad: number;
   ventanaDesde: string;
