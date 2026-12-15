@@ -111,6 +111,12 @@ export function TarjetaSolicitud({ solicitud }: { solicitud: SolicitudAdmin }) {
         {solicitud.notaAdmin && ` · Nota: ${solicitud.notaAdmin}`}
       </p>
       {abierta && <p className="text-[0.8125rem] text-tinta-2">{EFECTO[solicitud.tipo]}</p>}
+      {/* La base solo tiene dueño o encargado: cualquier otra relación se aprueba como encargado. */}
+      {abierta && solicitud.tipo === "reclamo" && (solicitud.relacion === "empleado" || solicitud.relacion === "otro") && (
+        <p className="rounded-medio bg-aviso-claro p-3 text-[0.9375rem] font-semibold text-pretty text-aviso">
+          Si aprobás, queda como encargado. Si no corresponde, rechazá.
+        </p>
+      )}
       {(abierta || solicitud.solicitanteEsResponsable) && (
         <div className="flex flex-wrap gap-2">
           {abierta && (
