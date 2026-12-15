@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FormularioCanje } from "@/components/cupones/FormularioCanje";
 import { FormularioEdicion } from "@/components/reclamo/FormularioEdicion";
 import { Aviso, Contenedor } from "@/components/ui/Varios";
 import { requerirUsuario } from "@/lib/auth";
@@ -48,7 +49,19 @@ async function Contenido({ params }: { params: PageProps<"/mi-cuenta/lugares/[sl
 
   return (
     <>
-      <h1 className="mt-2 text-[1.75rem] [overflow-wrap:anywhere] sm:text-[2.25rem]">Proponer cambios en {lugar.nombre}</h1>
+      <h1 className="mt-2 text-[1.75rem] [overflow-wrap:anywhere] sm:text-[2.25rem]">{lugar.nombre}</h1>
+
+      <section aria-labelledby="canje" className="mt-6 rounded-tarjeta border border-linea bg-hoja p-5 sm:p-6">
+        <h2 id="canje" className="text-[1.25rem]">
+          Canjear un beneficio por votar
+        </h2>
+        <p className="mt-1 mb-4 text-musgo">
+          Si una persona te muestra un código, escribilo acá para comprobar que sirve y marcarlo como usado. Solo te decimos si el código es válido: no vemos ni mostramos datos de quién lo recibió.
+        </p>
+        <FormularioCanje lugarId={lugar.id} lugarNombre={lugar.nombre} />
+      </section>
+
+      <h2 className="mt-10 text-[1.375rem] [overflow-wrap:anywhere] sm:text-[1.625rem]">Proponer cambios en la ficha</h2>
       <p className="mt-2 text-musgo">Cambiá solo lo que esté mal o desactualizado. Nada se publica hasta que lo aprobemos.</p>
       {mio.edicionPendiente ? (
         <Aviso tono="aviso" className="mt-6">

@@ -25,6 +25,8 @@ import { normalizar } from "@/lib/texto";
 import type { RankingCategoria } from "@/lib/tipos";
 import { formatearNumero } from "@/lib/visual";
 import { useRankingVivo, type PuestoVivo } from "./useRankingVivo";
+import { BeneficioPorVotar } from "@/components/cupones/BeneficioPorVotar";
+import type { CuponPublico } from "@/lib/tipos";
 import { BotonVoto, Contador } from "./Voto";
 
 type Orden = "votos" | "semana";
@@ -33,12 +35,15 @@ export function ExploradorRanking({
   ranking,
   otrasCategorias,
   resenas = {},
+  beneficios = {},
 }: {
   ranking: RankingCategoria;
   /** Categorías de la misma sección (sub-selector). */
   otrasCategorias: { slug: string; nombre: string }[];
   /** Resumen de reseñas por lugar (solo los que tienen). */
   resenas?: Record<string, ResumenResenas>;
+  /** Beneficios por votar que hoy se entregan, por lugar. Vacío con los cupones apagados. */
+  beneficios?: Record<string, CuponPublico>;
 }) {
   const { categoria } = ranking;
   const reducir = useReducedMotion();
@@ -186,7 +191,7 @@ export function ExploradorRanking({
                   transition={{ type: "spring", duration: 0.45, bounce: 0 }}
                   className="relative border-b border-linea bg-hoja last:border-b-0"
                 >
-                  <Fila puesto={p} orden={orden} sinVotos={sinVotos} recomienda={resenas[p.lugar.id]?.porcentaje ?? null} alVotar={() => alVotar(p)} />
+                  <Fila puesto={p} orden={orden} sinVotos={sinVotos} recomienda={resenas[p.lugar.id]?.porcentaje ?? null} beneficio={beneficios[p.lugar.id] ?? null} alVotar={() => alVotar(p)} />
                 </motion.li>
               ))}
             </ol>
@@ -526,6 +531,7 @@ function Fila({
   orden,
   sinVotos,
   recomienda,
+  beneficio,
   alVotar,
 }: {
   puesto: PuestoVivo;
@@ -533,6 +539,7 @@ function Fila({
   sinVotos: boolean;
   /** Porcentaje que lo recomienda; null si todavía hay pocas reseñas. */
   recomienda: number | null;
+  beneficio: CuponPublico | null;
   alVotar: () => void;
 }) {
   const posicion = orden === "semana" ? p.posicionSemana : p.posicion;
@@ -609,6 +616,7 @@ function Fila({
           className={p.etiquetas.length > 0 || recomienda !== null || p.lugar.horarios.length > 0 ? "ml-auto -mr-2" : "-ml-3.5 sm:-ml-3"}
         />
       </div>
+      {beneficio && <BeneficioPorVotar cupon={beneficio} lugarNombre={p.lugar.nombre} className="col-span-2 col-start-2 mt-1.5" />}
     </div>
   );
 }
