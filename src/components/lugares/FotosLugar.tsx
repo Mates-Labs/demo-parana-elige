@@ -6,7 +6,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { FotoLugar } from "@/components/ui/FotoLugar";
-import { BotonDenunciarFoto } from "./DenunciarFoto";
+import { BotonDenunciar } from "./DenunciarContenido";
 import { BotonSubirFoto } from "./SubirFoto";
 import type { Foto } from "@/lib/tipos";
 
@@ -79,7 +79,7 @@ export function FotosLugar({
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <BotonSubirFoto lugarId={lugarId} lugarNombre={nombre} />
-        {foto && <BotonDenunciarFoto fotoId={foto.id} />}
+        {foto && <BotonDenunciar tipo="foto" id={foto.id} />}
       </div>
     </figure>
   );
