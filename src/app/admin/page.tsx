@@ -66,6 +66,8 @@ export default async function PaginaAdmin() {
         </Aviso>
       )}
 
+      <AvisosCorreo fallidos={resumen.avisos_fallidos} activo={resumen.correo_activo} />
+
       <UsoEspacio uso={uso} />
 
       <section aria-labelledby="titulo-pendientes" className="flex flex-col gap-3">
@@ -118,6 +120,29 @@ function Numero({ etiqueta, valor, destacado = false }: { etiqueta: string; valo
       <p className={`text-[0.875rem] ${destacado ? "text-white/70" : "text-tinta-2"}`}>{etiqueta}</p>
       <p className="num mt-1 font-titulo text-[2rem] leading-none font-extrabold tracking-[-0.03em] sm:text-[2.5rem]">{formatearNumero(valor ?? 0)}</p>
     </div>
+  );
+}
+
+/** Estado de los avisos por correo: sin clave cargada no sale ninguno; los fallidos quedan para revisar. */
+function AvisosCorreo({ fallidos, activo }: { fallidos: number; activo: boolean }) {
+  if (activo && fallidos === 0) return null;
+  return (
+    <section aria-label="Avisos por correo" className="flex flex-col gap-3">
+      {!activo && (
+        <Aviso tono="aviso">
+          <p className="font-bold">Correo apagado: falta cargar la clave.</p>
+          <p className="mt-0.5">Mientras tanto no sale ningún aviso a las personas. La moderación funciona igual; los avisos que no salen se descartan a los 30 días. Las variables de correo van en Vercel (ver .env.example).</p>
+        </Aviso>
+      )}
+      {fallidos > 0 && (
+        <Aviso tono="error">
+          <p className="font-bold">
+            {fallidos === 1 ? "1 aviso por correo no se pudo enviar" : `${fallidos} avisos por correo no se pudieron enviar`}.
+          </p>
+          <p className="mt-0.5">Se reintentó varias veces y se dio por perdido. Revisá la clave del correo y el límite diario del proveedor; el detalle está en el log del servidor.</p>
+        </Aviso>
+      )}
+    </section>
   );
 }
 
