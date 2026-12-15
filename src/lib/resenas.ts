@@ -1,6 +1,4 @@
 // Reseñas por recomendación: constantes y tipos puros (sin "server-only": los usan servidor y navegador).
-// STUB de @backend-specialist (Fase 2 · T3): el `developer` es dueño de este archivo y puede ampliarlo
-// (etiquetas, helpers de formato) sin cambiar los nombres exportados.
 
 export const ASPECTOS = ["atencion", "precio", "ambiente", "calidad", "limpieza", "rapidez"] as const;
 export type Aspecto = (typeof ASPECTOS)[number];
@@ -63,4 +61,11 @@ export type MiResena = {
 /** null si hay menos de UMBRAL_RESUMEN reseñas. */
 export function porcentajeRecomienda(recomiendan: number, cantidad: number): number | null {
   return cantidad >= UMBRAL_RESUMEN ? Math.round((recomiendan / cantidad) * 100) : null;
+}
+
+/** Línea de resumen lista para mostrar: "87 % lo recomienda · 14 reseñas", "3 reseñas" o "Todavía no hay reseñas". */
+export function textoResumenResenas({ cantidad, porcentaje }: Pick<ResumenResenas, "cantidad" | "porcentaje">): string {
+  if (cantidad <= 0) return "Todavía no hay reseñas";
+  const total = cantidad === 1 ? "1 reseña" : `${cantidad} reseñas`;
+  return porcentaje === null ? total : `${porcentaje} % lo recomienda · ${total}`;
 }

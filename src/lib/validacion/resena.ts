@@ -1,6 +1,6 @@
 // Validación de una reseña. La usa el servidor (autoridad) y el formulario (para avisar antes de enviar).
-// Sin "server-only". STUB de @backend-specialist (Fase 2 · T3): el `developer` es dueño de este archivo y
-// puede ajustarlo, pero la base repite los filtros de enlaces, correos y teléfonos (proteger_resena).
+// Sin "server-only". La base repite los filtros de enlaces, correos y teléfonos (proteger_resena,
+// migración 15): los de acá tienen que ser iguales o más estrictos, nunca más laxos.
 
 import { z } from "zod";
 import { ASPECTOS, ASPECTOS_MAX, TEXTO_MAX, TEXTO_MIN } from "@/lib/resenas";
@@ -18,54 +18,74 @@ export const MOTIVOS_DENUNCIA_RESENA = [
 ] as const;
 export type MotivoDenunciaResena = (typeof MOTIVOS_DENUNCIA_RESENA)[number]["valor"];
 
-/** Texto limpio: sin caracteres de control, espacios colapsados, a lo sumo una línea en blanco seguida. */
+/** Caracteres invisibles (ancho cero, BOM): sirven para esquivar los filtros y no aportan texto. */
+const INVISIBLES = /[\u200B\u2060\uFEFF\u00AD]/g;
+
+/** Texto limpio: sin caracteres de control ni invisibles, espacios colapsados, a lo sumo una línea en blanco seguida. */
 export function limpiarTextoResena(valor: string): string {
   return valor
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(INVISIBLES, "")
     .replace(/[ \t]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
+// Los tres primeros repiten las expresiones de proteger_resena().
+const ENLACE = /(https?:\/\/|www\.|\bwa\.me\b)/i;
+const CORREO = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+// Más estricto que la base: admite dos separadores entre cifras, como en "(343) 456-7890".
+const TELEFONO = /(?:\d[ .()-]{0,2}){8,}/;
+// Además: dominios escritos sin "http" ("milocal.com.ar"). La terminación va en minúsculas a propósito,
+// para no confundir un punto sin espacio ("Excelente.Como siempre") con un enlace.
+const DOMINIO = /[\p{L}\d-]{2,}\.(?:com|net|org|io|app|ly)(?![\p{L}\d])/u;
+const REPETIDO = /(.)\1{8,}/u;
+/** Desde cuántas letras se mira el uso de mayúsculas (un "MUY BUENO" corto no molesta). */
+const LETRAS_PARA_MAYUSCULAS = 25;
+const PROPORCION_MAYUSCULAS = 0.7;
+
 /**
  * Mensaje de error si el texto no se puede publicar; null si está bien.
- * Rechaza enlaces, correos, teléfonos (8 o más dígitos), repeticiones de un mismo carácter y gritos en mayúsculas.
+ * Rechaza enlaces, correos, teléfonos (8 o más dígitos), repeticiones de un mismo carácter (9 o más) y
+ * textos largos casi enteros en mayúsculas. Los mensajes dicen qué corregir.
  */
 export function problemaDeTextoResena(texto: string): string | null {
-  if (/(https?:\/\/|www\.)/i.test(texto) || /\b[a-z0-9-]+\.(com|net|org|ar|app|io|me)\b/i.test(texto)) {
-    return "No se pueden incluir enlaces. Contá tu experiencia con tus palabras.";
+  // NFKC: dígitos y letras "de ancho completo" cuentan como los comunes.
+  const t = texto.normalize("NFKC");
+  if (CORREO.test(t)) {
+    return "Sacá el correo electrónico: las reseñas no pueden incluir datos de contacto.";
   }
-  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(texto)) {
-    return "No se pueden incluir correos electrónicos.";
+  if (ENLACE.test(t) || DOMINIO.test(t)) {
+    return "Sacá el enlace o la dirección web y contá tu experiencia con tus palabras.";
   }
-  if (/(?:\d[ .()-]?){8,}/.test(texto)) {
-    return "No se pueden incluir teléfonos ni números largos.";
+  if (TELEFONO.test(t)) {
+    return "Sacá el teléfono o el número largo (8 o más cifras seguidas). Las fechas, mejor con palabras.";
   }
-  if (/(.)\1{8,}/u.test(texto)) {
-    return "Hay demasiados caracteres repetidos seguidos.";
+  if (REPETIDO.test(t)) {
+    return "Hay demasiados caracteres iguales seguidos. Acortá la repetición.";
   }
-  const letras = texto.match(/\p{L}/gu) ?? [];
-  if (letras.length >= 12) {
+  const letras = t.match(/\p{L}/gu) ?? [];
+  if (letras.length >= LETRAS_PARA_MAYUSCULAS) {
     const mayusculas = letras.filter((l) => l !== l.toLowerCase() && l === l.toUpperCase()).length;
-    if (mayusculas / letras.length > 0.7) return "Escribilo sin mayúsculas sostenidas, así se lee mejor.";
+    if (mayusculas / letras.length > PROPORCION_MAYUSCULAS) return "Escribilo sin mayúsculas sostenidas, así se lee mejor.";
   }
   return null;
 }
 
-/** Texto normalizado para detectar duplicados: sin tildes, en minúscula y solo letras y números. */
+/** Texto normalizado para detectar duplicados: en minúscula, sin tildes, solo letras y números, un espacio. */
 export function huellaTextoResena(texto: string): string {
   return texto
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9ñ]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
 export const esquemaResena = z.object({
-  lugarId: z.string().regex(UUID, "Lugar inválido."),
+  lugarId: z.string({ error: "Lugar inválido." }).regex(UUID, "Lugar inválido."),
   recomienda: z.boolean({ error: "Elegí si lo recomendás o no." }),
   texto: z
     .string({ error: "Escribí tu comentario." })
@@ -78,10 +98,11 @@ export const esquemaResena = z.object({
         .max(TEXTO_MAX, `Máximo ${TEXTO_MAX} caracteres.`),
     ),
   aspectos: z
-    .array(z.enum(ASPECTOS, { error: "Hay un aspecto inválido." }))
-    .max(ASPECTOS_MAX, `Elegí hasta ${ASPECTOS_MAX} aspectos.`)
+    .array(z.enum(ASPECTOS, { error: "Hay un aspecto inválido." }), { error: "Hay un aspecto inválido." })
+    .max(ASPECTOS.length * 2, `Elegí hasta ${ASPECTOS_MAX} aspectos.`)
     .default([])
-    .transform((lista) => [...new Set(lista)].sort()),
+    .transform((lista) => [...new Set(lista)].sort())
+    .pipe(z.array(z.enum(ASPECTOS)).max(ASPECTOS_MAX, `Elegí hasta ${ASPECTOS_MAX} aspectos.`)),
   /** Honeypot: el formulario lo deja vacío; un robot lo completa. */
   trampa: z.string().max(200).optional(),
 });
