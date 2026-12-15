@@ -7,7 +7,7 @@
 // el orden.
 
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ChevronRight, Plus, Search, TrendingUp, X } from "lucide-react";
+import { ChevronRight, Plus, Search, ThumbsUp, TrendingUp, X } from "lucide-react";
 import { BotonCompartir } from "@/components/compartir/BotonCompartir";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
 import { textoCompartirRanking } from "@/lib/compartir";
 import type { EntradaIndice } from "@/lib/datos/lugares";
+import type { ResumenResenas } from "@/lib/resenas";
 import { normalizar } from "@/lib/texto";
 import type { RankingCategoria } from "@/lib/tipos";
 import { formatearNumero } from "@/lib/visual";
@@ -28,11 +29,14 @@ export function ExploradorRanking({
   ranking,
   indice,
   otrasCategorias,
+  resenas = {},
 }: {
   ranking: RankingCategoria;
   indice: EntradaIndice[];
   /** Categorías de la misma sección (sub-selector). */
   otrasCategorias: { slug: string; nombre: string }[];
+  /** Resumen de reseñas por lugar (solo los que tienen). */
+  resenas?: Record<string, ResumenResenas>;
 }) {
   const { categoria } = ranking;
   const reducir = useReducedMotion();
@@ -172,7 +176,7 @@ export function ExploradorRanking({
                   transition={{ type: "spring", duration: 0.45, bounce: 0 }}
                   className="relative border-b border-linea bg-hoja last:border-b-0"
                 >
-                  <Fila puesto={p} orden={orden} sinVotos={sinVotos} alVotar={() => alVotar(p)} />
+                  <Fila puesto={p} orden={orden} sinVotos={sinVotos} recomienda={resenas[p.lugar.id]?.porcentaje ?? null} alVotar={() => alVotar(p)} />
                 </motion.li>
               ))}
             </ol>
@@ -430,7 +434,20 @@ function SelectorOrden({ orden, alCambiar }: { orden: Orden; alCambiar: (o: Orde
   );
 }
 
-function Fila({ puesto: p, orden, sinVotos, alVotar }: { puesto: PuestoVivo; orden: Orden; sinVotos: boolean; alVotar: () => void }) {
+function Fila({
+  puesto: p,
+  orden,
+  sinVotos,
+  recomienda,
+  alVotar,
+}: {
+  puesto: PuestoVivo;
+  orden: Orden;
+  sinVotos: boolean;
+  /** Porcentaje que lo recomienda; null si todavía hay pocas reseñas. */
+  recomienda: number | null;
+  alVotar: () => void;
+}) {
   const posicion = orden === "semana" ? p.posicionSemana : p.posicion;
   return (
     <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 py-3.5 pr-3 pl-3.5 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-x-4 sm:py-4 sm:pr-4 sm:pl-5">
@@ -478,8 +495,14 @@ function Fila({ puesto: p, orden, sinVotos, alVotar }: { puesto: PuestoVivo; ord
 
       <BotonVoto votado={p.votado} nombre={p.lugar.nombre} onClick={alVotar} className="self-center" />
 
-      {p.etiquetas.length > 0 && (
-        <ul className="col-span-2 col-start-2 mt-2 flex flex-wrap gap-1.5" aria-label="Etiquetas">
+      {(p.etiquetas.length > 0 || recomienda !== null) && (
+        <ul className="col-span-2 col-start-2 mt-2 flex flex-wrap gap-1.5" aria-label="Recomendación y etiquetas">
+          {recomienda !== null && (
+            <li className="num inline-flex items-center gap-1 rounded-full bg-ok-claro px-2.5 py-0.5 text-[0.8125rem] font-bold text-ok">
+              <ThumbsUp className="size-3" aria-hidden="true" />
+              {recomienda} % lo recomienda
+            </li>
+          )}
           {p.etiquetas.slice(0, 2).map((e) => (
             <li key={e} className="rounded-full border border-linea px-2.5 py-0.5 text-[0.8125rem] text-musgo">
               {e}

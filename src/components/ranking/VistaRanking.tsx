@@ -4,12 +4,17 @@
 import { Contenedor } from "@/components/ui/Varios";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
 import { obtenerIndiceBusqueda } from "@/lib/datos/lugares";
+import { obtenerResumenPorLugares } from "@/lib/datos/resenas";
 import type { RankingCategoria } from "@/lib/tipos";
 import { ExploradorRanking } from "./ExploradorRanking";
 import { SelectorSecciones } from "./SelectorSecciones";
 
 export async function VistaRanking({ ranking }: { ranking: RankingCategoria }) {
-  const [secciones, indice] = await Promise.all([obtenerSeccionesConCategorias(), obtenerIndiceBusqueda()]);
+  const [secciones, indice, resenas] = await Promise.all([
+    obtenerSeccionesConCategorias(),
+    obtenerIndiceBusqueda(),
+    obtenerResumenPorLugares(ranking.puestos.map((p) => p.lugar.id).sort()),
+  ]);
   const lista = secciones ?? [];
   const seccion = lista.find((s) => s.slug === ranking.categoria.seccion_slug);
   const selector = lista.map((s) => ({ slug: s.slug, nombre: s.nombre, href: `/ranking/${s.categorias[0]?.slug ?? ""}` }));
@@ -22,6 +27,7 @@ export async function VistaRanking({ ranking }: { ranking: RankingCategoria }) {
           <ExploradorRanking
             ranking={ranking}
             indice={indice}
+            resenas={resenas}
             otrasCategorias={(seccion?.categorias ?? []).map((c) => ({ slug: c.slug, nombre: c.nombre }))}
           />
         </Contenedor>
