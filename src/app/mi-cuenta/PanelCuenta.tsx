@@ -5,6 +5,7 @@ import Link from "next/link";
 import { IconoCategoria } from "@/components/ranking/iconos";
 import { Contenedor } from "@/components/ui/Varios";
 import type { UsuarioActual } from "@/lib/auth";
+import type { LugarResponsable, MiSolicitud } from "@/lib/datos/reclamos";
 import type { MiLugar, MiVotoDetalle } from "@/lib/datos/usuario";
 import { fechaCorta } from "@/lib/visual";
 import { BotonProponer } from "./BotonesCuenta";
@@ -15,16 +16,28 @@ const ESTADO_LUGAR = {
   rechazado: { texto: "Rechazada", clases: "bg-error-claro text-error" },
 } as const;
 
+const ESTADO_SOLICITUD = {
+  pendiente: { texto: "En revisión", clases: "bg-aviso-claro text-aviso" },
+  aprobada: { texto: "Aprobada", clases: "bg-ok-claro text-ok" },
+  rechazada: { texto: "Rechazada", clases: "bg-error-claro text-error" },
+} as const;
+
 export function PanelCuenta({
   usuario,
   votos,
   lugares,
   totalCategorias,
+  responsable,
+  solicitudes,
 }: {
   usuario: UsuarioActual;
   votos: MiVotoDetalle[];
   lugares: MiLugar[];
   totalCategorias: number;
+  /** Lugares de los que es responsable verificada. */
+  responsable: LugarResponsable[];
+  /** Reclamos y ediciones enviados. */
+  solicitudes: MiSolicitud[];
 }) {
   const vigentes = votos.filter((v) => !v.anulado);
 
@@ -39,6 +52,60 @@ export function PanelCuenta({
           <p role="alert" className="mt-4 rounded-medio bg-error-claro p-3 text-[0.9375rem] font-semibold text-error">
             Tu cuenta está suspendida: no podés votar ni proponer lugares. Si creés que es un error, escribinos.
           </p>
+        )}
+
+        {responsable.length > 0 && (
+          <section aria-labelledby="mis-lugares" className="mt-8">
+            <h2 id="mis-lugares" className="text-[1.25rem]">
+              Tus lugares
+            </h2>
+            <ul className="mt-3 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+              {responsable.map((l) => (
+                <li key={l.lugarId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3.5 sm:px-5">
+                  <div className="min-w-0 flex-1 basis-40">
+                    <Link href={`/lugar/${l.slug}`} className="block truncate py-2.5 font-bold hover:underline hover:underline-offset-4">
+                      {l.nombre}
+                    </Link>
+                    <p className="text-[0.875rem] text-musgo">{l.rol === "duenio" ? "Sos el dueño" : "Sos el encargado"}</p>
+                  </div>
+                  {l.edicionPendiente ? (
+                    <span className="shrink-0 rounded-full bg-aviso-claro px-2.5 py-1 text-[0.8125rem] font-bold text-aviso">Cambio en revisión</span>
+                  ) : (
+                    <Link href={`/mi-cuenta/lugares/${l.slug}`} className="presionable inline-flex h-11 shrink-0 items-center rounded-full bg-monte px-4 text-[0.9375rem] font-bold text-white hover:bg-monte-2">
+                      Proponer cambios
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {solicitudes.length > 0 && (
+          <section aria-labelledby="mis-solicitudes" className="mt-10">
+            <h2 id="mis-solicitudes" className="text-[1.25rem]">
+              Tus solicitudes
+            </h2>
+            <ul className="mt-3 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+              {solicitudes.map((s) => {
+                const estado = ESTADO_SOLICITUD[s.estado];
+                return (
+                  <li key={s.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:px-5">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <Link href={`/lugar/${s.lugar.slug}`} className="block truncate py-2.5 font-bold hover:underline hover:underline-offset-4">
+                        {s.lugar.nombre}
+                      </Link>
+                      <p className="text-[0.875rem] text-musgo">
+                        {s.tipo === "reclamo" ? "Reclamo del lugar" : "Cambios en la ficha"} · {fechaCorta(s.creadoEn)}
+                      </p>
+                      {s.notaAdmin && <p className="mt-0.5 text-[0.875rem] text-musgo [overflow-wrap:anywhere]">Respuesta: {s.notaAdmin}</p>}
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.8125rem] font-bold ${estado.clases}`}>{estado.texto}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
 
         <section aria-labelledby="mis-votos" className="mt-8">
