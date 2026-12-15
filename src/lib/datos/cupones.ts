@@ -211,3 +211,22 @@ export async function obtenerCodigosCuponAdmin(cuponId: string): Promise<CodigoC
     usadoEn: f.usado_en,
   }));
 }
+
+/** Lugares publicados (id, nombre, zona), para elegir el lugar de un cupón. Hasta 1.000, por nombre. null si falla. */
+export async function obtenerLugaresParaCupon(): Promise<{ id: string; slug: string; nombre: string; barrio: string | null }[] | null> {
+  const supabase = await clienteAdmin();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("lugares").select("id, slug, nombre, barrio").eq("estado", "aprobado").order("nombre").limit(1000);
+  if (error) {
+    console.error("[datos/cupones] lugares para cupón:", error.code, error.message);
+    return null;
+  }
+  return data as { id: string; slug: string; nombre: string; barrio: string | null }[];
+}
+
+/** Un cupón por id (admin). undefined si no existe; null si no hay permiso o falla. */
+export async function obtenerCuponAdmin(id: string): Promise<CuponAdmin | null | undefined> {
+  const todos = await obtenerCuponesAdmin();
+  if (todos === null) return null;
+  return todos.find((c) => c.id === id);
+}
