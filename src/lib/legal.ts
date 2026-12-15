@@ -25,8 +25,8 @@ export const LEGAL: DatosLegales = {
   cuit: null,
   domicilio: null,
   email: null,
-  actualizado: "14 de diciembre de 2026",
-  actualizadoISO: "2026-12-14",
+  actualizado: "15 de diciembre de 2026",
+  actualizadoISO: "2026-12-15",
   version: VERSION_TERMINOS,
 };
 
