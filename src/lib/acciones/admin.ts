@@ -15,7 +15,9 @@ import { TAG_RANKINGS } from "@/lib/datos/ranking";
 import { TAG_LUGARES, tagLugar } from "@/lib/datos/lugares";
 import { BUCKET_FOTOS, BUCKET_FOTOS_PENDIENTES } from "@/lib/datos/mapeos";
 import { auditar } from "@/lib/acciones/auditoria";
-import { esEtiqueta } from "@/lib/tipos";
+import { despacharTrasModerar } from "@/lib/correo/tras-moderar";
+import { esEtiqueta, type HorarioTramo } from "@/lib/tipos";
+import { esquemaCambiosDueno, normalizarHorarios } from "@/lib/validacion/reclamo";
 import { exito, fallo, type CodigoErrorComun, type Resultado } from "@/lib/resultado";
 
 type Decision = "aprobado" | "rechazado";
@@ -82,6 +84,7 @@ export async function moderarLugar(lugarId: string, decision: Decision, motivo?:
     }
 
     invalidarLugar(data.slug as string);
+    despacharTrasModerar();
     return exito(null, decision === "aprobado" ? "Lugar aprobado: ya aparece en sus rankings." : "Lugar rechazado.");
   } catch (e) {
     return capturar("moderarLugar", e);
@@ -128,6 +131,10 @@ export type DatosLugarAdmin = {
   telefono?: string | null;
   web?: string | null;
   etiquetas?: string[];
+  /** Tramos de horario (hasta 14). Ausente = no se tocan; [] = se borran todos. */
+  horarios?: HorarioTramo[];
+  /** Nota libre de horario (hasta 200). Ausente = no se toca; "" o null = se borra. */
+  horarioNota?: string | null;
   /** Categorías en las que compite (quedan aprobadas). Reemplaza las actuales. */
   categoriaIds: string[];
   /** Por defecto 'aprobado' al crear; al editar se conserva si no se manda. */
@@ -170,6 +177,23 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
       if (!etiquetas.every(esEtiqueta) || etiquetas.length > 8) campos.etiquetas = "Hay una etiqueta inválida.";
     }
 
+    // Mismas reglas que la edición del responsable (formato, sin solapes, tope de 14 y nota de 200).
+    let horarios: HorarioTramo[] | undefined;
+    let horarioNota: string | null | undefined;
+    const analisisHorarios = esquemaCambiosDueno.safeParse({
+      ...(datos?.horarios !== undefined ? { horarios: datos.horarios } : {}),
+      ...(datos?.horarioNota !== undefined ? { horario_nota: datos.horarioNota ?? "" } : {}),
+    });
+    if (!analisisHorarios.success) {
+      for (const issue of analisisHorarios.error.issues) {
+        const clave = issue.path[0] === "horario_nota" ? "horarioNota" : "horarios";
+        campos[clave] ??= issue.message;
+      }
+    } else {
+      if (analisisHorarios.data.horarios !== undefined) horarios = normalizarHorarios(analisisHorarios.data.horarios as HorarioTramo[]);
+      if (analisisHorarios.data.horario_nota !== undefined) horarioNota = analisisHorarios.data.horario_nota || null;
+    }
+
     let lat: number | null = null;
     let lng: number | null = null;
     if (datos?.lat != null || datos?.lng != null) {
@@ -196,7 +220,7 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
       lat,
       lng,
     };
-    const opcionales = { instagram, whatsapp, telefono, web, rubro, etiquetas };
+    const opcionales = { instagram, whatsapp, telefono, web, rubro, etiquetas, horario_nota: horarioNota };
     for (const [clave, valor] of Object.entries(opcionales)) if (valor !== undefined) fila[clave] = valor;
 
     let sacar: string[] = [];
@@ -278,13 +302,64 @@ export async function guardarLugar(datos: DatosLugarAdmin): Promise<Resultado<{ 
       if (error) return falloBase(error, "Guardar categorías");
     }
 
+    let errorHorarios = false;
+    if (horarios !== undefined) errorHorarios = !(await reemplazarHorarios(supabase, resultado.id, horarios));
+
     invalidarLugar(resultado.slug);
-    await auditar(admin.id, id ? "lugar.editar" : "lugar.crear", "lugares", resultado.id, { nombre, categorias: categoriaIds.length });
+    await auditar(admin.id, id ? "lugar.editar" : "lugar.crear", "lugares", resultado.id, {
+      nombre,
+      categorias: categoriaIds.length,
+      ...(horarios !== undefined ? { horarios: horarios.length, horarios_guardados: !errorHorarios } : {}),
+    });
     if (resultado.slugAnterior && resultado.slugAnterior !== resultado.slug) updateTag(tagLugar(resultado.slugAnterior));
+    if (estado === "aprobado" || estado === "rechazado") despacharTrasModerar();
+    if (errorHorarios) {
+      // El resto ya quedó guardado. Al crear, repetir el envío duplicaría el lugar: hay que editarlo.
+      return fallo("error", id ? "Se guardó el lugar, pero no los horarios. Probá de nuevo." : "El lugar se creó, pero no los horarios: cargalos editándolo.", {
+        horarios: "No se pudieron guardar los horarios.",
+      });
+    }
     return exito({ id: resultado.id, slug: resultado.slug }, id ? "Lugar actualizado." : "Lugar creado.");
   } catch (e) {
     return capturar("guardarLugar", e);
   }
+}
+
+/**
+ * Reemplaza los tramos de un lugar. Primero agrega los nuevos y recién después borra los que sobran:
+ * si algo falla a mitad, nunca queda el lugar sin horarios. Devuelve false si no se pudo completar.
+ */
+async function reemplazarHorarios(
+  supabase: Awaited<ReturnType<typeof crearClienteServidor>>,
+  lugarId: string,
+  tramos: HorarioTramo[],
+): Promise<boolean> {
+  if (tramos.length > 0) {
+    const { error } = await supabase
+      .from("horarios_lugar")
+      .upsert(
+        tramos.map((t) => ({ lugar_id: lugarId, dia: t.dia, abre: t.abre, cierra: t.cierra })),
+        { onConflict: "lugar_id,dia,abre,cierra", ignoreDuplicates: true },
+      );
+    if (error) {
+      console.error("[admin] Guardar horarios:", error.code, error.message);
+      return false;
+    }
+  }
+  const { data, error } = await supabase.from("horarios_lugar").select("id, dia, abre, cierra").eq("lugar_id", lugarId);
+  if (error) {
+    console.error("[admin] Leer horarios:", error.code, error.message);
+    return false;
+  }
+  const clave = (dia: number, abre: string, cierra: string) => `${dia}|${abre.slice(0, 5)}|${cierra.slice(0, 5)}`;
+  const vigentes = new Set(tramos.map((t) => clave(t.dia, t.abre, t.cierra)));
+  const sobran = (data as { id: string; dia: number; abre: string; cierra: string }[])
+    .filter((t) => !vigentes.has(clave(t.dia, t.abre, t.cierra)))
+    .map((t) => t.id);
+  if (sobran.length === 0) return true;
+  const { error: errorBorrar } = await supabase.from("horarios_lugar").delete().in("id", sobran);
+  if (errorBorrar) console.error("[admin] Borrar horarios viejos:", errorBorrar.code, errorBorrar.message);
+  return !errorBorrar;
 }
 
 /** Borra TODOS los lugares de ejemplo (y sus votos/fotos/conteos). Irreversible. */
@@ -383,6 +458,7 @@ export async function moderarFoto(
     }
 
     invalidarLugar(slugLugar);
+    despacharTrasModerar();
     return exito(null, decision === "aprobado" ? "Foto aprobada y publicada." : "Foto rechazada.");
   } catch (e) {
     return capturar("moderarFoto", e);

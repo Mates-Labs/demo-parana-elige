@@ -7,6 +7,7 @@ import { updateTag } from "next/cache";
 import { auditar } from "@/lib/acciones/auditoria";
 import { moderarFoto } from "@/lib/acciones/admin";
 import { adminParaAccion, esUuid, falloBase, textoOpcional } from "@/lib/acciones/comun";
+import { despacharTrasModerar } from "@/lib/correo/tras-moderar";
 import { TAG_CATEGORIAS } from "@/lib/datos/categorias";
 import { TAG_LUGARES } from "@/lib/datos/lugares";
 import { TAG_RANKINGS } from "@/lib/datos/ranking";
@@ -168,9 +169,10 @@ export async function resolverSolicitudLugar(solicitudId: string, decision: "apr
     }
     if (!r?.ok) return fallo("no_encontrado", "Esa solicitud ya fue resuelta o no existe.");
 
-    // Una baja o una corrección cambian la ficha pública.
+    // Una baja o una corrección cambian la ficha pública (horarios incluidos: rankings y mapa los llevan).
     updateTag(TAG_LUGARES);
     updateTag(TAG_RANKINGS);
+    despacharTrasModerar();
     return exito(null, decision === "aprobada" ? "Solicitud aprobada y aplicada." : "Solicitud rechazada.");
   } catch (e) {
     return capturar("resolverSolicitudLugar", e);
