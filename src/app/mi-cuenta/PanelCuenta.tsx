@@ -9,7 +9,9 @@ import type { LugarResponsable, MiSolicitud } from "@/lib/datos/reclamos";
 import type { MiLugar, MiVotoDetalle } from "@/lib/datos/usuario";
 import { fechaCorta } from "@/lib/visual";
 import { BotonProponer } from "./BotonesCuenta";
+import { SeccionAvisos } from "./SeccionAvisos";
 import { SeccionDatos } from "./SeccionDatos";
+import { SeccionGuardados } from "./SeccionGuardados";
 
 const ESTADO_LUGAR = {
   pendiente: { texto: "En revisión", clases: "bg-aviso-claro text-aviso" },
@@ -150,6 +152,8 @@ export function PanelCuenta({
           )}
         </section>
 
+        <SeccionGuardados />
+
         <section aria-labelledby="mis-propuestas" className="mt-10">
           <div className="flex items-end justify-between gap-3">
             <h2 id="mis-propuestas" className="text-[1.25rem]">
@@ -187,6 +191,8 @@ export function PanelCuenta({
           Ver todos los rankings
           <ChevronRight className="size-4 text-musgo" aria-hidden="true" />
         </Link>
+
+        <SeccionAvisos email={usuario.email} />
 
         <SeccionDatos usuario={usuario} />
       </Contenedor>

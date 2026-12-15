@@ -160,7 +160,7 @@ function PasoResumen({
   const inicio = useFocoAlMontar<HTMLHeadingElement>();
   const fotosQueSeBorran = r ? r.fotosSinAprobar + (conservar ? 0 : r.fotosAprobadas) : 0;
   const fotosQueQuedan = r && conservar ? r.fotosAprobadas : 0;
-  const hayActividad = r ? r.votos + r.resenas + fotosQueSeBorran + r.propuestasPendientes + r.solicitudes + r.lugaresResponsable > 0 : false;
+  const hayActividad = r ? r.votos + r.guardados + r.resenas + fotosQueSeBorran + r.propuestasPendientes + r.solicitudes + r.lugaresResponsable > 0 : false;
 
   return (
     <div className="mt-3 motion-safe:animate-[aparecer_200ms_var(--ease-salida)]">
@@ -174,6 +174,7 @@ function PasoResumen({
           <ul className="mt-2 divide-y divide-linea border-y border-linea">
             {r.votos > 0 && <Renglon numero={r.votos} uno="voto" varios="votos" detalle="Con su historial. Los rankings se recalculan sin ellos." />}
             {r.resenas > 0 && <Renglon numero={r.resenas} uno="reseña" varios="reseñas" />}
+            {r.guardados > 0 && <Renglon numero={r.guardados} uno="lugar en Quiero ir" varios="lugares en Quiero ir" detalle="Tu lista guardada." />}
             {fotosQueSeBorran > 0 && <Renglon numero={fotosQueSeBorran} uno="foto" varios="fotos" />}
             {r.propuestasPendientes > 0 && <Renglon numero={r.propuestasPendientes} uno="propuesta en revisión" varios="propuestas en revisión" />}
             {r.solicitudes > 0 && <Renglon numero={r.solicitudes} uno="reclamo o pedido de cambios" varios="reclamos o pedidos de cambios" />}
@@ -188,7 +189,7 @@ function PasoResumen({
           </ul>
         )
       ) : (
-        <p className="mt-2 text-[0.9375rem]">También tus votos, reseñas, fotos, propuestas en revisión y reclamos. Los rankings se recalculan sin tus votos.</p>
+        <p className="mt-2 text-[0.9375rem]">También tus votos, reseñas, fotos, lugares guardados en Quiero ir, propuestas en revisión y reclamos. Los rankings se recalculan sin tus votos.</p>
       )}
 
       {(!r || r.fotosAprobadas > 0) && (
