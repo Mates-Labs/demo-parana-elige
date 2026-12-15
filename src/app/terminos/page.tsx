@@ -121,7 +121,24 @@ export default function PaginaTerminos() {
           de competidores o a cambio de algo). Cualquier persona puede reportar contenido desde el sitio.
         </p>
         <p>
-          Los responsables verificados de un local pueden responder públicamente a las reseñas de su ficha. No pueden editarlas ni borrarlas.
+          <strong>Reglas de las reseñas.</strong> Una reseña es tu experiencia en el lugar: decís si lo recomendás o no, la contás en 10 a 500 caracteres y, si
+          querés, marcás hasta tres aspectos. No hay puntajes ni estrellas, y las reseñas no cambian el orden de los rankings.
+        </p>
+        <Lista>
+          <li>
+            Una reseña por persona y por lugar. Podés editarla o borrarla; al editarla vuelve a revisión.
+          </li>
+          <li>Para reseñar, tu cuenta tiene que tener al menos 24 horas. Hay un máximo de reseñas por día.</li>
+          <li>No podés reseñar un lugar del que sos responsable, ni uno que propusiste.</li>
+          <li>Sin enlaces, correos, teléfonos, publicidad, insultos, datos personales de otras personas ni acusaciones que no puedas sostener.</li>
+          <li>Las reseñas se revisan antes de publicarse. Una reseña con varias denuncias de personas distintas se oculta hasta que la revisemos.</li>
+          <li>
+            Se publican con tu nombre y la inicial del apellido. El porcentaje de recomendación de un lugar se muestra recién cuando tiene cinco reseñas o más.
+          </li>
+        </Lista>
+        <p>
+          Los responsables verificados de un local no pueden editar ni borrar las reseñas de su ficha. Pueden denunciarlas o escribirnos desde{" "}
+          <Enlace href="/contacto">Contacto</Enlace>.
         </p>
       </Seccion>
 
@@ -139,8 +156,8 @@ export default function PaginaTerminos() {
         <p>Si sos dueño o responsable de un lugar que aparece en el sitio, podés:</p>
         <Lista>
           <li>
-            <strong>Reclamar la ficha</strong> para mantener actualizados horarios, contacto y fotos. Te vamos a pedir que acredites que sos responsable del local.
-            Una vez verificado, vas a poder editar esos datos y responder reseñas.
+            <strong>Reclamar la ficha</strong> desde el botón &quot;¿Es tu lugar?&quot;. Te vamos a pedir que acredites que sos el dueño o el encargado. Una vez
+            verificado, la ficha lo indica y podés proponer cambios de teléfono, WhatsApp, Instagram, web y horarios, que se publican cuando los aprobamos.
           </li>
           <li>
             <strong>Pedir correcciones</strong> de datos incorrectos o desactualizados.
@@ -151,7 +168,8 @@ export default function PaginaTerminos() {
         </Lista>
         <p>
           Reclamar o dar de baja una ficha no cambia los votos ya emitidos por la gente ni da derecho a modificar el ranking. Ningún local puede pagar por mejorar su
-          posición. Escribinos desde <Enlace href="/contacto">Contacto</Enlace> indicando el nombre del lugar y tu relación con él.
+          posición. Para corregir otros datos, pedir la baja o discutir una verificación, escribinos desde <Enlace href="/contacto">Contacto</Enlace> indicando el
+          nombre del lugar y tu relación con él. Podemos quitar la verificación si deja de corresponder.
         </p>
       </Seccion>
 

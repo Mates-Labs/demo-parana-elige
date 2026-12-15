@@ -73,7 +73,7 @@ export default function PaginaContacto() {
 
       <Seccion id="duenios" numero={4} titulo="Dueños de locales">
         <p>
-          Para reclamar la ficha de tu local, corregir sus datos o pedir su baja, escribinos indicando el nombre del lugar y tu relación con él. Vamos a pedirte
+          Para reclamar la ficha de tu local, ingresá a ella y tocá &quot;¿Es tu lugar?&quot;. Para corregir otros datos, discutir una verificación o pedir la baja, escribinos indicando el nombre del lugar y tu relación con él. Vamos a pedirte
           que lo acredites. Más información en los <Enlace href="/terminos#duenios">Términos y condiciones</Enlace>.
         </p>
       </Seccion>

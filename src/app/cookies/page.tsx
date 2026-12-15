@@ -41,7 +41,8 @@ export default function PaginaCookies() {
           </li>
           <li>
             <strong>Almacenamiento temporal del navegador (sessionStorage)</strong>. Si tocás &quot;Votar&quot; sin haber ingresado, guardamos en esa pestaña qué
-            querías votar para completarlo al volver de Google. Se borra al terminar o al cerrar la pestaña.
+            querías votar para completarlo al volver de Google. Lo mismo con el borrador de una reseña o de un lugar que estés proponiendo. Se borra al terminar o al
+            cerrar la pestaña.
           </li>
         </Lista>
         <Destacado>Ninguna de estas cookies sirve para publicidad, para seguirte en otros sitios ni para medir tu navegación.</Destacado>
