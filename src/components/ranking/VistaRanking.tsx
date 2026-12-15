@@ -3,16 +3,14 @@
 
 import { Contenedor } from "@/components/ui/Varios";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
-import { obtenerIndiceBusqueda } from "@/lib/datos/lugares";
 import { obtenerResumenPorLugares } from "@/lib/datos/resenas";
 import type { RankingCategoria } from "@/lib/tipos";
 import { ExploradorRanking } from "./ExploradorRanking";
 import { SelectorSecciones } from "./SelectorSecciones";
 
 export async function VistaRanking({ ranking }: { ranking: RankingCategoria }) {
-  const [secciones, indice, resenas] = await Promise.all([
+  const [secciones, resenas] = await Promise.all([
     obtenerSeccionesConCategorias(),
-    obtenerIndiceBusqueda(),
     obtenerResumenPorLugares(ranking.puestos.map((p) => p.lugar.id).sort()),
   ]);
   const lista = secciones ?? [];
@@ -26,7 +24,6 @@ export async function VistaRanking({ ranking }: { ranking: RankingCategoria }) {
         <Contenedor>
           <ExploradorRanking
             ranking={ranking}
-            indice={indice}
             resenas={resenas}
             otrasCategorias={(seccion?.categorias ?? []).map((c) => ({ slug: c.slug, nombre: c.nombre }))}
           />
@@ -39,7 +36,7 @@ export async function VistaRanking({ ranking }: { ranking: RankingCategoria }) {
 /** Esqueleto con la forma del ranking (mientras llega una categoría nueva). */
 export function EsqueletoRanking() {
   return (
-    <div aria-busy="true" aria-label="Cargando ranking" className="flex-1 pb-16">
+    <div aria-busy="true" aria-label="Cargando ranking" className="min-h-svh flex-1 pb-16">
       <div className="h-[4.25rem] border-b border-linea" />
       <Contenedor className="pt-5 sm:pt-8">
         <div className="esqueleto h-8 w-72 max-w-full rounded-chico sm:h-10" />

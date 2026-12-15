@@ -19,7 +19,7 @@ import { FiltroAbiertoAhora, useResumenAbiertos } from "@/components/lugares/Fil
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
 import { useAhora } from "@/lib/cliente/useAhora";
 import { textoCompartirRanking } from "@/lib/compartir";
-import type { EntradaIndice } from "@/lib/datos/lugares";
+import { useIndiceBusqueda } from "@/lib/cliente/useIndiceBusqueda";
 import type { ResumenResenas } from "@/lib/resenas";
 import { normalizar } from "@/lib/texto";
 import type { RankingCategoria } from "@/lib/tipos";
@@ -31,12 +31,10 @@ type Orden = "votos" | "semana";
 
 export function ExploradorRanking({
   ranking,
-  indice,
   otrasCategorias,
   resenas = {},
 }: {
   ranking: RankingCategoria;
-  indice: EntradaIndice[];
   /** Categorías de la misma sección (sub-selector). */
   otrasCategorias: { slug: string; nombre: string }[];
   /** Resumen de reseñas por lugar (solo los que tienen). */
@@ -63,6 +61,8 @@ export function ExploradorRanking({
   }, [listo]);
 
   const q = normalizar(busqueda);
+  // Los lugares de otras categorías se piden recién al escribir (no viajan con la página).
+  const indice = useIndiceBusqueda(q.length >= 2);
   const visibles = useMemo(() => {
     const lista = orden === "semana" ? [...puestos].sort((a, b) => a.posicionSemana - b.posicionSemana) : puestos;
     const abiertos = soloAbiertos && ahora ? lista.filter((p) => estaAbiertoAhora(p.lugar.horarios, ahora)) : lista;
