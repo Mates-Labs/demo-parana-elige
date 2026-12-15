@@ -378,7 +378,7 @@ function EstadoOtrosRankings({ estado, alReintentar, reservar }: { estado: Estad
       ref={caja}
       role="status"
       aria-live="polite"
-      className={oculto ? "sr-only" : "mt-6 flex min-h-[6rem] flex-col justify-center rounded-tarjeta border border-linea bg-hoja px-4 py-4"}
+      className={oculto ? "sr-only" : "mt-6 flex min-h-[7rem] flex-col justify-center rounded-tarjeta border border-linea bg-hoja px-4 py-4 sm:min-h-[6rem]"}
     >
       {conBoton ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
