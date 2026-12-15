@@ -61,6 +61,10 @@ export default function PaginaPrivacidad() {
             los lugares y fotos que proponés, los reportes que hagas y, si sos responsable de un local, tu vínculo con él.
           </li>
           <li>
+            <strong>Reclamo de un local</strong>: si pedís verificar la ficha de tu negocio, tu relación con el lugar, lo que nos cuentes para comprobarlo y un
+            teléfono o correo de contacto. El contacto solo lo ve quien administra el sitio.
+          </li>
+          <li>
             <strong>Constancia de aceptación</strong>: fecha y versión de los Términos que aceptaste y confirmación de que sos mayor de 18 años.
           </li>
           <li>
@@ -87,7 +91,8 @@ export default function PaginaPrivacidad() {
         </Lista>
         <p>No tratamos datos sensibles (salud, religión, ideología, etc.) ni te los pedimos. Tu voto es secreto: los rankings muestran totales, nunca quién votó a quién.</p>
         <p>
-          Tu nombre y foto de perfil pueden verse junto a tus reseñas publicadas. Tu correo no se publica nunca.
+          Cuando publicás una reseña se muestran tu nombre y la inicial de tu apellido (por ejemplo, &quot;Ana G.&quot;), junto con si recomendás el lugar, tu
+          texto, los aspectos que elegiste y la fecha. No se publican tu apellido completo, tu foto ni tu correo.
         </p>
       </Seccion>
 
@@ -183,6 +188,16 @@ export default function PaginaPrivacidad() {
           </li>
           <li>
             <strong>Reseñas rechazadas</strong>: <strong>12 meses</strong> desde su revisión.
+          </li>
+          <li>
+            <strong>Contacto que dejaste en un reclamo</strong>: se borra <strong>30 días</strong> después de que resolvamos la solicitud.
+          </li>
+          <li>
+            <strong>Correcciones y pedidos de baja ya resueltos</strong>: <strong>12 meses</strong>. Un reclamo aprobado se conserva mientras seas responsable del
+            local.
+          </li>
+          <li>
+            <strong>Borrador de una reseña sin enviar</strong>: queda solo en la pestaña de tu navegador y se descarta al cerrarla.
           </li>
           <li>
             <strong>Cuenta, votos, reseñas publicadas y propuestas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).

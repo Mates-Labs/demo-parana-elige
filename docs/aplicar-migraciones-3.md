@@ -6,6 +6,9 @@ Se pegan en el SQL Editor de Supabase, una por vez y en orden, esperando "Succes
 |---|---|---|---|
 | 13 | `20261210000100_errores_app.sql` | T1 | Tabla `errores_app` (dedupe por huella y día, tope de 1.000 filas, retención de 14 días), `sanear_texto_error()`, `registrar_error()`, `purgar_errores()`, reemplaza `aplicar_retencion()` sumando la purga de errores y crea `resumen_admin_fase2()`. |
 | 14 | `20261210000200_busqueda.sql` | T2 | Extensiones `pg_trgm` y `unaccent`, `normalizar_busqueda()`, columna `lugares.busqueda` (trigger + backfill), índice GIN trigram parcial y RPC `buscar()`. |
+| 15 | `20261210000300_resenas_recomendacion.sql` | T3 | Reseñas por recomendación: `resenas.recomienda` y `aspectos`, `valoraciones_lugar.recomiendan`, reemplaza `proteger_resena()` y `recalcular_valoracion()`, amplía la vista `resenas_publicas`. |
+| 16 | `20261210000400_reclamos_ediciones.sql` | T3 | Reclamos y ediciones del dueño: `solicitudes_lugar.contacto`, `lugares.verificado_por_rol`, reemplaza `validar_solicitud()`, `resolver_solicitud()`, `proteger_campos_sistema_lugar()`, `aplicar_retencion()` y `resumen_admin_fase2()`; crea `quitar_responsable()` y `purgar_solicitudes()`. |
+| 17 | `20261210000450_lugares_reclamables.sql` | T3 | Solo se reclaman comercios: `lugar_es_reclamable()` y `validar_solicitud()`; `proteger_resena()` frena `(343) 456-7890` y `wa.me/`. |
 
 ## T1 · Migración 13 (errores de la app)
 
@@ -104,3 +107,114 @@ curl -s -o /tmp/r.png -w "%{http_code} %{content_type} %{size_download}\n" "$BAS
 curl -s -o /tmp/l.png -w "%{http_code} %{content_type} %{size_download}\n" "$BASE/api/og/lugar/costanera-alta"
 curl -s -i "$BASE/api/og/lugar/no-existe"           # 404 JSON
 ```
+
+## T3 · Migraciones 15 y 16 (reseñas por recomendación, reclamos y ediciones)
+
+Orden: pegar la **15** y después la **16**, las dos **antes** de desplegar el código de la T3 (necesitan haber aplicado la 13 y la 14). Sin la 15, `GET /api/resenas` responde `503 { error: { code: "resenas_no_disponibles" } }` y las lecturas de reseñas devuelven vacío; sin la 16, las acciones de reclamo y edición fallan con un error genérico y `/admin/solicitudes` no carga (pide la columna `contacto`). La ficha pública sigue funcionando sin ninguna de las dos.
+
+No hay variables de entorno nuevas. Los cupos usan `IP_HASH_SALT` y `SUPABASE_SECRET_KEY` (ya existentes).
+
+Qué cambia para las personas: una reseña es "Lo recomiendo / No lo recomiendo" + texto de 10 a 500 caracteres + hasta 3 aspectos (atención, precio, ambiente, calidad, limpieza, rapidez). Las estrellas ya no se piden: la columna `estrellas` se conserva (nullable). Las reseñas viejas se convierten (4 o 5 estrellas = recomienda) y las que no tenían texto quedan **ocultas** con una nota. El porcentaje "X % lo recomienda" aparece solo con 5 o más reseñas publicadas. Quien reclama un lugar deja un teléfono o correo; ese contacto se borra 30 días después de resolver (lo hace el cron diario, `aplicar_retencion`). Toda edición del dueño pasa por moderación y se aplica recién al aprobar.
+
+### Verificación (SQL Editor)
+
+```sql
+-- 1. Reseñas: columnas, restricciones y vista
+select column_name, is_nullable from information_schema.columns
+ where table_schema = 'public' and table_name = 'resenas' and column_name in ('estrellas', 'recomienda', 'aspectos');
+--   estrellas YES · recomienda NO · aspectos NO
+select conname from pg_constraint where conrelid = 'public.resenas'::regclass
+   and conname in ('resenas_aspectos_validos', 'resenas_texto_obligatorio');                  -- 2 filas
+select column_name from information_schema.columns
+ where table_schema = 'public' and table_name = 'resenas_publicas' order by ordinal_position;
+--   termina en: ..., autor, recomienda, aspectos   (sin usuario_id, email ni ip_hash)
+select count(*) filter (where texto is null and estado <> 'oculta') as sin_texto_visibles from public.resenas;  -- 0
+
+-- 2. Valoraciones: recomiendan <= cantidad
+select count(*) from public.valoraciones_lugar where recomiendan > cantidad;                  -- 0
+select has_table_privilege('anon', 'public.resenas', 'select');                               -- false
+select has_table_privilege('anon', 'public.resenas_publicas', 'select');                      -- true
+
+-- 3. Triggers y funciones (las de trigger no las ejecuta ningún cliente)
+select has_function_privilege('authenticated', 'public.proteger_resena()', 'execute');        -- false
+select has_function_privilege('authenticated', 'public.validar_solicitud()', 'execute');      -- false
+select has_function_privilege('anon', 'public.quitar_responsable(uuid,uuid,text)', 'execute');          -- false
+select has_function_privilege('authenticated', 'public.quitar_responsable(uuid,uuid,text)', 'execute'); -- true (la función exige admin adentro)
+select has_function_privilege('authenticated', 'public.purgar_solicitudes()', 'execute');     -- false
+select has_function_privilege('service_role', 'public.purgar_solicitudes()', 'execute');      -- true
+
+-- 4. Reclamos: columnas nuevas y lugares ya verificados con rol público
+select column_name from information_schema.columns
+ where table_schema = 'public' and table_name = 'solicitudes_lugar' and column_name = 'contacto';   -- 1 fila
+select count(*) from public.lugares where verificado_en is not null and verificado_por_rol is null; -- 0
+
+-- 5. Resumen y retención (corren desde el editor, sin JWT)
+select public.resumen_admin_fase2();          -- { errores_nuevos, ediciones_pendientes, reclamos_pendientes }
+select public.aplicar_retencion();            -- ahora trae "solicitudes": { contactos, borradas }
+
+-- 6. Pruebas de reglas (como admin del editor no aplican los filtros de personas comunes; se prueban desde la app):
+--    * reseñar un lugar propio (responsable o propuesto por la persona) -> "No podés reseñar un lugar del que sos responsable."
+--    * texto con "http://", un correo o 8+ dígitos -> "La reseña no puede incluir enlaces, correos ni teléfonos."
+--    * 6.ª reseña del día -> "Llegaste al máximo de reseñas por día."
+--    * 4.º reclamo pendiente -> "Tenés demasiadas solicitudes pendientes. ..."
+```
+
+### Probar desde la API (después de aplicar las migraciones y desplegar)
+
+```bash
+BASE=https://parana-elige.vercel.app   # o http://localhost:3000
+curl -s -i "$BASE/api/resenas"                                          # 400 { error: { code: "lugar_invalido" } }
+curl -s -i "$BASE/api/resenas?lugar=No%20Valido"                        # 400
+curl -s -i "$BASE/api/resenas?lugar=no-existe-xyz"                      # 404 { error: { code: "lugar_no_encontrado" } }
+curl -s -i "$BASE/api/resenas?lugar=costanera-alta&cursor=basura"       # 400 cursor_invalido
+curl -s -i "$BASE/api/resenas?lugar=costanera-alta&limite=99"           # 400 limite_invalido
+curl -s -i "$BASE/api/resenas?lugar=costanera-alta"                     # 200 { "items": [], "siguiente": null } + Cache-Control: public, s-maxage=60, stale-while-revalidate=300
+# Con más de 10 reseñas publicadas, "siguiente" trae un cursor opaco:
+curl -s "$BASE/api/resenas?lugar=<slug>&cursor=<siguiente>"
+```
+
+Respuesta de cada reseña: `{ id, recomienda, texto, aspectos, autor, creadoEn }` (autor abreviado, "Pedro R."; nunca ids de personas, correos ni IP).
+
+### Flujo manual de comprobación (con la app desplegada)
+
+1. Una cuenta de más de 24 h con Términos aceptados deja una reseña: queda **pendiente** (se ve solo en su ficha) y en `/admin/resenas` aparece con recomienda y aspectos.
+2. Aprobarla la publica y la ficha muestra la reseña al instante; editarla la manda de nuevo a moderación.
+3. Con 3 denuncias de personas distintas se oculta sola y aparece en `/admin/reportes`.
+4. "¿Es tu lugar?" crea un reclamo `pendiente` con contacto y relación; `/admin/solicitudes` los muestra. Aprobarlo crea el responsable, marca `verificado_en` y `verificado_por_rol` y la ficha muestra "Verificado por el dueño" (o por el encargado).
+5. El responsable propone horarios y datos de contacto: queda una solicitud `correccion` pendiente y recién al aprobarla se actualiza la ficha (`horario_nota` y `horarios_lugar`).
+6. Para retirar a un responsable (y quitar la insignia si era el último): acción `quitarResponsable` del panel (llama a `quitar_responsable()`); también se puede desde SQL: `select public.quitar_responsable('<lugar_id>', '<usuario_id>', 'motivo');`.
+
+## T3 · Migración 17 (solo comercios se reclaman, filtro de teléfonos)
+
+Orden: después de la 16. No toca datos ni agrega variables de entorno. El código funciona sin ella (la app ya aplica la regla); la migración la repite en la base, que es la que frena un insert directo por la API.
+
+Regla: alguna categoría aprobada entre restaurantes, parrillas, pizzerias, hamburgueserias, rotiserias, cafeterias, panaderias, heladerias, bares o teatro-y-cine; ninguna entre plazas-y-parques, rio-y-playas o miradores; y no es `teatro-3-de-febrero`. Para cambiarla hay que tocar `src/lib/datos/reclamable.ts` y `lugar_es_reclamable()`.
+
+### Verificación (SQL Editor)
+
+```sql
+-- 1. La regla en dos espacios públicos:
+select slug, public.lugar_es_reclamable(id) from public.lugares
+ where slug in ('costanera-alta', 'teatro-3-de-febrero') order by slug;     -- ambos false
+select count(*) filter (where public.lugar_es_reclamable(id)) as comercios, count(*) as aprobados
+  from public.lugares where estado = 'aprobado';                            -- comercios > 0 y < aprobados
+
+-- 2. Permisos y triggers vigentes:
+select has_function_privilege('anon', 'public.lugar_es_reclamable(uuid)', 'execute');          -- false
+select has_function_privilege('authenticated', 'public.lugar_es_reclamable(uuid)', 'execute'); -- false
+select prosrc like '%lugar_es_reclamable%' from pg_proc where oid = 'public.validar_solicitud()'::regprocedure; -- true
+select strpos(prosrc, '{0,2}){8,}') > 0 and strpos(prosrc, 'wa\.me/') > 0 from pg_proc where oid = 'public.proteger_resena()'::regprocedure; -- true
+
+-- 3. Filtro de teléfonos (debe dar: true, true, false, false):
+select t, t ~ '([0-9][ .()-]{0,2}){8,}' or t ~* '(https?://|www\.|\ywa\.me/)' as bloqueado
+  from (values ('Llamá al (343) 456-7890'), ('wa.me/549343'),
+               ('Pagamos $12.500 y $8.000 entre dos'), ('Abren de 20:00 a 00:30')) as v(t);
+
+-- 4. Reclamos pendientes anteriores sobre lugares no reclamables (rechazarlos desde /admin/solicitudes):
+select s.id, l.slug from public.solicitudes_lugar s join public.lugares l on l.id = s.lugar_id
+ where s.tipo = 'reclamo' and s.estado = 'pendiente' and public.lugar_es_reclamable(l.id) is not true;
+```
+
+### Comprobación desde la app
+
+`/lugar/costanera-alta` y `/lugar/teatro-3-de-febrero` no muestran "¿Es tu lugar?"; una pizzería sí.

@@ -46,6 +46,10 @@ export type ResumenAdmin = {
   solicitudes_pendientes: number;
   /** Errores de la app sin revisar en las últimas 24 h (resumen_admin_fase2, migración 13). */
   errores_nuevos: number;
+  /** Ediciones de horarios y contacto pendientes de responsables verificados (resumen_admin_fase2, migración 16). */
+  ediciones_pendientes: number;
+  /** Reclamos de lugar pendientes (ya cuentan dentro de solicitudes_pendientes). */
+  reclamos_pendientes: number;
 };
 
 export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
@@ -77,6 +81,8 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin | null> {
     reportes_abiertos: r.reportes_abiertos ?? 0,
     solicitudes_pendientes: r.solicitudes_pendientes ?? 0,
     errores_nuevos: r.errores_nuevos ?? 0,
+    ediciones_pendientes: r.ediciones_pendientes ?? 0,
+    reclamos_pendientes: r.reclamos_pendientes ?? 0,
   };
 }
 

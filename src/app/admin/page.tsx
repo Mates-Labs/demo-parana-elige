@@ -15,13 +15,22 @@ export default async function PaginaAdmin() {
     return <Aviso tono="error">No se pudo cargar el resumen. Revisá la conexión con Supabase y que la migración 8 (resumen_admin) esté aplicada; el detalle está en el log del servidor.</Aviso>;
   }
 
-  const pendientes: { href: string; texto: string; cantidad: number; icono: NombreIcono }[] = [
+  const pendientes: { href: string; texto: string; cantidad: number; icono: NombreIcono; detalle?: string }[] = [
     { href: "/admin/moderacion#lugares", texto: "Lugares propuestos", cantidad: resumen.lugares_pendientes, icono: "ubicacion" },
     { href: "/admin/moderacion#categorias", texto: "Categorías sugeridas", cantidad: resumen.categorias_pendientes, icono: "categorias" },
     { href: "/admin/moderacion#fotos", texto: "Fotos subidas", cantidad: resumen.fotos_pendientes, icono: "foto" },
     { href: "/admin/resenas", texto: "Reseñas pendientes", cantidad: resumen.resenas_pendientes, icono: "corazon" },
     { href: "/admin/reportes", texto: "Reportes abiertos", cantidad: resumen.reportes_abiertos, icono: "escudo" },
-    { href: "/admin/solicitudes", texto: "Solicitudes de dueños", cantidad: resumen.solicitudes_pendientes, icono: "usuario" },
+    {
+      href: "/admin/solicitudes",
+      texto: "Solicitudes de dueños",
+      cantidad: resumen.solicitudes_pendientes,
+      icono: "usuario",
+      detalle:
+        resumen.reclamos_pendientes + resumen.ediciones_pendientes > 0
+          ? `${resumen.reclamos_pendientes} ${resumen.reclamos_pendientes === 1 ? "reclamo" : "reclamos"} · ${resumen.ediciones_pendientes} ${resumen.ediciones_pendientes === 1 ? "edición del dueño" : "ediciones de dueños"}`
+          : undefined,
+    },
     { href: "/admin/alertas", texto: "Alertas de votos", cantidad: resumen.alertas_abiertas, icono: "alerta" },
     { href: "/admin/errores", texto: "Errores nuevos (24 h)", cantidad: resumen.errores_nuevos, icono: "alerta" },
   ];
@@ -73,7 +82,10 @@ export default async function PaginaAdmin() {
                 <span className={`flex size-11 items-center justify-center rounded-full ${p.cantidad > 0 ? "bg-lapacho-claro text-lapacho-oscuro" : "bg-niebla-2 text-tinta-2"}`}>
                   <Icono nombre={p.icono} className="size-5" />
                 </span>
-                <span className="flex-1 font-semibold">{p.texto}</span>
+                <span className="min-w-0 flex-1 font-semibold">
+                  {p.texto}
+                  {p.detalle && <span className="num block text-[0.8125rem] font-normal text-tinta-2">{p.detalle}</span>}
+                </span>
                 <span className={`num font-titulo text-[1.5rem] font-bold ${p.cantidad > 0 ? "text-monte" : "text-tinta-3"}`}>{p.cantidad}</span>
                 <Icono nombre="chevron-derecha" className="size-5 text-tinta-3 transition-transform group-hover:translate-x-0.5" />
               </Link>

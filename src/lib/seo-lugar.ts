@@ -2,7 +2,7 @@
 // Solo datos propios: nada de calificaciones, reseñas ni contenido de Google.
 
 import { URL_SITIO } from "@/lib/seo";
-import type { LugarDetalle } from "@/lib/tipos";
+import type { HorarioTramo, LugarDetalle } from "@/lib/tipos";
 
 type TipoSchema =
   | "Restaurant"
@@ -38,7 +38,31 @@ function absoluta(url: string): string {
   return url.startsWith("/") ? `${URL_SITIO}${url}` : url;
 }
 
-/** Objeto JSON-LD de la ficha (sin ratings ni reseñas). */
+/** Índice = `dia` de HorarioTramo (0 = domingo). */
+const DIAS_SCHEMA = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+/** Un OpeningHoursSpecification por cada par apertura/cierre, con todos los días que lo comparten. */
+function horariosSchema(horarios: HorarioTramo[]): Record<string, unknown>[] {
+  const porRango = new Map<string, { abre: string; cierra: string; dias: string[] }>();
+  for (const { dia, abre, cierra } of horarios) {
+    const clave = `${abre}-${cierra}`;
+    const grupo = porRango.get(clave) ?? { abre, cierra, dias: [] };
+    grupo.dias.push(`https://schema.org/${DIAS_SCHEMA[dia]}`);
+    porRango.set(clave, grupo);
+  }
+  return [...porRango.values()].map(({ abre, cierra, dias }) => ({
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: dias,
+    opens: abre,
+    closes: cierra,
+  }));
+}
+
+/**
+ * Objeto JSON-LD de la ficha. A propósito SIN `aggregateRating` ni `review`: las reseñas son
+ * "lo recomiendo / no lo recomiendo", no estrellas. Los horarios salen solo si hay tramos cargados
+ * (un `closes` menor que `opens` indica que cierra pasada la medianoche).
+ */
 export function jsonLdLugar(lugar: LugarDetalle): Record<string, unknown> {
   const tipo = tipoSchemaLugar(lugar);
   const sameAs: string[] = [];
@@ -67,6 +91,7 @@ export function jsonLdLugar(lugar: LugarDetalle): Record<string, unknown> {
   }
   if (lugar.telefono && tipo !== "TouristAttraction") datos.telephone = lugar.telefono;
   if (sameAs.length > 0) datos.sameAs = sameAs;
+  if (lugar.horarios.length > 0) datos.openingHoursSpecification = horariosSchema(lugar.horarios);
   const foto = lugar.fotos[0];
   if (foto) datos.image = absoluta(foto.url);
   return datos;

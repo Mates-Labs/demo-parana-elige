@@ -1,5 +1,6 @@
 // Perfil de un lugar: foto (con crédito) o un fondo neutro con ícono, zona,
-// etiquetas, en qué rankings está con su puesto, votar, cómo llegar y compartir.
+// etiquetas, en qué rankings está con su puesto, votar, cómo llegar, compartir, horarios,
+// reseñas y reclamo de la ficha.
 
 import { ChevronLeft, MapPin, Store } from "lucide-react";
 import type { Metadata } from "next";
@@ -8,6 +9,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
+import { Horarios } from "@/components/lugares/Horarios";
+import { AreaResponsable } from "@/components/reclamo/AreaResponsable";
+import { InsigniaVerificado } from "@/components/reclamo/InsigniaVerificado";
+import { EsqueletoFormularioResena } from "@/components/resenas/EsqueletoFormularioResena";
+import { ResenaPropiaServidor } from "@/components/resenas/ResenaPropiaServidor";
+import { SeccionResenas } from "@/components/resenas/SeccionResenas";
 import { RankingsDeLugar } from "@/components/lugares/RankingsDeLugar";
 import { Contenedor } from "@/components/ui/Varios";
 import { textoCompartirLugar } from "@/lib/compartir";
@@ -15,6 +22,7 @@ import { imagenOgLugar, metadatosPagina } from "@/lib/seo";
 import { jsonLdLugar, serializarJsonLd } from "@/lib/seo-lugar";
 import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
 import { obtenerRanking } from "@/lib/datos/ranking";
+import { obtenerResenasPublicas, obtenerResumenResenas } from "@/lib/datos/resenas";
 import type { RankingCategoria } from "@/lib/tipos";
 
 /** Fichas que se generan en el build; el resto se genera la primera vez que alguien entra y queda en caché. */
@@ -84,6 +92,8 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
     categoria: mejor?.categoria ?? principal?.nombre ?? null,
   });
 
+  const [resumen, pagina] = await Promise.all([obtenerResumenResenas(lugar.id), obtenerResenasPublicas(lugar.id)]);
+
   return (
     <main className="flex-1 pb-16">
       {/* JSON-LD: datos propios del lugar, serializados y con "<" escapado (ver serializarJsonLd). */}
@@ -114,7 +124,8 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
           {/* Datos */}
           <div className="flex flex-col gap-5">
             <div>
-              <h1 className="text-[2rem] sm:text-[2.5rem]">{lugar.nombre}</h1>
+              <h1 className="text-[2rem] [overflow-wrap:anywhere] sm:text-[2.5rem]">{lugar.nombre}</h1>
+              {lugar.verificado && <InsigniaVerificado rol={lugar.verificado.rol} />}
               {lugar.rubro && (
                 <p className="mt-2 flex items-start gap-1.5 text-musgo">
                   <Store className="mt-[3px] size-4 shrink-0" aria-hidden="true" />
@@ -143,6 +154,8 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
 
             <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} ruta={`/lugar/${lugar.slug}`} textoCompartir={textoCompartir} />
 
+            <Horarios tramos={lugar.horarios} nota={lugar.horarioNota} />
+
             {rankings.length > 0 && (
               <section aria-labelledby="en-rankings" className="mt-2">
                 <h2 id="en-rankings" className="text-[1.25rem]">
@@ -153,6 +166,28 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
                 </div>
               </section>
             )}
+
+            <SeccionResenas
+              slug={lugar.slug}
+              resumen={resumen}
+              inicial={pagina.error ? undefined : pagina}
+              propia={
+                <Suspense fallback={<EsqueletoFormularioResena />}>
+                  <ResenaPropiaServidor lugarId={lugar.id} lugarNombre={lugar.nombre} cantidad={resumen.cantidad} />
+                </Suspense>
+              }
+            />
+
+            {/* Sin reclamo posible no hay esqueleto: el bloque solo aparece si quien entra es responsable. */}
+            <Suspense fallback={lugar.reclamable ? <div className="esqueleto h-[4.75rem] rounded-tarjeta" /> : null}>
+              <AreaResponsable
+                lugarId={lugar.id}
+                lugarNombre={lugar.nombre}
+                slug={lugar.slug}
+                verificado={lugar.verificado !== null}
+                reclamable={lugar.reclamable}
+              />
+            </Suspense>
           </div>
         </div>
       </Contenedor>

@@ -21,7 +21,7 @@ export function HojaConsentimiento({
   alCerrar: () => void;
 }) {
   return (
-    <Modal abierto={abierto} alCerrar={alCerrar} titulo="Antes de votar" tituloVisible ancho="sm:max-w-[26rem]">
+    <Modal abierto={abierto} alCerrar={alCerrar} titulo="Antes de seguir" tituloVisible ancho="sm:max-w-[26rem]">
       <FormularioConsentimiento enviando={enviando} error={error} alAceptar={alAceptar} alCerrar={alCerrar} />
     </Modal>
   );
@@ -51,7 +51,7 @@ function FormularioConsentimiento({
       }}
       className="flex flex-col gap-4 pt-1"
     >
-      <p className="text-musgo">Necesitamos dos confirmaciones, una sola vez. Después votás en un toque.</p>
+      <p className="text-musgo">Necesitamos dos confirmaciones, una sola vez.</p>
 
       <label className="flex min-h-11 cursor-pointer items-start gap-3">
         <input type="checkbox" checked={mayor} onChange={(e) => setMayor(e.target.checked)} className="mt-1 size-5 shrink-0 accent-lapacho" />
