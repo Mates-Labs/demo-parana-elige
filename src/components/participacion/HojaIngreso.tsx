@@ -6,13 +6,14 @@ import { BotonGoogle } from "@/components/auth/BotonGoogle";
 import { Modal } from "@/components/ui/Modal";
 
 /** Para qué se pide el ingreso cuando no es un voto: define el título y el texto de la hoja. */
-export type ParaIngreso = "proponer" | "foto" | "denunciar" | "resena" | "reclamo";
+export type ParaIngreso = "proponer" | "foto" | "denunciar" | "resena" | "reclamo" | "guardar";
 
 const COPY_PARA: Record<ParaIngreso, { titulo: string; texto: string }> = {
   proponer: { titulo: "Ingresá para proponer un lugar", texto: "Para proponer un lugar necesitamos saber quién sos. Tu propuesta la revisamos antes de publicarla." },
   foto: { titulo: "Ingresá para subir una foto", texto: "Para subir una foto necesitamos saber quién sos. La revisamos antes de publicarla." },
   denunciar: { titulo: "Ingresá para denunciar", texto: "Para denunciar necesitamos saber quién sos. Así evitamos denuncias en masa." },
   resena: { titulo: "Ingresá para publicar tu reseña", texto: "Lo que escribiste queda guardado en esta pestaña. Se publica con tu nombre y la inicial del apellido, después de revisarla." },
+  guardar: { titulo: "Ingresá para guardar lugares", texto: "Con tu cuenta armás tu lista de Quiero ir y la ves desde cualquier dispositivo. Es privada: solo la ves vos." },
   reclamo: { titulo: "Ingresá para reclamar este lugar", texto: "Para verificar que es tuyo necesitamos saber quién sos." },
 };
 

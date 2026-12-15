@@ -223,6 +223,19 @@ p {
   }
 }
 
+/* "Quiero ir": el ícono rebota una vez al guardar (solo si la persona lo toca) */
+@keyframes guardar-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @keyframes aparecer {
   from {
     opacity: 0;

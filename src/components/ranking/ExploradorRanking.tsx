@@ -13,7 +13,11 @@ import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
+import { BotonQuieroIr } from "@/components/lugares/BotonQuieroIr";
+import { ChipAbierto, estaAbiertoAhora } from "@/components/lugares/EstadoAbierto";
+import { FiltroAbiertoAhora, useResumenAbiertos } from "@/components/lugares/FiltroAbiertoAhora";
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
+import { useAhora } from "@/lib/cliente/useAhora";
 import { textoCompartirRanking } from "@/lib/compartir";
 import type { EntradaIndice } from "@/lib/datos/lugares";
 import type { ResumenResenas } from "@/lib/resenas";
@@ -45,6 +49,9 @@ export function ExploradorRanking({
   const votar = useVotar();
   const [busqueda, setBusqueda] = useState("");
   const [orden, setOrden] = useState<Orden>("votos");
+  const [soloAbiertos, setSoloAbiertos] = useState(false);
+  const ahora = useAhora();
+  const resumenAbiertos = useResumenAbiertos(puestos.map((p) => p.lugar.horarios));
 
   // Las filas se animan al reordenar, pero no cuando el estado guardado llega
   // al cargar la página.
@@ -58,9 +65,10 @@ export function ExploradorRanking({
   const q = normalizar(busqueda);
   const visibles = useMemo(() => {
     const lista = orden === "semana" ? [...puestos].sort((a, b) => a.posicionSemana - b.posicionSemana) : puestos;
-    if (!q) return lista;
-    return lista.filter((p) => normalizar(`${p.lugar.nombre} ${p.lugar.barrio ?? ""}`).includes(q));
-  }, [puestos, orden, q]);
+    const abiertos = soloAbiertos && ahora ? lista.filter((p) => estaAbiertoAhora(p.lugar.horarios, ahora)) : lista;
+    if (!q) return abiertos;
+    return abiertos.filter((p) => normalizar(`${p.lugar.nombre} ${p.lugar.barrio ?? ""}`).includes(q));
+  }, [puestos, orden, q, soloAbiertos, ahora]);
 
   const enOtras = useMemo(() => {
     if (q.length < 2) return [];
@@ -153,6 +161,7 @@ export function ExploradorRanking({
           </div>
           <SelectorOrden orden={orden} alCambiar={setOrden} />
         </div>
+        <FiltroAbiertoAhora className="mt-2.5" activo={soloAbiertos} alCambiar={setSoloAbiertos} resumen={resumenAbiertos} />
 
         {/* Lista */}
         <div aria-live="polite" className="sr-only">
@@ -183,10 +192,22 @@ export function ExploradorRanking({
           </LayoutGroup>
         ) : (
           <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
-            {q ? (
+            {soloAbiertos && !q ? (
+              <>
+                <p className="text-[1.0625rem] font-bold">Ahora no hay lugares abiertos en este ranking.</p>
+                <p className="mt-1 text-musgo">Solo cuentan los lugares con horario cargado. Probá más tarde o mirá todos.</p>
+                <button
+                  type="button"
+                  onClick={() => setSoloAbiertos(false)}
+                  className="presionable mt-4 inline-flex h-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte"
+                >
+                  Ver todos los lugares
+                </button>
+              </>
+            ) : q ? (
               <>
                 <p className="text-[1.0625rem] font-bold [overflow-wrap:anywhere]">No encontramos “{busqueda.trim()}” en {categoria.nombre}.</p>
-                <p className="mt-1 text-musgo">¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking.</p>
+                <p className="mt-1 text-musgo">{soloAbiertos ? "Con el filtro Abierto ahora solo se buscan lugares con horario cargado." : "¿Lo sumamos? Si existe y está en Paraná, lo agregamos al ranking."}</p>
               </>
             ) : (
               <>
@@ -194,14 +215,16 @@ export function ExploradorRanking({
                 <p className="mt-1 text-musgo">Proponé el primero y arrancamos.</p>
               </>
             )}
-            <button
-              type="button"
-              onClick={() => abrirPropuesta({ nombre: busqueda.trim() || undefined, categoriaSlug: categoria.slug })}
-              className="presionable mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-monte px-5 font-bold text-white hover:bg-monte-2"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Proponer un lugar
-            </button>
+            {!(soloAbiertos && !q) && (
+              <button
+                type="button"
+                onClick={() => abrirPropuesta({ nombre: busqueda.trim() || undefined, categoriaSlug: categoria.slug })}
+                className="presionable mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-monte px-5 font-bold text-white hover:bg-monte-2"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Proponer un lugar
+              </button>
+            )}
           </div>
         )}
 
@@ -495,21 +518,29 @@ function Fila({
 
       <BotonVoto votado={p.votado} nombre={p.lugar.nombre} onClick={alVotar} className="self-center" />
 
-      {(p.etiquetas.length > 0 || recomienda !== null) && (
-        <ul className="col-span-2 col-start-2 mt-2 flex flex-wrap gap-1.5" aria-label="Recomendación y etiquetas">
-          {recomienda !== null && (
-            <li className="num inline-flex items-center gap-1 rounded-full bg-ok-claro px-2.5 py-0.5 text-[0.8125rem] font-bold text-ok">
-              <ThumbsUp className="size-3" aria-hidden="true" />
-              {recomienda} % lo recomienda
-            </li>
-          )}
-          {p.etiquetas.slice(0, 2).map((e) => (
-            <li key={e} className="rounded-full border border-linea px-2.5 py-0.5 text-[0.8125rem] text-musgo">
-              {e}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="col-span-2 col-start-2 mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        {(p.etiquetas.length > 0 || recomienda !== null || p.lugar.horarios.length > 0) && (
+          <ul className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Horario, recomendación y etiquetas">
+            {p.lugar.horarios.length > 0 && (
+              <li className="min-w-0">
+                <ChipAbierto horarios={p.lugar.horarios} />
+              </li>
+            )}
+            {recomienda !== null && (
+              <li className="num inline-flex items-center gap-1 rounded-full bg-ok-claro px-2.5 py-0.5 text-[0.8125rem] font-bold text-ok">
+                <ThumbsUp className="size-3" aria-hidden="true" />
+                {recomienda} % lo recomienda
+              </li>
+            )}
+            {p.etiquetas.slice(0, 2).map((e) => (
+              <li key={e} className="rounded-full border border-linea px-2.5 py-0.5 text-[0.8125rem] text-musgo">
+                {e}
+              </li>
+            ))}
+          </ul>
+        )}
+        <BotonQuieroIr lugarId={p.lugar.id} nombre={p.lugar.nombre} className="-mr-2 ml-auto" />
+      </div>
     </div>
   );
 }

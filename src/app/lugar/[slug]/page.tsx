@@ -9,6 +9,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccionesLugar } from "@/components/lugares/AccionesLugar";
+import { EstadoFicha } from "@/components/lugares/EstadoAbierto";
 import { Horarios } from "@/components/lugares/Horarios";
 import { AreaResponsable } from "@/components/reclamo/AreaResponsable";
 import { InsigniaVerificado } from "@/components/reclamo/InsigniaVerificado";
@@ -23,6 +24,7 @@ import { jsonLdLugar, serializarJsonLd } from "@/lib/seo-lugar";
 import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
 import { obtenerRanking } from "@/lib/datos/ranking";
 import { obtenerResenasPublicas, obtenerResumenResenas } from "@/lib/datos/resenas";
+import { compactar } from "@/lib/horarios";
 import type { RankingCategoria } from "@/lib/tipos";
 
 /** Fichas que se generan en el build; el resto se genera la primera vez que alguien entra y queda en caché. */
@@ -92,6 +94,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
     categoria: mejor?.categoria ?? principal?.nombre ?? null,
   });
 
+  const horariosCompactos = compactar(lugar.horarios);
   const [resumen, pagina] = await Promise.all([obtenerResumenResenas(lugar.id), obtenerResenasPublicas(lugar.id)]);
 
   return (
@@ -138,6 +141,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
                   <span>{[lugar.barrio, lugar.direccion].filter(Boolean).join(" · ")}</span>
                 </p>
               )}
+              <EstadoFicha horarios={horariosCompactos} className="mt-2" />
               {lugar.descripcion && <p className="mt-3 max-w-[56ch] text-[1.0625rem]">{lugar.descripcion}</p>}
               {lugar.es_ejemplo && <p className="mt-2 text-[0.875rem] text-musgo">Lugar de ejemplo para la versión de prueba.</p>}
             </div>
@@ -152,7 +156,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
               </ul>
             )}
 
-            <AccionesLugar nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} ruta={`/lugar/${lugar.slug}`} textoCompartir={textoCompartir} />
+            <AccionesLugar lugarId={lugar.id} nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} ruta={`/lugar/${lugar.slug}`} textoCompartir={textoCompartir} />
 
             <Horarios tramos={lugar.horarios} nota={lugar.horarioNota} />
 
