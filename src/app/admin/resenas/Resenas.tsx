@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ListaAspectos, Veredicto } from "@/components/resenas/Veredicto";
 import { clasesBoton, Spinner } from "@/components/ui/Boton";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Icono } from "@/components/ui/Icono";
@@ -20,10 +21,7 @@ export function TarjetaResena({ resena }: { resena: ResenaAdmin }) {
   return (
     <article className="flex flex-col gap-3 rounded-tarjeta bg-hoja p-4 shadow-suave sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="num font-titulo text-[1.25rem] font-bold" aria-label={`${resena.estrellas} de 5 estrellas`}>
-          {"★".repeat(resena.estrellas)}
-          <span className="text-tinta-3">{"★".repeat(5 - resena.estrellas)}</span>
-        </span>
+        <Veredicto recomienda={resena.recomienda} />
         {resena.lugar && (
           <Link href={`/lugar/${resena.lugar.slug}`} target="_blank" className="inline-flex min-h-11 items-center font-semibold hover:underline">
             {resena.lugar.nombre}
@@ -31,7 +29,12 @@ export function TarjetaResena({ resena }: { resena: ResenaAdmin }) {
         )}
         <Etiqueta tono={resena.estado === "publicada" ? "isla" : resena.estado === "pendiente" ? "aviso" : "error"}>{resena.estado}</Etiqueta>
       </div>
-      {resena.texto ? <p className="max-w-[70ch] whitespace-pre-line">{resena.texto}</p> : <p className="text-tinta-2 italic">Solo estrellas, sin texto.</p>}
+      {resena.texto ? (
+        <p className="max-w-[70ch] whitespace-pre-line [overflow-wrap:anywhere]">{resena.texto}</p>
+      ) : (
+        <p className="text-tinta-2 italic">Sin texto.</p>
+      )}
+      <ListaAspectos aspectos={resena.aspectos} />
       <p className="text-[0.8125rem] text-tinta-2">
         {resena.autor?.nombre ?? "Alguien"} · {fechaHora(resena.creadoEn)}
         {resena.motivoRechazo && ` · Motivo: ${resena.motivoRechazo}`}
