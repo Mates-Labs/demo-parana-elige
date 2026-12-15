@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Tipos, lint y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx eslint src scripts
+      - name: Build
+        run: npm run build
+        env:
+          # Valores públicos de relleno: el build no necesita secretos de producción ni una base real.
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-publishable-key-de-relleno
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  migraciones:
+    name: Migraciones desde cero
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Sin verificar contra un Postgres real al escribirlo (Docker apagado en la máquina de desarrollo).
+    # Quitar `continue-on-error` cuando corra en verde una vez.
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: ci
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Esquemas de Supabase de relleno
+        run: psql -v ON_ERROR_STOP=1 -q -f .github/ci/stub-supabase.sql
+      - name: Aplicar supabase/migrations en orden
+        run: |
+          set -e
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            echo "==> $f"
+            psql -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: Aplicar de nuevo (idempotencia)
+        run: |
+          set -e
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            psql -v ON_ERROR_STOP=1 -q -f "$f"
+          done
