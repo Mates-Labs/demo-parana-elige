@@ -225,9 +225,14 @@ function Campos({
   const [enviando, setEnviando] = useState(false);
   const formulario = useRef<HTMLFormElement>(null);
 
-  // Volvió del ingreso: que encuentre lo que había escrito sin buscarlo.
+  // Volvió del ingreso: que encuentre lo que había escrito sin buscarlo. El salto es instantáneo a
+  // propósito: el `scroll-behavior: smooth` del sitio anima, y durante una carga la animación se
+  // puede perder y dejar la página arriba. Si no entra entero, se alinea arriba (respeta scroll-padding).
   useEffect(() => {
-    if (volvio) formulario.current?.scrollIntoView({ block: "center" });
+    const el = formulario.current;
+    if (!volvio || !el) return;
+    const entra = el.offsetHeight <= window.innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop || "0");
+    el.scrollIntoView({ block: entra ? "center" : "start", behavior: "instant" });
   }, [volvio]);
 
   function cambiar(parcial: Partial<CamposResena>) {
