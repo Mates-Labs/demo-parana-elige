@@ -10,7 +10,11 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChipAbierto, estaAbiertoAhora } from "@/components/lugares/EstadoAbierto";
+import { FiltroAbiertoAhora, useResumenAbiertos } from "@/components/lugares/FiltroAbiertoAhora";
 import { SECCIONES_PIN } from "@/components/mapa/secciones";
+import { useAhora } from "@/lib/cliente/useAhora";
+import type { TramoCompacto } from "@/lib/horarios";
 import { normalizar } from "@/lib/texto";
 
 /** Lugares que muestra la lista por tanda. */
@@ -30,6 +34,8 @@ export type LugarMapaVista = {
   mejorPosicion: number | null;
   mejorCategoria: string | null;
   seccion: string | null;
+  /** Horarios compactos (vacío = sin horario cargado). */
+  horarios: TramoCompacto[];
 };
 
 /** Link a Maps con la ruta por coordenadas. */
@@ -53,25 +59,30 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
   }, [elegido]);
 
   const [busqueda, setBusqueda] = useState("");
+  const [soloAbiertos, setSoloAbiertos] = useState(false);
+  const ahora = useAhora();
+  const resumenAbiertos = useResumenAbiertos(lugares.map((l) => l.horarios));
+  // Con el filtro, mapa y lista muestran lo mismo. Todo se calcula en el navegador.
+  const base = useMemo(() => (soloAbiertos && ahora ? lugares.filter((l) => estaAbiertoAhora(l.horarios, ahora)) : lugares), [lugares, soloAbiertos, ahora]);
   const [cantidad, setCantidad] = useState(POR_TANDA);
   const zonaMapa = useRef<HTMLDivElement>(null);
   const zonaLista = useRef<HTMLDivElement>(null);
 
   const puntos = useMemo(
-    () => lugares.map((l) => ({ slug: l.slug, nombre: l.nombre, lat: l.lat, lng: l.lng, posicion: l.mejorPosicion, seccion: l.seccion })),
-    [lugares],
+    () => base.map((l) => ({ slug: l.slug, nombre: l.nombre, lat: l.lat, lng: l.lng, posicion: l.mejorPosicion, seccion: l.seccion })),
+    [base],
   );
 
   const q = normalizar(busqueda);
   const filtrados = useMemo(
     () =>
       q
-        ? lugares
+        ? base
             .filter((l) => normalizar(`${l.nombre} ${l.barrio ?? ""} ${l.mejorCategoria ?? ""}`).includes(q))
             // Primero los mejor ubicados en su ranking; los que no compiten, al final.
             .sort((a, b) => (a.mejorPosicion ?? Infinity) - (b.mejorPosicion ?? Infinity) || a.nombre.localeCompare(b.nombre, "es"))
-        : lugares,
-    [lugares, q],
+        : base,
+    [base, q],
   );
   const visibles = filtrados.slice(0, cantidad);
 
@@ -145,6 +156,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
                   <X className="size-[1.125rem]" aria-hidden="true" />
                 </button>
               </div>
+              {lugarElegido.horarios.length > 0 && <ChipAbierto horarios={lugarElegido.horarios} className="mt-2" />}
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href={`/lugar/${lugarElegido.slug}`}
@@ -171,7 +183,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
         <div className="px-4 pt-5 pb-3 sm:px-6">
           <h2 className="text-[1.375rem]">Lugares con ubicación</h2>
           <p className="mt-1 text-[0.9375rem] text-musgo">
-            {lugares.length} lugares. Tocá un pin o un lugar para verlo en el mapa; los números agrupan lugares cercanos.
+            {soloAbiertos && ahora ? `${base.length} de ${lugares.length} lugares abiertos ahora.` : `${lugares.length} lugares.`} Tocá un pin o un lugar para verlo en el mapa; los números agrupan lugares cercanos.
           </p>
           <ul aria-label="Colores de los pines" className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-musgo">
             {SECCIONES_PIN.map((s) => (
@@ -181,6 +193,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
               </li>
             ))}
           </ul>
+          <FiltroAbiertoAhora className="mt-3" activo={soloAbiertos} alCambiar={(v) => { setSoloAbiertos(v); setCantidad(POR_TANDA); }} resumen={resumenAbiertos} />
           <div className="relative mt-3">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-musgo" aria-hidden="true" />
             <label htmlFor="buscar-mapa" className="sr-only">
@@ -219,8 +232,26 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
         </div>
         {filtrados.length === 0 && (
           <div className="border-y border-linea bg-hoja px-4 py-6 sm:px-6">
-            <p className="font-bold [overflow-wrap:anywhere]">No encontramos “{busqueda.trim()}”.</p>
-            <p className="mt-1 text-[0.9375rem] text-musgo">Probá con otro nombre, un barrio o una categoría, como “pizzería”.</p>
+            {q ? (
+              <>
+                <p className="font-bold [overflow-wrap:anywhere]">No encontramos “{busqueda.trim()}”{soloAbiertos ? " entre los lugares abiertos ahora" : ""}.</p>
+                <p className="mt-1 text-[0.9375rem] text-musgo">Probá con otro nombre, un barrio o una categoría, como “pizzería”.</p>
+              </>
+            ) : (
+              <>
+                <p className="font-bold">Ahora no hay lugares abiertos.</p>
+                <p className="mt-1 text-[0.9375rem] text-musgo">Solo cuentan los lugares con horario cargado. Probá más tarde o mirá todos.</p>
+              </>
+            )}
+            {soloAbiertos && (
+              <button
+                type="button"
+                onClick={() => setSoloAbiertos(false)}
+                className="presionable mt-3 inline-flex h-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte"
+              >
+                Ver todos los lugares
+              </button>
+            )}
           </div>
         )}
         <ul className={`divide-y divide-linea border-y border-linea bg-hoja ${filtrados.length === 0 ? "hidden" : ""}`}>
@@ -236,6 +267,7 @@ export function ExploradorMapa({ lugares }: { lugares: LugarMapaVista[] }) {
                       {l.barrio}
                       {l.mejorPosicion && l.mejorCategoria ? ` · #${l.mejorPosicion} en ${l.mejorCategoria}` : ""}
                     </span>
+                    {l.horarios.length > 0 && <ChipAbierto horarios={l.horarios} className="mt-1" />}
                   </button>
                   <a
                     href={linkMaps(l)}
