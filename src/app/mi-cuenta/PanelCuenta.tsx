@@ -9,6 +9,7 @@ import type { LugarResponsable, MiSolicitud } from "@/lib/datos/reclamos";
 import type { MiLugar, MiVotoDetalle } from "@/lib/datos/usuario";
 import { fechaCorta } from "@/lib/visual";
 import { BotonProponer } from "./BotonesCuenta";
+import { SeccionDatos } from "./SeccionDatos";
 
 const ESTADO_LUGAR = {
   pendiente: { texto: "En revisión", clases: "bg-aviso-claro text-aviso" },
@@ -186,6 +187,8 @@ export function PanelCuenta({
           Ver todos los rankings
           <ChevronRight className="size-4 text-musgo" aria-hidden="true" />
         </Link>
+
+        <SeccionDatos usuario={usuario} />
       </Contenedor>
     </main>
   );
