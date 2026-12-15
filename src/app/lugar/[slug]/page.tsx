@@ -23,6 +23,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { imagenOgLugar, metadatosPagina } from "@/lib/seo";
 import { jsonLdMigas } from "@/lib/seo-estructurado";
 import { descripcionFicha, jsonLdLugar, tituloFicha } from "@/lib/seo-lugar";
+import { BeneficioPorVotar } from "@/components/cupones/BeneficioPorVotar";
+import { obtenerCuponesActivos } from "@/lib/datos/cupones";
 import { obtenerLugar, obtenerSlugsLugares } from "@/lib/datos/lugares";
 import { obtenerRanking } from "@/lib/datos/ranking";
 import { obtenerResenasPublicas, obtenerResumenResenas } from "@/lib/datos/resenas";
@@ -83,11 +85,13 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
 
   const principal = lugar.rankings[0]?.categoria ?? null;
   // Rankings y reseñas se piden a la vez: no dependen entre sí.
-  const [rankingsCrudos, resumen, pagina] = await Promise.all([
+  const [rankingsCrudos, resumen, pagina, beneficios] = await Promise.all([
     Promise.all(lugar.rankings.map((r) => obtenerRanking(r.categoria.slug))),
     obtenerResumenResenas(lugar.id),
     obtenerResenasPublicas(lugar.id),
+    obtenerCuponesActivos(),
   ]);
+  const beneficio = beneficios[lugar.id] ?? null;
   const rankings = rankingsCrudos.filter((r): r is RankingCategoria => r !== null);
 
   // Mejor puesto con votos entre los rankings donde compite (para el texto de compartir).
@@ -174,6 +178,12 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
             <AccionesLugar lugarId={lugar.id} nombre={lugar.nombre} lat={lugar.lat} lng={lugar.lng} ruta={`/lugar/${lugar.slug}`} textoCompartir={textoCompartir} />
 
             <Horarios tramos={lugar.horarios} nota={lugar.horarioNota} />
+
+            {beneficio && (
+              <section aria-label="Beneficio por votar">
+                <BeneficioPorVotar cupon={beneficio} lugarNombre={lugar.nombre} abiertoInicial />
+              </section>
+            )}
 
             {rankings.length > 0 && (
               <section aria-labelledby="en-rankings" className="mt-2">

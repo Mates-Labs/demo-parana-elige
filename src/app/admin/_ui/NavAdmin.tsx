@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/admin/categorias", texto: "Categorías" },
   { href: "/admin/temporadas", texto: "Temporadas" },
   { href: "/admin/alertas", texto: "Alertas" },
+  { href: "/admin/cupones", texto: "Cupones" },
   { href: "/admin/errores", texto: "Errores" },
   { href: "/admin/usuarios", texto: "Usuarios" },
   { href: "/admin/auditoria", texto: "Auditoría" },

@@ -104,5 +104,23 @@ export function filtrarCuentasEliminadas(tablas, ids) {
     eliminado(f.usuario_id) || lugaresBorrados.has(f.lugar_id) ? null : sinReferencias(f, ["resuelto_por"]),
   );
 
+  // Lotes de anulación y cupones: las referencias a cuentas eliminadas quedan en null.
+  aplicar("anulaciones_votos", (f) => sinReferencias(f, ["creado_por", "revertida_por"]));
+  const cuponesBorrados = new Set();
+  aplicar("cupones", (f) => {
+    if (lugaresBorrados.has(f.lugar_id)) {
+      cuponesBorrados.add(f.id);
+      return null;
+    }
+    return sinReferencias(f, ["creado_por"]);
+  });
+  // Códigos de una cuenta eliminada: sin dueño ni voto, y los que no se usaron quedan anulados (igual que la baja).
+  aplicar("cupon_codigos", (f) => {
+    if (cuponesBorrados.has(f.cupon_id)) return null;
+    const copia = sinReferencias(f, ["usado_por"]);
+    if (!eliminado(f.usuario_id)) return copia;
+    return { ...copia, usuario_id: null, voto_id: null, estado: copia.estado === "usado" ? "usado" : "anulado" };
+  });
+
   return { tablas: salida, omitidas };
 }

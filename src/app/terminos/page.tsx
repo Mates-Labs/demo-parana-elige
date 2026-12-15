@@ -14,6 +14,7 @@ const SECCIONES: SeccionIndice[] = [
   { id: "edad", titulo: "Edad mínima y aceptación" },
   { id: "cuenta", titulo: "Tu cuenta y tu conducta" },
   { id: "votacion", titulo: "Reglas de votación y antifraude" },
+  { id: "beneficios", titulo: "Beneficios por votar y antifraude" },
   { id: "contenido", titulo: "Reseñas, fotos y contenido tuyo" },
   { id: "propuestas", titulo: "Propuestas de lugares" },
   { id: "duenios", titulo: "Reclamos y bajas de dueños de locales" },
@@ -109,7 +110,48 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="contenido" numero={5} titulo="Reseñas, fotos y contenido tuyo">
+      <Seccion id="beneficios" numero={5} titulo="Beneficios por votar y antifraude">
+        <p>
+          <strong>Hoy los beneficios por votar están apagados</strong>: no se muestran ni se entregan. Cuando se activen, rigen estas reglas, que también se muestran en cada
+          beneficio antes de votar.
+        </p>
+        <Lista>
+          <li>
+            <strong>Quién ofrece el beneficio.</strong> Lo ofrece y lo cumple el local; {SITIO} solo lo informa y entrega el código. {SITIO} no garantiza el beneficio ni
+            responde por su cumplimiento. Si un local no lo respeta, escribinos desde <Enlace href="/contacto">Contacto</Enlace> y podemos pausar el beneficio de ese local.
+          </li>
+          <li>
+            <strong>Información clara.</strong> Cada beneficio indica qué incluye, sus condiciones, hasta cuándo se entrega, hasta cuándo se puede usar y cuántos códigos
+            quedan. Esas condiciones no cambian una vez entregado el primer código, y un local puede pausar la entrega pero debe honrar los códigos ya emitidos (Ley
+            24.240 de Defensa del Consumidor).
+          </li>
+          <li>
+            <strong>Quién lo recibe.</strong> Lo recibe quien vota o cambia el voto hacia ese lugar dentro de la vigencia, mientras haya códigos. Es <strong>un código por
+            persona</strong> y por beneficio, aunque cambies el voto, vuelvas a votar o borres tu cuenta. Hace falta una cuenta con más de 24 horas y hay un máximo de 3
+            beneficios cada 7 días. Quien ya había votado antes del inicio del beneficio no lo recibe.
+          </li>
+          <li>
+            <strong>No es dinero ni un sorteo.</strong> El beneficio no se canjea por dinero, no se transfiere ni se vende. Cada voto válido recibe lo mismo mientras haya
+            stock. Vender, comprar o intercambiar votos o códigos está prohibido y los votos involucrados se anulan.
+          </li>
+          <li>
+            <strong>Canje.</strong> El código lo canjea el responsable verificado del lugar (o el equipo de {SITIO}) y se marca como usado una sola vez. Vence en la fecha
+            indicada.
+          </li>
+          <li>
+            <strong>Revisión de actividad sospechosa.</strong> Si detectamos señales de fraude (cuentas recién creadas, muchas cuentas desde una misma conexión, cambios de
+            voto repetidos, ritmos imposibles), una persona del equipo revisa los votos. Un voto anulado deja de contar en el ranking y su código de beneficio queda suspendido.
+            Verás el voto como &quot;Revisión de actividad sospechosa&quot; en tu cuenta. La anulación es reversible: si fue un error, escribinos y lo restauramos, y el código
+            se reactiva. Ningún voto se anula de forma automática.
+          </li>
+          <li>
+            <strong>Datos.</strong> Para entregar un solo código por persona usamos una huella cifrada de tu correo. El detalle y los plazos están en la{" "}
+            <Enlace href="/privacidad#beneficios">Política de privacidad</Enlace>.
+          </li>
+        </Lista>
+      </Seccion>
+
+      <Seccion id="contenido" numero={6} titulo="Reseñas, fotos y contenido tuyo">
         <p>
           Podés enviar reseñas, fotos, textos y propuestas (&quot;tu contenido&quot;). Seguís siendo autor y titular de tu contenido. Declarás que es tuyo
           o que tenés derecho a compartirlo, que dice la verdad según tu experiencia y que no infringe derechos de nadie.
@@ -149,7 +191,7 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="propuestas" numero={6} titulo="Propuestas de lugares">
+      <Seccion id="propuestas" numero={7} titulo="Propuestas de lugares">
         <p>
           Podés proponer un lugar que no esté en el sitio. Tu propuesta queda pendiente hasta que la revisemos: puede aprobarse, pedirte más datos o rechazarse. Solo
           se aceptan lugares reales de Paraná y alrededores, con información veraz. No garantizamos que una propuesta se publique ni en qué plazo.
@@ -159,7 +201,7 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="duenios" numero={7} titulo="Reclamos y bajas de dueños de locales">
+      <Seccion id="duenios" numero={8} titulo="Reclamos y bajas de dueños de locales">
         <p>Si sos dueño o responsable de un lugar que aparece en el sitio, podés:</p>
         <Lista>
           <li>
@@ -180,7 +222,7 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="propiedad" numero={8} titulo="Propiedad intelectual y fuentes">
+      <Seccion id="propiedad" numero={9} titulo="Propiedad intelectual y fuentes">
         <p>
           El diseño, las ilustraciones, el código y la marca de {SITIO} pertenecen a {LEGAL.titular}, salvo lo que se indica a continuación. No podés copiarlos,
           reutilizarlos ni explotarlos comercialmente sin permiso por escrito.
@@ -195,7 +237,7 @@ export default function PaginaTerminos() {
             <strong>Fotos.</strong> Muchas fotos son de{" "}
             <EnlaceExterno href="https://commons.wikimedia.org/">Wikimedia Commons</EnlaceExterno> y se publican bajo licencias Creative Commons u otras libres. En
             cada foto mostramos su autoría y licencia; al reutilizarlas tenés que cumplir esas condiciones. Otras fotos son del relevamiento propio o enviadas por
-            usuarios (ver sección 5).
+            usuarios (ver sección 6).
           </li>
           <li>Los nombres y marcas de los locales pertenecen a sus dueños y se usan solo para identificarlos.</li>
         </Lista>
@@ -205,7 +247,7 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="responsabilidad" numero={9} titulo="Límite de responsabilidad">
+      <Seccion id="responsabilidad" numero={10} titulo="Límite de responsabilidad">
         <p>
           Hacemos lo posible para que la información sea correcta y el sitio funcione, pero el servicio se ofrece &quot;tal cual está&quot; y puede tener
           interrupciones, errores o datos desactualizados (horarios, teléfonos, precios, si un local sigue abierto). Antes de ir a un lugar conviene confirmar los
@@ -223,7 +265,7 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="suspension" numero={10} titulo="Suspensión y baneo">
+      <Seccion id="suspension" numero={11} titulo="Suspensión y baneo">
         <p>
           Si incumplís estos términos (por ejemplo por fraude de votos, cuentas múltiples, contenido prohibido o intentos de vulnerar el sitio) podemos anular tus
           votos, quitar tu contenido, restringir funciones o suspender o dar de baja tu cuenta, de forma temporal o definitiva, y bloquear nuevos registros asociados.
@@ -235,7 +277,7 @@ export default function PaginaTerminos() {
         </p>
       </Seccion>
 
-      <Seccion id="cambios" numero={11} titulo="Cambios en estos términos">
+      <Seccion id="cambios" numero={12} titulo="Cambios en estos términos">
         <p>
           Podemos modificar estos términos, por ejemplo si cambia el sitio o la ley. Publicamos la versión nueva en esta página con su fecha. Si el cambio es
           importante, te pedimos aceptarlo de nuevo antes de seguir votando. Seguir usando el sitio después de un cambio menor implica que lo aceptás.
@@ -245,7 +287,7 @@ export default function PaginaTerminos() {
         </Destacado>
       </Seccion>
 
-      <Seccion id="ley" numero={12} titulo="Ley aplicable y jurisdicción">
+      <Seccion id="ley" numero={13} titulo="Ley aplicable y jurisdicción">
         <p>
           Estos términos se rigen por las leyes de la República Argentina. Para cualquier controversia, las partes se someten a los{" "}
           <strong>tribunales ordinarios de la ciudad de Paraná, provincia de Entre Ríos</strong>.

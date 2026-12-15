@@ -13,6 +13,8 @@ import { aceptarTerminos } from "@/lib/acciones/cuenta";
 import { votar as votarEnServidor } from "@/lib/acciones/votar";
 import { leerBorrador } from "@/lib/cliente/borrador-propuesta";
 import { VERSION_TERMINOS } from "@/lib/terminos";
+import { HojaBeneficio } from "@/components/cupones/HojaBeneficio";
+import type { MiCupon } from "@/lib/tipos";
 import { HojaConsentimiento } from "./HojaConsentimiento";
 import { HojaIngreso, type ParaIngreso } from "./HojaIngreso";
 import type { PrefillPropuesta } from "./HojaPropuesta";
@@ -96,6 +98,7 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
     enviando: false,
     error: null,
   });
+  const [beneficio, setBeneficio] = useState<MiCupon | null>(null);
   const despuesConsentimiento = useRef<(() => void) | null>(null);
   const votando = useRef(false);
   const [propuesta, setPropuesta] = useState<{ abierta: boolean; prefill?: PrefillPropuesta; clave: number }>({ abierta: false, clave: 0 });
@@ -139,6 +142,8 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
           confirmarVoto(datos.categoriaId, r.datos.conteos);
           if (r.datos.resultado === "cambio") toast.exito(`Cambiaste tu voto: ahora es para ${datos.lugarNombre}.`);
           else toast.exito(`Votaste por ${datos.lugarNombre}.`);
+          // El voto ya está hecho: el beneficio es un extra y solo se muestra si llegó un código vigente.
+          if (r.datos.cupon && r.datos.cupon.estado === "vigente") setBeneficio(r.datos.cupon);
           return;
         }
         revertirVotoLocal(datos.categoriaId, datos.lugarId, lugarAnteriorId);
@@ -249,6 +254,7 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
           setConsentimiento({ abierto: false, enviando: false, error: null });
         }}
       />
+      <HojaBeneficio cupon={beneficio} alCerrar={() => setBeneficio(null)} />
       <HojaPropuesta
         key={propuesta.clave}
         abierta={propuesta.abierta}

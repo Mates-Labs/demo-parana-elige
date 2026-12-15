@@ -10,6 +10,7 @@ import type { MiLugar, MiVotoDetalle } from "@/lib/datos/usuario";
 import { fechaCorta } from "@/lib/visual";
 import { BotonProponer } from "./BotonesCuenta";
 import { SeccionAvisos } from "./SeccionAvisos";
+import { SeccionBeneficios } from "./SeccionBeneficios";
 import { SeccionDatos } from "./SeccionDatos";
 import { SeccionGuardados } from "./SeccionGuardados";
 
@@ -137,7 +138,7 @@ export function PanelCuenta({
                     </Link>
                   </div>
                   {anulado ? (
-                    <span className="shrink-0 rounded-full bg-error-claro px-2.5 py-1 text-[0.8125rem] font-bold text-error">Anulado</span>
+                    <span className="shrink-0 rounded-full bg-error-claro px-2.5 py-1 text-[0.8125rem] font-bold text-error">Revisión de actividad sospechosa</span>
                   ) : (
                     <Link
                       href={`/ranking/${categoria.slug}`}
@@ -150,7 +151,18 @@ export function PanelCuenta({
               ))}
             </ul>
           )}
+          {vigentes.length < votos.length && (
+            <p className="mt-2 text-[0.9375rem] text-musgo">
+              Un voto con “Revisión de actividad sospechosa” no cuenta en el ranking por ahora: detectamos un patrón raro y lo estamos revisando. Si votaste de forma normal, escribinos desde{" "}
+              <Link href="/contacto" className="font-bold text-lapacho-oscuro underline underline-offset-2">
+                Contacto
+              </Link>{" "}
+              y lo restauramos.
+            </p>
+          )}
         </section>
+
+        <SeccionBeneficios />
 
         <SeccionGuardados />
 

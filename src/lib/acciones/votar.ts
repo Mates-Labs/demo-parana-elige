@@ -7,9 +7,12 @@
 import { refresh, revalidateTag } from "next/cache";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { esUuid, hashIpActual, usuarioParaAccion } from "@/lib/acciones/comun";
+import { huellaCupon } from "@/lib/acciones/huella-cupon";
+import { aMiCupon, obtenerCuponesActivos, TAG_CUPONES } from "@/lib/datos/cupones";
 import { TAG_RANKINGS, tagRanking } from "@/lib/datos/ranking";
 import { obtenerTemporadaActual } from "@/lib/datos/temporada";
 import { exito, fallo, type Resultado } from "@/lib/resultado";
+import type { MiCupon } from "@/lib/tipos";
 
 export type ResultadoVoto = {
   /** nuevo: primer voto en la categoría · cambio: cambió de lugar · sin_cambios: ya había votado a ese lugar */
@@ -23,6 +26,12 @@ export type ResultadoVoto = {
    * caché. null si no se pudieron leer (el voto igual quedó registrado).
    */
   conteos: Record<string, number> | null;
+  /**
+   * Beneficio entregado por este voto (o el que ya tenía para este lugar). null si el lugar no tiene
+   * beneficio, si los cupones están apagados o si no corresponde (cuenta nueva, tope, etc.). Un fallo al
+   * entregarlo NUNCA invalida el voto: vuelve a intentarse la próxima vez que se vote ese lugar.
+   */
+  cupon: MiCupon | null;
 };
 
 export type CodigoErrorVoto =
@@ -84,7 +93,7 @@ export async function votar(categoriaId: string, lugarId: string): Promise<Resul
         }
         // Re-renderiza las partes dinámicas de la página actual (tu voto, Mis votos).
         refresh();
-        const conteos = await leerConteos(admin, categoriaId);
+        const [conteos, cupon] = await Promise.all([leerConteos(admin, categoriaId), entregarCupon(admin, usuario.id, usuario.email, lugarId)]);
         const mensaje =
           respuesta.resultado === "nuevo"
             ? "¡Listo! Tu voto está registrado."
@@ -98,6 +107,7 @@ export async function votar(categoriaId: string, lugarId: string): Promise<Resul
             lugarId,
             lugarAnteriorId: respuesta.lugar_anterior_id ?? null,
             conteos,
+            cupon,
           },
           mensaje,
         );
@@ -142,6 +152,79 @@ async function leerConteos(
     return Object.fromEntries((data as { lugar_id: string; votos: number }[]).map((f) => [f.lugar_id, f.votos]));
   } catch (e) {
     console.error("[votar] Error leyendo los conteos:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+type RespuestaOtorgar = {
+  resultado:
+    | "otorgado"
+    | "ya_tenia"
+    | "ya_otorgado"
+    | "apagado"
+    | "datos_invalidos"
+    | "sin_cupon"
+    | "fuera_de_vigencia"
+    | "agotado"
+    | "no_elegible"
+    | "cuenta_nueva"
+    | "responsable"
+    | "sin_voto"
+    | "limite_semanal";
+  codigo?: string;
+  estado?: MiCupon["estado"];
+  titulo?: string;
+  condiciones?: string;
+  canje_hasta?: string;
+  lugar_slug?: string | null;
+  lugar_nombre?: string | null;
+};
+
+/**
+ * Entrega el código del beneficio del lugar si corresponde (otorgar_cupones decide todas las reglas).
+ * El voto manda: cualquier falla acá devuelve null y se registra en el log. Si el lugar no tiene un beneficio
+ * en la lista cacheada ni siquiera se consulta la base (el caso de casi todos los votos).
+ */
+async function entregarCupon(
+  admin: ReturnType<typeof crearClienteAdmin>,
+  usuarioId: string,
+  correo: string,
+  lugarId: string,
+): Promise<MiCupon | null> {
+  try {
+    const activos = await obtenerCuponesActivos();
+    if (!activos[lugarId]) return null;
+
+    const huella = huellaCupon(correo);
+    if (!huella) return null; // sin IP_HASH_SALT o sin correo válido: los cupones quedan apagados
+
+    const { data, error } = await admin.rpc("otorgar_cupones", { p_usuario: usuarioId, p_lugar: lugarId, p_huella: huella });
+    if (error) {
+      console.error("[votar] Error en otorgar_cupones:", error.code, error.message);
+      return null;
+    }
+
+    const r = data as RespuestaOtorgar;
+    if (r.resultado === "otorgado") {
+      // Bajó el stock visible: se refresca la etiqueta (stale-while-revalidate, igual que el ranking).
+      revalidateTag(TAG_CUPONES, "max");
+    }
+    if ((r.resultado === "otorgado" || r.resultado === "ya_tenia") && r.codigo) {
+      return aMiCupon({
+        codigo: r.codigo,
+        estado: r.estado ?? "vigente",
+        lugar_slug: r.lugar_slug ?? null,
+        lugar_nombre: r.lugar_nombre ?? null,
+        titulo: r.titulo ?? activos[lugarId].titulo,
+        condiciones: r.condiciones ?? activos[lugarId].condiciones,
+        canje_hasta: r.canje_hasta ?? activos[lugarId].canjeHasta,
+        entregado_en: r.resultado === "otorgado" ? new Date().toISOString() : null,
+        usado_en: null,
+      });
+    }
+    return null;
+  } catch (e) {
+    console.error("[votar] No se pudo entregar el cupón:", e instanceof Error ? e.message : e);
     return null;
   }
 }

@@ -5,12 +5,19 @@ import Link from "next/link";
 import { Icono, type NombreIcono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/Varios";
 import { contarLugaresEjemplo, obtenerResumenAdmin, obtenerUsoAlmacenamiento, type UsoAlmacenamiento } from "@/lib/datos/admin";
+import { obtenerResumenFase3, type ResumenFase3 } from "@/lib/datos/antifraude";
 import { obtenerTemporadaActual } from "@/lib/datos/temporada";
 import { formatearNumero } from "@/lib/visual";
 import { BorrarEjemplo } from "./_ui/BorrarEjemplo";
 
 export default async function PaginaAdmin() {
-  const [resumen, temporada, ejemplos, uso] = await Promise.all([obtenerResumenAdmin(), obtenerTemporadaActual(), contarLugaresEjemplo(), obtenerUsoAlmacenamiento()]);
+  const [resumen, temporada, ejemplos, uso, fase3] = await Promise.all([
+    obtenerResumenAdmin(),
+    obtenerTemporadaActual(),
+    contarLugaresEjemplo(),
+    obtenerUsoAlmacenamiento(),
+    obtenerResumenFase3(),
+  ]);
   if (!resumen) {
     return <Aviso tono="error">No se pudo cargar el resumen. Revisá la conexión con Supabase y que la migración 8 (resumen_admin) esté aplicada; el detalle está en el log del servidor.</Aviso>;
   }
@@ -67,6 +74,8 @@ export default async function PaginaAdmin() {
       )}
 
       <AvisosCorreo fallidos={resumen.avisos_fallidos} activo={resumen.correo_activo} />
+
+      <AntifraudeYCupones resumen={fase3} />
 
       <UsoEspacio uso={uso} />
 
@@ -217,5 +226,50 @@ function Barra({
         <p className="mt-2 text-[0.8125rem] text-tinta-2">{detalle.map((b) => `${b.bucket}: ${mb(b.bytes)} (${b.archivos})`).join(" · ")}</p>
       )}
     </div>
+  );
+}
+
+/** Antifraude de votos y cupones: qué hay para revisar y en qué estado están los beneficios. */
+function AntifraudeYCupones({ resumen }: { resumen: ResumenFase3 | null }) {
+  if (!resumen) {
+    return (
+      <Aviso tono="aviso">
+        No se pudo leer el resumen de antifraude y cupones. Falta aplicar la migración 21 o hubo un error; el detalle está en el log del servidor.
+      </Aviso>
+    );
+  }
+  const filas: { href: string; texto: string; ayuda: string; cantidad: number }[] = [
+    { href: "/admin/alertas", texto: "Alertas de votos abiertas", ayuda: "Patrones raros que esperan que los revises.", cantidad: resumen.alertasAbiertas },
+    {
+      href: "/admin/alertas?estado=lotes",
+      texto: "Votos anulados que se pueden revertir",
+      ayuda: `En ${resumen.lotesVigentes} ${resumen.lotesVigentes === 1 ? "lote vigente" : "lotes vigentes"}. Nada se borra: se devuelven al ranking cuando quieras.`,
+      cantidad: resumen.votosAnuladosRevertibles,
+    },
+    { href: "/admin/cupones", texto: "Cupones activos", ayuda: "Beneficios por votar cargados y activados.", cantidad: resumen.cuponesActivos },
+  ];
+  return (
+    <section aria-labelledby="titulo-fase3" className="flex flex-col gap-3">
+      <h2 id="titulo-fase3" className="text-[1.375rem] font-bold">
+        Antifraude y beneficios
+      </h2>
+      {resumen.cuponesApagados && (
+        <Aviso tono="aviso">
+          <p className="font-bold">Cupones apagados: no se muestran ni se entregan hasta activar (requiere Vercel Pro y revisión legal).</p>
+          <p className="mt-0.5">Podés cargar cupones para dejarlos listos. Se encienden a mano desde Supabase cuando corresponda.</p>
+        </Aviso>
+      )}
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {filas.map((f) => (
+          <li key={f.href}>
+            <Link href={f.href} className="flex h-full flex-col gap-1 rounded-tarjeta bg-hoja p-4 shadow-suave transition-shadow duration-200 hover:shadow-tarjeta">
+              <span className={`num font-titulo text-[2rem] leading-none font-extrabold ${f.cantidad > 0 ? "text-monte" : "text-tinta-3"}`}>{formatearNumero(f.cantidad)}</span>
+              <span className="font-semibold">{f.texto}</span>
+              <span className="text-[0.8125rem] text-tinta-2">{f.ayuda}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

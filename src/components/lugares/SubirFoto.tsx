@@ -228,7 +228,7 @@ function FormularioFoto({ lugarId, alTerminar }: { lugarId: string; alTerminar: 
         <p className="text-[0.8125rem] text-musgo">
           Seguís siendo autor/a. Le das a Paraná Elige una licencia gratuita para mostrarla en el sitio (
           <Link href="/terminos#contenido" target="_blank" className="underline underline-offset-2 hover:text-monte">
-            Términos, sección 5
+            Términos, sección 6
           </Link>
           ). Se publica como “Foto de {nombreCredito}”.
         </p>
