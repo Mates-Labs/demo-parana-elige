@@ -215,7 +215,11 @@ export default function PaginaPrivacidad() {
             <strong>Borrador de una reseña sin enviar</strong>: queda solo en la pestaña de tu navegador y se descarta al cerrarla.
           </li>
           <li>
-            <strong>Cuenta, votos, reseñas publicadas y propuestas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
+            <strong>Cuenta, votos y reseñas publicadas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
+          </li>
+          <li>
+            <strong>Propuestas de lugares</strong>: al borrar tu cuenta se eliminan las que siguen pendientes de revisión. Las ya revisadas se conservan sin tu
+            nombre, porque son datos de un comercio.
           </li>
           <li>
             <strong>Copias de seguridad</strong>: se reemplazan en un máximo de <strong>14 días</strong>.
