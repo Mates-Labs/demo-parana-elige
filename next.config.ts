@@ -28,7 +28,23 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
+    // Los archivos de /public no llevan hash en el nombre: sin esto el navegador los revalida en cada visita.
     return [
+      {
+        // Fotos de licencia libre ya procesadas (scripts/procesar-fotos.mjs): si una cambia, se publica con otro nombre.
+        source: "/fotos/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // Íconos de la PWA y de la marca.
+        source: "/icons/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+      {
+        // La API devuelve JSON, no páginas: que no se indexe.
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       {
         // Service worker: nunca en caché del navegador ni de la CDN, para que las actualizaciones lleguen.
         source: "/sw.js",
@@ -53,6 +69,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Las fotos optimizadas se guardan 31 días (el valor por defecto son 4 horas): menos re-procesado en Vercel.
+    // Una foto nueva trae URL nueva, así que no hay riesgo de ver una vieja.
+    minimumCacheTTL: 2678400,
     // next/image se niega a optimizar imágenes de IPs privadas (127.0.0.1) salvo que se permita:
     // solo en desarrollo, con Supabase local.
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" && urlSupabase?.hostname === "127.0.0.1",
