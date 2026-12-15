@@ -33,6 +33,27 @@ update public.ajustes_cupones set cupones_activos = false where id = 1;
 
 La lista de beneficios se cachea unos minutos en la web: después de encender o apagar, la etiqueta aparece o desaparece en hasta 5 minutos (o en el próximo deploy).
 
+## Checklist para ENCENDER los cupones
+
+Hacer todo esto **antes** de ejecutar el SQL de encendido, en este orden:
+
+- [ ] Cambiar la frase "Hoy los beneficios por votar están apagados" en `/terminos` (sección 5, `src/app/terminos/page.tsx`) para que describa las reglas vigentes.
+- [ ] Cambiar la frase "Hoy esos beneficios están apagados" en `/privacidad` (sección 13, `src/app/privacidad/page.tsx`).
+- [ ] Subir `VERSION_TERMINOS` en `src/lib/terminos.ts` para que cada persona vuelva a aceptar los Términos actualizados.
+- [ ] Vercel Pro contratado (Hobby es solo para uso no comercial).
+- [ ] Revisión legal hecha de Términos, Bases del ranking y Privacidad.
+- [ ] Acuerdo escrito firmado con cada local que ofrezca un beneficio.
+- [ ] `IP_HASH_SALT` cargada en Vercel.
+- [ ] Deploy de los textos nuevos en producción y verificado.
+- [ ] Recién entonces, el SQL:
+
+```sql
+-- Encender
+update public.ajustes_cupones set cupones_activos = true where id = 1;
+-- Apagar (los códigos ya entregados siguen valiendo y se pueden canjear)
+update public.ajustes_cupones set cupones_activos = false where id = 1;
+```
+
 ## Verificación (SQL Editor)
 
 ### Estructura y permisos
@@ -178,9 +199,9 @@ select public.resumen_admin_fase3();    -- alertas_abiertas, lotes_vigentes, cup
 ## Qué cambia para el resto del sistema
 
 - **Votos anulados**: ya no son definitivos. En `/admin/alertas` el admin elige qué votos anular (con motivo), ve el historial de lotes y puede restaurarlos. La persona sigue viendo `anulado = true` en su voto, pero el motivo que ve es siempre "Revisión de actividad sospechosa": el motivo real queda solo para el admin.
-- **Nada se anula solo.** Las señales ordenan la revisión (4 puntos o más viene preseleccionado, pero lo confirma una persona).
+- **Nada se anula solo.** Las señales ordenan la revisión (lo que alcanza el umbral `revision_puntos`, 4 por defecto, viene preseleccionado, pero lo confirma una persona).
 - **`votos.actualizado_en`** ahora cambia solo si se cambia de lugar o categoría. Antes también cambiaba al anular/restaurar y cuando el cron borraba el hash de IP a los 90 días; eso habría vuelto "nuevos" a votos viejos.
-- **Hash de IP**: se sigue borrando a los 90 días en `votos`, `votos_historial` y reseñas; ahora también en `alertas_votos` (y la cuenta señalada). Las alertas ya resueltas se borran a los 12 meses. La huella del correo de los cupones se borra 30 días después de que vence el canje. Hay que mantener `/privacidad` al día con estos plazos.
+- **Hash de IP**: se sigue borrando a los 90 días en `votos`, `votos_historial` y reseñas; ahora también en `alertas_votos` (y la cuenta señalada). Las alertas ya resueltas se borran a los 12 meses de su creación (no de su resolución). La huella del correo de los cupones se borra 30 días después de que vence el canje. Hay que mantener `/privacidad` al día con estos plazos.
 - **`perfiles`**: `creado_en` e `id` no se pueden cambiar desde el navegador (ni siquiera un admin con su sesión). `terminos_aceptados_en` y `mayor_18_confirmado_en` solo se pueden fijar "a ahora" (la acción `aceptarTerminos` sigue funcionando). El `update` quedó limitado por columna: nombre, avatar, avisos, términos, rol y suspensión.
 - **Exportar y eliminar la cuenta** incluyen cupones y alertas. Respaldo semanal: se suman `anulaciones_votos`, `cupones`, `cupon_codigos` (sin huella) y las columnas nuevas de `votos`; el interruptor (`ajustes_cupones`) **no** se respalda, para que restaurar nunca encienda los cupones.
 - **Si las migraciones no están aplicadas**: votar, ranking y cuentas siguen igual (cupones y vistas devuelven vacío). `/admin/alertas` con selección de votos, lotes y `/admin/cupones` necesitan la 21 y la 22.

@@ -111,7 +111,7 @@ async function Contenido({ params }: { params: PageProps<"/admin/alertas/[id]">[
               Cómo se calculan los puntos
             </h2>
             <p className="mt-1 max-w-[62ch] text-[0.9375rem] text-tinta-2">
-              Cada voto suma puntos por las señales que cumple. Los de 4 puntos o más vienen preseleccionados, pero decidís vos: es una pista, no una prueba.
+              Cada voto suma puntos por las señales que cumple. Los que alcanzan el umbral de revisión (se configura en los ajustes antifraude) vienen preseleccionados, pero decidís vos: es una pista, no una prueba.
             </p>
             <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {(Object.keys(SENALES) as Senal[])

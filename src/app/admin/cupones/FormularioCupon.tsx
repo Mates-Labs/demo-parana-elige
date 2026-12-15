@@ -396,6 +396,15 @@ function SelectorLugar({
   const [abierto, setAbierto] = useState(false);
   const [activo, setActivo] = useState(0);
   const idLista = `${id}-lista`;
+  const botonCambiarRef = useRef<HTMLButtonElement>(null);
+  const campoRef = useRef<HTMLInputElement>(null);
+  // Al alternar entre combobox y texto el elemento enfocado desaparece: se devuelve el foco al que corresponde.
+  const enfocar = useRef<"boton" | "campo" | null>(null);
+  useEffect(() => {
+    if (enfocar.current === "boton") botonCambiarRef.current?.focus();
+    else if (enfocar.current === "campo") campoRef.current?.focus();
+    enfocar.current = null;
+  }, [valor, abierto]);
   const coincidencias = useMemo(() => {
     const q = consulta.trim().toLowerCase();
     const base = q ? lugares.filter((l) => `${l.nombre} ${l.barrio ?? ""}`.toLowerCase().includes(q)) : lugares;
@@ -415,10 +424,12 @@ function SelectorLugar({
           </p>
           {!bloqueado && (
             <button
+              ref={botonCambiarRef}
               type="button"
               onClick={() => {
                 setConsulta("");
                 setAbierto(true);
+                enfocar.current = "campo";
                 alElegir("");
               }}
               className={clasesBoton("suave", "medio")}
@@ -437,6 +448,7 @@ function SelectorLugar({
     alElegir(l.id);
     setAbierto(false);
     setConsulta("");
+    enfocar.current = "boton";
   }
 
   return (
@@ -445,6 +457,7 @@ function SelectorLugar({
         Lugar
       </label>
       <input
+        ref={campoRef}
         id={id}
         role="combobox"
         aria-expanded={abierto && coincidencias.length > 0}

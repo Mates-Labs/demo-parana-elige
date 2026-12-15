@@ -70,7 +70,7 @@ function Beneficio({ cupon: c }: { cupon: MiCupon }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 font-bold [overflow-wrap:anywhere]">
           {c.lugar.slug ? (
-            <Link href={`/lugar/${c.lugar.slug}`} className="hover:underline hover:underline-offset-4">
+            <Link href={`/lugar/${c.lugar.slug}`} className="inline-flex min-h-11 items-center hover:underline hover:underline-offset-4">
               {c.lugar.nombre}
             </Link>
           ) : (

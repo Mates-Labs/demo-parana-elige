@@ -42,7 +42,7 @@ const DESTINO_DATOS: [string, string][] = [
   ["Reclamos, pedidos de cambios y rol de responsable", "Se borran. Si no queda otra persona responsable, el lugar pierde la insignia de verificado."],
   ["Códigos de beneficios por votar", "Los que no usaste quedan anulados y todos se desvinculan de tu cuenta. Se borran 12 meses después de vencido el canje."],
   ["Huella cifrada de tu correo (beneficios)", "Se conserva hasta 30 días después de que vence el beneficio, para que dar de baja la cuenta no permita recibirlo dos veces. No permite conocer tu correo."],
-  ["Alertas de actividad sospechosa", "Se corta el vínculo con tu cuenta. Las resueltas se borran a los 12 meses."],
+  ["Alertas de actividad sospechosa", "Se corta el vínculo con tu cuenta. Las resueltas se borran a los 12 meses de generadas."],
   ["Registro de auditoría", "Se conserva 24 meses con un identificador interno."],
   ["Copias de seguridad", "Se reemplazan en un máximo de 14 días."],
 ];
@@ -220,7 +220,7 @@ export default function PaginaPrivacidad() {
             las alertas también pierden la referencia a la cuenta señalada.
           </li>
           <li>
-            <strong>Alertas de actividad sospechosa ya resueltas</strong> (revisadas o descartadas): <strong>12 meses</strong>.
+            <strong>Alertas de actividad sospechosa ya resueltas</strong> (revisadas o descartadas): <strong>12 meses</strong> contados desde que se generó la alerta, no desde que se resolvió.
           </li>
           <li>
             <strong>Beneficios por votar</strong>: la huella cifrada del correo se borra <strong>30 días</strong> después de que vence el plazo de canje, y los códigos,{" "}

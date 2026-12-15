@@ -49,11 +49,11 @@ export function CodigoCupon({ codigo, apagado = false, className = "" }: { codig
 
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`}>
-      <p
-        className={`num select-all font-titulo text-[1.625rem] leading-none font-extrabold tracking-[0.04em] sm:text-[1.875rem] ${apagado ? "text-musgo-2 line-through decoration-2" : "text-monte"}`}
-        aria-label={`Código ${formateado.split("").join(" ")}`}
-      >
-        {formateado}
+      <p className="font-titulo text-[1.625rem] leading-none font-extrabold tracking-[0.04em] sm:text-[1.875rem]">
+        <span className="sr-only">Código {formateado.split("").join(" ")}</span>
+        <span aria-hidden="true" className={`num select-all ${apagado ? "text-musgo-2 line-through decoration-2" : "text-monte"}`}>
+          {formateado}
+        </span>
       </p>
       {!apagado && (
         <button

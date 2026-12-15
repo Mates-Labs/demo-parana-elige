@@ -39,14 +39,15 @@ function Senales({ voto }: { voto: VotoSospechoso }) {
   );
 }
 
-function CasillaTodos({ marcados, total, alCambiar, etiqueta }: { marcados: number; total: number; alCambiar: (todos: boolean) => void; etiqueta: string }) {
+function CasillaTodos({ marcados, total, alCambiar, etiqueta, texto }: { marcados: number; total: number; alCambiar: (todos: boolean) => void; etiqueta: string; texto?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = marcados > 0 && marcados < total;
   }, [marcados, total]);
   return (
-    <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+    <label className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center ${texto ? "w-full justify-start gap-2" : ""}`}>
       <input ref={ref} type="checkbox" checked={total > 0 && marcados === total} onChange={(e) => alCambiar(e.target.checked)} aria-label={etiqueta} className="size-5 accent-lapacho" />
+      {texto}
     </label>
   );
 }
@@ -62,6 +63,11 @@ export function RevisionVotos({ alertaId, abierta, votos, lotes }: { alertaId: s
   const [error, setError] = useState<string | null>(null);
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
+  const motivoRef = useRef<HTMLTextAreaElement>(null);
+  // <dialog>.showModal() enfoca el primer control (Cerrar); el motivo es lo primero que hay que completar.
+  useEffect(() => {
+    if (dialogo === "anular") motivoRef.current?.focus();
+  }, [dialogo]);
 
   const porId = useMemo(() => new Map(votos.map((v) => [v.votoId, v])), [votos]);
   const elegidos = votos.filter((v) => seleccion.has(v.votoId));
@@ -243,15 +249,15 @@ export function RevisionVotos({ alertaId, abierta, votos, lotes }: { alertaId: s
 
           {/* Tarjetas en pantallas angostas */}
           <div className="flex flex-col gap-2 lg:hidden">
-            <label className="flex min-h-11 items-center gap-2 rounded-medio bg-hoja px-3 font-semibold ring-1 ring-linea ring-inset">
+            <div className="flex min-h-11 items-center rounded-medio bg-hoja px-3 font-semibold ring-1 ring-linea ring-inset">
               <CasillaTodos
                 marcados={elegidos.length}
                 total={todos}
                 alCambiar={(t) => setSeleccion(t ? new Set(votos.map((v) => v.votoId)) : new Set())}
                 etiqueta="Elegir todos los votos"
+                texto="Elegir todos"
               />
-              Elegir todos
-            </label>
+            </div>
             <ul className="flex flex-col gap-2">
               {votos.map((v) => {
                 const marcado = seleccion.has(v.votoId);
@@ -364,7 +370,7 @@ export function RevisionVotos({ alertaId, abierta, votos, lotes }: { alertaId: s
               }}
               rows={3}
               maxLength={MOTIVO_ANULACION_MAX + 50}
-              autoFocus
+              ref={motivoRef}
               aria-invalid={Boolean(errorMotivo)}
               aria-describedby={`${idBase}-motivo-ayuda${errorMotivo ? ` ${idBase}-motivo-error` : ""}`}
               className={claseCampo}

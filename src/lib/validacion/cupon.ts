@@ -27,16 +27,13 @@ export function limpiarTextoCupon(valor: string): string {
     .trim();
 }
 
-const texto = (min: number, max: number, nombre: string) =>
+type Rotulos = { falta: string; min: string; max: string };
+
+const texto = (min: number, max: number, r: Rotulos) =>
   z
-    .string({ error: `Completá ${nombre}.` })
+    .string({ error: r.falta })
     .transform(limpiarTextoCupon)
-    .pipe(
-      z
-        .string()
-        .min(min, `${nombre[0].toUpperCase()}${nombre.slice(1)} tiene que tener al menos ${min} caracteres.`)
-        .max(max, `${nombre[0].toUpperCase()}${nombre.slice(1)} admite hasta ${max} caracteres.`),
-    );
+    .pipe(z.string().min(min, `${r.min} ${min} caracteres.`).max(max, `${r.max} ${max} caracteres.`));
 
 const fecha = (nombre: string) =>
   z.iso.datetime({ offset: true, error: `La fecha de ${nombre} no es válida.` }).transform((v) => new Date(v).toISOString());
@@ -46,8 +43,16 @@ export const esquemaCupon = z
   .object({
     id: z.string().regex(UUID, "Cupón inválido.").nullish(),
     lugarId: z.string({ error: "Elegí el lugar." }).regex(UUID, "Elegí el lugar."),
-    titulo: texto(CUPON_TITULO_MIN, CUPON_TITULO_MAX, "el título"),
-    condiciones: texto(CUPON_CONDICIONES_MIN, CUPON_CONDICIONES_MAX, "las condiciones"),
+    titulo: texto(CUPON_TITULO_MIN, CUPON_TITULO_MAX, {
+      falta: "Completá el título.",
+      min: "El título debe tener al menos",
+      max: "El título admite hasta",
+    }),
+    condiciones: texto(CUPON_CONDICIONES_MIN, CUPON_CONDICIONES_MAX, {
+      falta: "Completá las condiciones.",
+      min: "Las condiciones deben tener al menos",
+      max: "Las condiciones admiten hasta",
+    }),
     desde: fecha("inicio de la entrega"),
     hasta: fecha("fin de la entrega"),
     canjeHasta: fecha("fin del canje"),
@@ -56,7 +61,11 @@ export const esquemaCupon = z
       .int("El tope tiene que ser un número entero.")
       .min(1, "El tope mínimo es 1.")
       .max(TOPE_MAXIMO_CUPON, `El tope máximo es ${TOPE_MAXIMO_CUPON}.`),
-    pedidoPor: texto(CUPON_PEDIDO_MIN, CUPON_PEDIDO_MAX, "quién lo pidió"),
+    pedidoPor: texto(CUPON_PEDIDO_MIN, CUPON_PEDIDO_MAX, {
+      falta: "Completá quién pidió el beneficio.",
+      min: "Quién pidió el beneficio debe tener al menos",
+      max: "Quién pidió el beneficio admite hasta",
+    }),
   })
   .superRefine((v, ctx) => {
     const desde = Date.parse(v.desde);
@@ -87,5 +96,9 @@ export const esquemaAnulacion = z.object({
     .min(1, "Elegí al menos un voto.")
     .max(MAX_VOTOS_POR_ANULACION, `Podés anular hasta ${MAX_VOTOS_POR_ANULACION} votos por vez.`)
     .transform((ids) => [...new Set(ids.map((i) => i.toLowerCase()))]),
-  motivo: texto(MOTIVO_ANULACION_MIN, MOTIVO_ANULACION_MAX, "el motivo"),
+  motivo: texto(MOTIVO_ANULACION_MIN, MOTIVO_ANULACION_MAX, {
+    falta: "Completá el motivo.",
+    min: "El motivo debe tener al menos",
+    max: "El motivo admite hasta",
+  }),
 });
