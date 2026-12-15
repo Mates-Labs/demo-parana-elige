@@ -1,14 +1,54 @@
 "use client";
 
-// Fotos de la ficha: la principal con su crédito, miniaturas si hay más de una,
-// y las acciones "Subí una foto" y "Denunciar foto".
+// Galería de la ficha: escenario de proporción fija con todas las fotos apiladas (cambiar de foto
+// no remonta nada ni deja el recuadro vacío), flechas, swipe, teclado, miniaturas y crédito.
 
 import Image from "next/image";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { FotoLugar } from "@/components/ui/FotoLugar";
+import { creditoDeFoto } from "@/lib/creditos-fotos";
 import { BotonDenunciar } from "./DenunciarContenido";
 import { BotonSubirFoto } from "./SubirFoto";
 import type { Foto } from "@/lib/tipos";
+
+const SIZES = "(min-width: 1024px) 600px, 100vw";
+const ENLACE =
+  "relative underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-[''] hover:text-monte";
+
+/** Entre 1,2 y 1,9 de proporción la foto llena el recuadro 4:3 recortando poco; fuera de ahí se muestra entera. */
+function seMuestraEntera(f: Foto) {
+  if (!f.ancho || !f.alto) return false;
+  const r = f.ancho / f.alto;
+  return r < 1.2 || r > 1.9;
+}
+
+function Enlace({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={ENLACE}>
+      {children}
+    </a>
+  );
+}
+
+function Credito({ foto }: { foto: Foto }) {
+  const c = creditoDeFoto(foto);
+  if (!c) return null;
+  if (c.tipo === "usuario") return <>Foto de {c.autor}</>;
+  return (
+    <>
+      Foto: {c.fuenteUrl ? <Enlace href={c.fuenteUrl}>{c.autor}</Enlace> : c.autor}
+      {c.licencia && (
+        <>
+          {" · "}
+          {c.licenciaUrl ? <Enlace href={c.licenciaUrl}>{c.licencia}</Enlace> : c.licencia}
+        </>
+      )}
+      {c.commons && " · vía Wikimedia Commons · Recortada y reducida"}
+    </>
+  );
+}
 
 export function FotosLugar({
   lugarId,
@@ -23,63 +63,184 @@ export function FotosLugar({
   ilustracion: string;
   seccion?: string;
 }) {
+  const total = fotos.length;
   const [indice, setIndice] = useState(0);
-  const foto = fotos[Math.min(indice, fotos.length - 1)] ?? null;
+  // Foto que se ve ahora: queda la anterior hasta que la nueva termina de bajar.
+  const [visible, setVisible] = useState(0);
+  const [listas, setListas] = useState<ReadonlySet<number>>(new Set());
+  const [fallan, setFallan] = useState<ReadonlySet<number>>(new Set());
+  const miniaturas = useRef<HTMLUListElement>(null);
+  const toque = useRef<{ x: number; y: number } | null>(null);
+
+  // Si la foto elegida ya bajó se muestra; si no, sigue la anterior hasta que baje.
+  const mostrar = listas.has(indice) ? indice : visible;
+  if (mostrar !== visible) setVisible(mostrar);
+
+  const ir = useCallback(
+    (destino: number) => {
+      if (total > 1) setIndice(((destino % total) + total) % total);
+    },
+    [total],
+  );
+
+  const marcarLista = (i: number, conError = false) => {
+    setListas((l) => (l.has(i) ? l : new Set(l).add(i)));
+    if (conError) setFallan((f) => (f.has(i) ? f : new Set(f).add(i)));
+  };
+
+  // La miniatura activa queda a la vista dentro de su tira (sin mover la página).
+  useEffect(() => {
+    const ul = miniaturas.current;
+    const btn = ul?.querySelectorAll("button")[indice];
+    if (!ul || !btn) return;
+    const izq = btn.offsetLeft - ul.offsetLeft;
+    const objetivo = izq - (ul.clientWidth - btn.offsetWidth) / 2;
+    ul.scrollTo({ left: objetivo, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [indice]);
+
+  if (total === 0) {
+    return (
+      <figure className="min-w-0">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-durazno foto-borde">
+          <FotoLugar url={null} alt={nombre} ilustracion={ilustracion} seccion={seccion} sizes={SIZES} className="absolute inset-0" />
+        </div>
+        <figcaption className="mt-2 text-[0.8125rem] leading-snug text-musgo">Todavía no hay foto de este lugar. ¿Tenés una?</figcaption>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <BotonSubirFoto lugarId={lugarId} lugarNombre={nombre} />
+        </div>
+      </figure>
+    );
+  }
+
+  const actual = fotos[mostrar] ?? fotos[0];
+  const alt = (f: Foto) => f.textoAlt ?? nombre;
+
+  function alTeclear(e: KeyboardEvent) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      ir(indice - 1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      ir(indice + 1);
+    }
+  }
+  function alBajar(e: PointerEvent) {
+    if (e.pointerType === "mouse") return;
+    toque.current = { x: e.clientX, y: e.clientY };
+  }
+  function alSoltar(e: PointerEvent) {
+    const t = toque.current;
+    toque.current = null;
+    if (!t) return;
+    const dx = e.clientX - t.x;
+    const dy = e.clientY - t.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) ir(indice + (dx < 0 ? 1 : -1));
+  }
 
   return (
-    <figure>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-durazno foto-borde">
-        <FotoLugar
-          key={foto?.id ?? "sin-foto"}
-          url={foto?.url ?? null}
-          alt={foto?.textoAlt ?? nombre}
-          ilustracion={ilustracion}
-          seccion={seccion}
-          sizes="(min-width: 1024px) 600px, 100vw"
-          prioridad
-          className="absolute inset-0"
-        />
-      </div>
+    <figure className="min-w-0" role="group" aria-roledescription="galería" aria-label={`Fotos de ${nombre}`} onKeyDown={alTeclear}>
+      <div
+        className="relative aspect-[4/3] touch-pan-y overflow-hidden rounded-tarjeta bg-durazno foto-borde select-none"
+        onPointerDown={alBajar}
+        onPointerUp={alSoltar}
+        onPointerCancel={() => (toque.current = null)}
+      >
+        {fotos.map((f, i) => {
+          const entera = seMuestraEntera(f);
+          const activa = i === mostrar;
+          return (
+            <div
+              key={f.id}
+              aria-hidden={!activa || undefined}
+              className={`absolute inset-0 transition-opacity duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${activa ? "opacity-100" : "opacity-0"}`}
+            >
+              {fallan.has(i) ? (
+                <div role="img" aria-label={`${alt(f)} (sin foto)`} className="flex size-full items-center justify-center bg-durazno">
+                  <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[78%] max-h-40 w-auto" />
+                </div>
+              ) : (
+                <>
+                  {entera && (
+                    <Image src={f.url} alt="" fill sizes="120px" aria-hidden="true" className="scale-125 object-cover opacity-40 blur-2xl" />
+                  )}
+                  <Image
+                    src={f.url}
+                    alt={alt(f)}
+                    fill
+                    sizes={SIZES}
+                    priority={i === 0}
+                    ref={(el) => {
+                      // La foto pudo terminar de bajar antes de que la página se hidratara.
+                      if (el?.complete) queueMicrotask(() => marcarLista(i, el.naturalWidth === 0));
+                    }}
+                    onLoad={() => marcarLista(i)}
+                    onError={() => marcarLista(i, true)}
+                    className={entera ? "object-contain" : "object-cover"}
+                  />
+                </>
+              )}
+            </div>
+          );
+        })}
 
-      {fotos.length > 1 && (
-        <ul className="mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Fotos del lugar">
-          {fotos.map((f, i) => (
-            <li key={f.id} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => setIndice(i)}
-                aria-label={`Ver foto ${i + 1} de ${fotos.length}`}
-                aria-current={i === indice || undefined}
-                className="presionable relative block size-16 overflow-hidden rounded-medio ring-2 ring-transparent aria-[current=true]:ring-lapacho"
-              >
-                <Image src={f.url} alt="" fill sizes="64px" className="object-cover" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <figcaption className="mt-2 text-[0.8125rem] text-musgo">
-        {!foto && "Todavía no hay foto de este lugar. ¿Tenés una?"}
-        {foto?.deUsuario && foto.autor && <>Foto de {foto.autor}</>}
-        {foto && !foto.deUsuario && foto.autor && (
+        {total > 1 && (
           <>
-            Foto:{" "}
-            {foto.fuenteUrl ? (
-              <a href={foto.fuenteUrl} target="_blank" rel="noopener noreferrer" className="relative underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-[''] hover:text-monte">
-                {foto.autor}
-              </a>
-            ) : (
-              foto.autor
-            )}
-            {foto.licencia ? `, ${foto.licencia}` : ""}, vía Wikimedia Commons
+            <button
+              type="button"
+              onClick={() => ir(indice - 1)}
+              aria-label="Foto anterior"
+              className="presionable absolute top-1/2 left-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-monte/65 text-white backdrop-blur-sm transition-colors hover:bg-monte/85"
+            >
+              <ChevronLeft className="size-6" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => ir(indice + 1)}
+              aria-label="Foto siguiente"
+              className="presionable absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-monte/65 text-white backdrop-blur-sm transition-colors hover:bg-monte/85"
+            >
+              <ChevronRight className="size-6" aria-hidden="true" />
+            </button>
+            <p
+              aria-hidden="true"
+              className="absolute right-2 bottom-2 rounded-full bg-monte/65 px-2.5 py-1 text-[0.8125rem] leading-none font-medium text-white tabular-nums"
+            >
+              {indice + 1} / {total}
+            </p>
           </>
         )}
+      </div>
+
+      {total > 1 && (
+        <>
+          <p className="sr-only" aria-live="polite">
+            Foto {indice + 1} de {total}
+          </p>
+          <ul ref={miniaturas} className="relative mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Fotos del lugar">
+            {fotos.map((f, i) => (
+              <li key={f.id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => ir(i)}
+                  aria-label={`Ver foto ${i + 1} de ${total}: ${alt(f)}`}
+                  aria-current={i === indice || undefined}
+                  className="presionable relative block size-16 overflow-hidden rounded-medio ring-2 ring-transparent transition-shadow aria-[current=true]:ring-lapacho"
+                >
+                  <Image src={f.url} alt="" fill sizes="64px" className="object-cover" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <figcaption className="mt-2 min-h-[3lh] text-[0.8125rem] leading-snug text-musgo sm:min-h-[2lh]">
+        <Credito foto={actual} />
       </figcaption>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <BotonSubirFoto lugarId={lugarId} lugarNombre={nombre} />
-        {foto && <BotonDenunciar tipo="foto" id={foto.id} />}
+        <BotonDenunciar tipo="foto" id={actual.id} />
       </div>
     </figure>
   );
