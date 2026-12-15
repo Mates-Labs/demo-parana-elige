@@ -1,10 +1,10 @@
 "use client";
 
-// Aviso de la portada al volver de una baja (/?cuenta=eliminada). Lee la URL en
-// el navegador para no sacar la portada de la caché, y después la limpia.
+// Aviso de la portada al volver de una baja (/?cuenta=eliminada). Lee la URL
+// dentro de un efecto (sin useSearchParams ni <Suspense>: rompían la hidratación
+// de la portada prerenderizada) y después la limpia.
 
 import { Check, X } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSesion } from "@/components/auth/SesionProvider";
 import { Contenedor } from "@/components/ui/Varios";
@@ -12,15 +12,15 @@ import { supabaseConfigurado } from "@/lib/supabase/config";
 import { crearClienteNavegador } from "@/lib/supabase/navegador";
 
 export function AvisoCuentaEliminada() {
-  const pedido = useSearchParams().get("cuenta") === "eliminada";
   const { cerrarSesion } = useSesion();
   const [visible, setVisible] = useState(false);
 
+  // Corre al montar, también cuando se llega por la redirección de la baja (sin recarga).
   useEffect(() => {
-    if (!pedido) return;
     const t = window.setTimeout(() => {
-      setVisible(true);
       const url = new URL(window.location.href);
+      if (url.searchParams.get("cuenta") !== "eliminada") return;
+      setVisible(true);
       url.searchParams.delete("cuenta");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
       // La baja borra las cookies en el servidor: si ya no hay sesión, el encabezado tiene que enterarse.
@@ -32,7 +32,7 @@ export function AvisoCuentaEliminada() {
       }
     }, 100);
     return () => window.clearTimeout(t);
-  }, [pedido, cerrarSesion]);
+  }, [cerrarSesion]);
 
   return (
     <div role="status">

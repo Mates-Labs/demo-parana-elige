@@ -4,7 +4,6 @@
 import { ArrowRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import {
   Destellos,
   FlechaCurva,
@@ -39,10 +38,7 @@ export default async function Inicio() {
 
   return (
     <main className="flex-1 overflow-x-clip pb-16 lg:pb-20">
-      {/* Lee la URL en el navegador: dentro de <Suspense> para que la portada siga saliendo de caché. */}
-      <Suspense fallback={null}>
-        <AvisoCuentaEliminada />
-      </Suspense>
+      <AvisoCuentaEliminada />
 
       {/* Hero */}
       <section className="relative">
