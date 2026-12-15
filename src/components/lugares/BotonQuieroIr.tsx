@@ -61,7 +61,7 @@ export function BotonQuieroIr({
   const clases =
     variante === "ficha"
       ? `${BASE} border px-4 text-[0.9375rem] ${activo ? "border-lapacho bg-lapacho-claro text-lapacho-oscuro hover:bg-durazno-2" : "border-linea-2 bg-hoja hover:border-monte"}`
-      : `${BASE} -my-1 px-3 text-[0.875rem] ${activo ? "text-lapacho-oscuro hover:bg-lapacho-claro" : "text-musgo hover:bg-cal-2 hover:text-monte"}`;
+      : `${BASE} -my-1 w-11 text-[0.875rem] sm:w-auto sm:px-3 ${activo ? "text-lapacho-oscuro hover:bg-lapacho-claro" : "text-musgo hover:bg-cal-2 hover:text-monte"}`;
 
   return (
     <>
@@ -79,7 +79,7 @@ export function BotonQuieroIr({
           className={`size-[1.125rem] ${activo ? "fill-lapacho text-lapacho" : ""} ${rebote && activo ? "motion-safe:animate-[guardar-pop_320ms_var(--ease-salida)]" : ""}`}
           aria-hidden="true"
         />
-        <span>Quiero ir</span>
+        <span className={variante === "tarjeta" ? "sr-only sm:not-sr-only" : undefined}>Quiero ir</span>
       </button>
       <span role="status" className="sr-only">
         {anuncio}

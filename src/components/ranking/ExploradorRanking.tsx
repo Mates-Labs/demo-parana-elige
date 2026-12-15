@@ -518,9 +518,9 @@ function Fila({
 
       <BotonVoto votado={p.votado} nombre={p.lugar.nombre} onClick={alVotar} className="self-center" />
 
-      <div className="col-span-2 col-start-2 mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <div className="col-span-2 col-start-2 mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
         {(p.etiquetas.length > 0 || recomienda !== null || p.lugar.horarios.length > 0) && (
-          <ul className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Horario, recomendación y etiquetas">
+          <ul className="mr-1 flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Horario, recomendación y etiquetas">
             {p.lugar.horarios.length > 0 && (
               <li className="min-w-0">
                 <ChipAbierto horarios={p.lugar.horarios} />
@@ -539,7 +539,11 @@ function Fila({
             ))}
           </ul>
         )}
-        <BotonQuieroIr lugarId={p.lugar.id} nombre={p.lugar.nombre} className="-mr-2 ml-auto" />
+        <BotonQuieroIr
+          lugarId={p.lugar.id}
+          nombre={p.lugar.nombre}
+          className={p.etiquetas.length > 0 || recomienda !== null || p.lugar.horarios.length > 0 ? "ml-auto -mr-2" : "-ml-3.5 sm:-ml-3"}
+        />
       </div>
     </div>
   );
