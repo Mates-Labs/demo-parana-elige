@@ -19,7 +19,7 @@ import { FiltroAbiertoAhora, useResumenAbiertos } from "@/components/lugares/Fil
 import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
 import { useAhora } from "@/lib/cliente/useAhora";
 import { textoCompartirRanking } from "@/lib/compartir";
-import { useIndiceBusqueda } from "@/lib/cliente/useIndiceBusqueda";
+import { useIndiceBusqueda, type EstadoIndice } from "@/lib/cliente/useIndiceBusqueda";
 import type { ResumenResenas } from "@/lib/resenas";
 import { normalizar } from "@/lib/texto";
 import type { RankingCategoria } from "@/lib/tipos";
@@ -62,7 +62,9 @@ export function ExploradorRanking({
 
   const q = normalizar(busqueda);
   // Los lugares de otras categorías se piden recién al escribir (no viajan con la página).
-  const indice = useIndiceBusqueda(q.length >= 2);
+  const buscaEnOtras = q.length >= 2;
+  const { indice, estado: estadoIndice, reintentar } = useIndiceBusqueda(buscaEnOtras);
+  const indiceListo = !buscaEnOtras || estadoIndice === "listo";
   const visibles = useMemo(() => {
     const lista = orden === "semana" ? [...puestos].sort((a, b) => a.posicionSemana - b.posicionSemana) : puestos;
     const abiertos = soloAbiertos && ahora ? lista.filter((p) => estaAbiertoAhora(p.lugar.horarios, ahora)) : lista;
@@ -190,7 +192,7 @@ export function ExploradorRanking({
               ))}
             </ol>
           </LayoutGroup>
-        ) : (
+        ) : !indiceListo && !(soloAbiertos && !q) ? null : (
           <div className="mt-4 rounded-tarjeta border border-linea bg-hoja px-5 py-6">
             {soloAbiertos && !q ? (
               <>
@@ -227,6 +229,9 @@ export function ExploradorRanking({
             )}
           </div>
         )}
+
+        {/* Estado de la búsqueda en otras categorías (alto reservado: no corre el contenido al llegar) */}
+        {buscaEnOtras && estadoIndice !== "listo" && <EstadoOtrosRankings estado={estadoIndice} alReintentar={reintentar} />}
 
         {/* Coincidencias en otras categorías */}
         {enOtras.length > 0 && (
@@ -344,6 +349,31 @@ export function ExploradorRanking({
           <p className="px-1 text-[0.8125rem] text-musgo">Los datos de los lugares son de relevamiento propio y de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL).</p>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/** Leyenda de carga o de error (con reintento) mientras el índice de otros rankings no está listo. */
+function EstadoOtrosRankings({ estado, alReintentar }: { estado: EstadoIndice; alReintentar: () => void }) {
+  return (
+    <div role="status" aria-live="polite" className="mt-6 flex min-h-[6rem] flex-col justify-center rounded-tarjeta border border-linea bg-hoja px-4 py-4">
+      {estado === "error" ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="font-bold">No pudimos buscar en otros rankings.</p>
+          <button
+            type="button"
+            onClick={alReintentar}
+            className="presionable inline-flex h-11 min-w-11 items-center rounded-full border border-linea-2 px-5 font-bold hover:border-monte"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="text-musgo">Buscando en otros rankings…</p>
+          <span className="mt-3 block h-3 w-2/3 rounded-full bg-cal-2 motion-safe:animate-pulse" aria-hidden="true" />
+        </>
+      )}
     </div>
   );
 }
