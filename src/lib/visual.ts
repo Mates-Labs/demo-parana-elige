@@ -33,3 +33,8 @@ export function formatearNumero(n: number) {
 export function votosTexto(n: number) {
   return `${formatearNumero(n)} ${n === 1 ? "voto" : "votos"}`;
 }
+
+/** Fecha de una reseña, con año: "3 dic 2026". Zona fija para que servidor y navegador coincidan. */
+export function fechaResena(iso: string): string {
+  return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Argentina/Cordoba" });
+}
