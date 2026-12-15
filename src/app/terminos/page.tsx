@@ -236,8 +236,8 @@ export default function PaginaTerminos() {
           <li>
             <strong>Fotos.</strong> Muchas fotos son de{" "}
             <EnlaceExterno href="https://commons.wikimedia.org/">Wikimedia Commons</EnlaceExterno> y se publican bajo licencias Creative Commons u otras libres. En
-            cada foto mostramos su autoría y licencia; al reutilizarlas tenés que cumplir esas condiciones. Otras fotos son del relevamiento propio o enviadas por
-            usuarios (ver sección 6).
+            cada foto mostramos su autoría y licencia; al reutilizarlas tenés que cumplir esas condiciones. Las fotos de Wikimedia Commons se muestran reducidas y
+            recortadas, y mantienen su licencia. Otras fotos son del relevamiento propio o enviadas por usuarios (ver sección 6).
           </li>
           <li>Los nombres y marcas de los locales pertenecen a sus dueños y se usan solo para identificarlos.</li>
         </Lista>
