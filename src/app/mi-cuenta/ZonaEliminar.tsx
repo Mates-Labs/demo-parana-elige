@@ -256,6 +256,14 @@ function PasoConfirmar({
   const bloqueado = codigo === "es_admin" || codigo === "cuenta_suspendida";
   const reingresar = !bloqueado && (codigo === "sesion_antigua" || codigo === "sin_sesion" || (!codigo && r?.sesionReciente === false));
   const errorCampo = codigo === "confirmacion_invalida" ? falla?.mensaje : undefined;
+  // Los conteos en cero no se nombran.
+  const seBorran = [
+    "tu cuenta",
+    r && r.votos > 0 ? `${r.votos} ${r.votos === 1 ? "voto" : "votos"}` : null,
+    r && r.resenas > 0 ? `${r.resenas} ${r.resenas === 1 ? "reseña" : "reseñas"}` : null,
+  ].filter((parte): parte is string => parte !== null);
+  const detalleBorrado =
+    seBorran.length === 1 ? "tu cuenta y tu perfil" : `${seBorran.slice(0, -1).join(", ")} y ${seBorran[seBorran.length - 1]}`;
   const volver = (
     <button type="button" onClick={alVolver} disabled={pendiente} className={clasesBoton("contorno")}>
       Volver
@@ -266,9 +274,7 @@ function PasoConfirmar({
     <div className="mt-3 motion-safe:animate-[aparecer_200ms_var(--ease-salida)]">
       <p ref={inicio} tabIndex={-1} className="leading-snug outline-none">
         {r
-          ? `Se borran tu cuenta, ${r.votos} ${r.votos === 1 ? "voto" : "votos"} y ${r.resenas} ${r.resenas === 1 ? "reseña" : "reseñas"}${
-              conservar ? ". Tus fotos aprobadas quedan publicadas sin tu nombre" : ""
-            }. No se puede deshacer.`
+          ? `Se borran ${detalleBorrado}${conservar ? ". Tus fotos aprobadas quedan publicadas sin tu nombre" : ""}. No se puede deshacer.`
           : "Se borran tu cuenta y lo que hiciste con ella. No se puede deshacer."}
       </p>
 
