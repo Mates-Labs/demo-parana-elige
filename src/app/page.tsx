@@ -4,6 +4,7 @@
 import { ArrowRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   Destellos,
   FlechaCurva,
@@ -12,6 +13,7 @@ import {
   MarcaLogo,
   Rayitos,
 } from "@/components/ilustraciones/Ilustraciones";
+import { AvisoCuentaEliminada } from "@/components/sistema/AvisoCuentaEliminada";
 import { Contenedor } from "@/components/ui/Varios";
 import { metadatosPagina } from "@/lib/seo";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
@@ -37,6 +39,11 @@ export default async function Inicio() {
 
   return (
     <main className="flex-1 overflow-x-clip pb-16 lg:pb-20">
+      {/* Lee la URL en el navegador: dentro de <Suspense> para que la portada siga saliendo de caché. */}
+      <Suspense fallback={null}>
+        <AvisoCuentaEliminada />
+      </Suspense>
+
       {/* Hero */}
       <section className="relative">
         <div className="pointer-events-none absolute top-24 -left-24 hidden h-[26rem] w-52 rounded-[50%] bg-durazno/70 lg:block" aria-hidden="true" />
