@@ -27,7 +27,7 @@ type FilaLugarConFotos = FilaLugarResumen & { etiquetas: string[] | null; fotos:
 type LugarConEtiquetas = { resumen: LugarResumen; etiquetas: Etiqueta[] };
 
 /** Lugares resumidos (con su foto de portada y etiquetas) por id. */
-async function lugaresPorId(ids: string[]): Promise<Map<string, LugarConEtiquetas>> {
+export async function lugaresPorId(ids: string[]): Promise<Map<string, LugarConEtiquetas>> {
   const mapa = new Map<string, LugarConEtiquetas>();
   if (ids.length === 0) return mapa;
   const { data, error } = await crearClientePublico()
