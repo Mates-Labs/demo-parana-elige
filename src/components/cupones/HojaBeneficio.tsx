@@ -38,14 +38,14 @@ export function HojaBeneficio({ cupon, alCerrar, alCompartir }: { cupon: MiCupon
             <Link href="/mi-cuenta#mis-beneficios" onClick={alCerrar} className={clasesBoton("contorno", "medio")}>
               Ver mis beneficios
             </Link>
+            <button type="button" onClick={alCerrar} className={clasesBoton(alCompartir ? "contorno" : "primario", "medio")}>
+              Listo
+            </button>
             {alCompartir && (
-              <button type="button" onClick={alCompartir} className={clasesBoton("monte", "medio")}>
+              <button type="button" onClick={alCompartir} className={clasesBoton("primario", "medio")}>
                 Compartir mi voto
               </button>
             )}
-            <button type="button" onClick={alCerrar} className={clasesBoton("primario", "medio")}>
-              Listo
-            </button>
           </div>
         </div>
       )}

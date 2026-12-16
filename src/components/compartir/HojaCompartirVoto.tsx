@@ -88,7 +88,7 @@ function Contenido({ voto, alCerrar }: { voto: VotoCompartible; alCerrar: () => 
     <div className="grid gap-x-7 gap-y-4 pt-1 sm:grid-cols-[auto_minmax(0,1fr)]">
       <p className="text-musgo sm:hidden">Tu voto ya cuenta. Subilo a tu historia e invitá a votar.</p>
 
-      <div className="mx-auto aspect-[9/16] h-[min(36dvh,22rem)] overflow-hidden rounded-medio bg-durazno shadow-flotante sm:row-span-2 sm:h-[26rem]">
+      <div className="mx-auto aspect-[9/16] h-[min(33dvh,22rem)] overflow-hidden rounded-medio bg-durazno shadow-flotante sm:row-span-2 sm:h-[26rem]">
         {lista ? (
           // eslint-disable-next-line @next/next/no-img-element -- blob local: no pasa por el optimizador
           <img src={lista.vista} alt={`Imagen para tu historia: voté por ${voto.lugarNombre} en ${voto.categoriaNombre}`} className="size-full object-cover foto-borde motion-safe:animate-[aparecer_240ms_var(--ease-salida)]" />
