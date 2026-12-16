@@ -326,3 +326,38 @@ export type CodigoCuponAdmin = {
   entregadoEn: string;
   usadoEn: string | null;
 };
+
+// ---------------------------------------------------------------------------
+// Portada: "Los más votados de Paraná"
+// ---------------------------------------------------------------------------
+
+/** "sin_votos": nadie votó. "pocos_votos": hay votos, pero no alcanzan para hablar de un top. */
+export type EstadoMasVotados = "sin_votos" | "pocos_votos" | "con_votos";
+
+export type CategoriaBreve = { slug: string; nombre: string };
+
+export type LugarMasVotado = {
+  lugar: LugarResumen;
+  /** Puesto general (con empates: mismos votos, mismo puesto). */
+  puesto: number;
+  /** Votos vigentes del lugar sumando todas las categorías activas. */
+  votos: number;
+  /** Categoría donde más votos tiene. */
+  categoria: CategoriaBreve;
+  posicionEnCategoria: number;
+  votosEnCategoria: number;
+};
+
+/** Lugar real con foto para invitar a votar cuando todavía hay pocos votos. */
+export type LugarSugerido = { lugar: LugarResumen; categoria: CategoriaBreve };
+
+export type MasVotados = {
+  estado: EstadoMasVotados;
+  temporada: { nombre: string; abierta: boolean };
+  /** Total de votos vigentes de la temporada (categorías activas). */
+  totalVotos: number;
+  /** Solo lugares con al menos un voto, ordenados. */
+  items: LugarMasVotado[];
+  /** Vacío cuando estado es "con_votos". No repite lugares de `items`. */
+  sugeridos: LugarSugerido[];
+};

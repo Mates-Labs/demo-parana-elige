@@ -11,7 +11,10 @@ import { useSesion } from "@/components/auth/SesionProvider";
 import { useToast } from "@/components/ui/Toasts";
 import { aceptarTerminos } from "@/lib/acciones/cuenta";
 import { votar as votarEnServidor } from "@/lib/acciones/votar";
+import { HojaCompartirVoto, type VotoCompartible } from "@/components/compartir/HojaCompartirVoto";
+import { pedirImagenHistoria } from "@/components/compartir/imagenHistoria";
 import { leerBorrador } from "@/lib/cliente/borrador-propuesta";
+import { urlImagenHistoria } from "@/lib/historia";
 import { VERSION_TERMINOS } from "@/lib/terminos";
 import { HojaBeneficio } from "@/components/cupones/HojaBeneficio";
 import type { MiCupon } from "@/lib/tipos";
@@ -46,6 +49,8 @@ type Api = {
   pedirConsentimiento: (despues?: () => void) => void;
   abrirPropuesta: (prefill?: PrefillPropuesta) => void;
   votar: (datos: DatosVoto) => void;
+  /** Abre la hoja para compartir un voto ya hecho. */
+  compartirVoto: (voto: VotoCompartible) => void;
   secciones: SeccionParaPropuesta[];
 };
 
@@ -89,6 +94,25 @@ function tomarPendiente(): DatosVoto | null {
   return null;
 }
 
+// La persona ya cerró la hoja de compartir en esta visita: no se vuelve a abrir sola, queda la acción del aviso.
+const CLAVE_CERRADA = "parana-elige:compartir-cerrada";
+
+function compartirCerrado(): boolean {
+  try {
+    return window.sessionStorage.getItem(CLAVE_CERRADA) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function marcarCompartirCerrado() {
+  try {
+    window.sessionStorage.setItem(CLAVE_CERRADA, "1");
+  } catch {
+    // Sin sessionStorage: la hoja puede volver a abrirse en el próximo voto.
+  }
+}
+
 export function ProveedorParticipacion({ secciones, children }: { secciones: SeccionParaPropuesta[]; children: ReactNode }) {
   const toast = useToast();
   const { sesion, listo, perfilListo, votos, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, marcarConsentimiento } = useSesion();
@@ -99,6 +123,14 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
     error: null,
   });
   const [beneficio, setBeneficio] = useState<MiCupon | null>(null);
+  const [compartir, setCompartir] = useState<VotoCompartible | null>(null);
+  const [votoConBeneficio, setVotoConBeneficio] = useState<VotoCompartible | null>(null);
+  const aperturaPendiente = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(aperturaPendiente.current), []);
+  const compartirVoto = useCallback<Api["compartirVoto"]>((voto) => {
+    window.clearTimeout(aperturaPendiente.current);
+    setCompartir(voto);
+  }, []);
   const despuesConsentimiento = useRef<(() => void) | null>(null);
   const votando = useRef(false);
   const [propuesta, setPropuesta] = useState<{ abierta: boolean; prefill?: PrefillPropuesta; clave: number }>({ abierta: false, clave: 0 });
@@ -140,10 +172,28 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
         const r = await votarEnServidor(datos.categoriaId, datos.lugarId);
         if (r.ok) {
           confirmarVoto(datos.categoriaId, r.datos.conteos);
-          if (r.datos.resultado === "cambio") toast.exito(`Cambiaste tu voto: ahora es para ${datos.lugarNombre}.`);
-          else toast.exito(`Votaste por ${datos.lugarNombre}.`);
+          const mensaje = r.datos.resultado === "cambio" ? `Cambiaste tu voto: ahora es para ${datos.lugarNombre}.` : `Votaste por ${datos.lugarNombre}.`;
+          const voto: VotoCompartible | null =
+            r.datos.resultado !== "sin_cambios" && datos.lugarSlug && datos.categoriaSlug
+              ? { lugarNombre: datos.lugarNombre, lugarSlug: datos.lugarSlug, categoriaNombre: datos.categoriaNombre, categoriaSlug: datos.categoriaSlug }
+              : null;
+          // La imagen se pide ya, para que esté lista cuando toquen "Compartir".
+          if (voto) void pedirImagenHistoria(urlImagenHistoria(voto.lugarSlug, voto.categoriaSlug)).catch(() => {});
           // El voto ya está hecho: el beneficio es un extra y solo se muestra si llegó un código vigente.
-          if (r.datos.cupon && r.datos.cupon.estado === "vigente") setBeneficio(r.datos.cupon);
+          const cupon = r.datos.cupon?.estado === "vigente" ? r.datos.cupon : null;
+          const abrirSola = voto !== null && !cupon && !compartirCerrado();
+          toast.exito(mensaje, voto && !cupon && !abrirSola ? { texto: "Compartir", alHacer: () => compartirVoto(voto) } : undefined);
+          window.clearTimeout(aperturaPendiente.current);
+          if (cupon) {
+            // Una sola hoja a la vez: compartir se ofrece desde la del beneficio.
+            setVotoConBeneficio(voto);
+            setBeneficio(cupon);
+          } else if (abrirSola) {
+            // Un instante para que se vea el botón en "Votado" antes del festejo.
+            aperturaPendiente.current = window.setTimeout(() => {
+              if (!document.querySelector("dialog[open]")) setCompartir(voto);
+            }, 700);
+          }
           return;
         }
         revertirVotoLocal(datos.categoriaId, datos.lugarId, lugarAnteriorId);
@@ -163,7 +213,7 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
         votando.current = false;
       }
     },
-    [votos, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, toast, pedirIngreso, abrirConsentimiento],
+    [votos, aplicarVotoLocal, revertirVotoLocal, confirmarVoto, toast, pedirIngreso, abrirConsentimiento, compartirVoto],
   );
   useEffect(() => {
     enviarVotoRef.current = enviarVoto;
@@ -230,8 +280,8 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
   }
 
   const api = useMemo(
-    () => ({ pedirIngreso, pedirConsentimiento, abrirPropuesta, votar, secciones }),
-    [pedirIngreso, pedirConsentimiento, abrirPropuesta, votar, secciones],
+    () => ({ pedirIngreso, pedirConsentimiento, abrirPropuesta, votar, compartirVoto, secciones }),
+    [pedirIngreso, pedirConsentimiento, abrirPropuesta, votar, compartirVoto, secciones],
   );
 
   return (
@@ -254,7 +304,25 @@ export function ProveedorParticipacion({ secciones, children }: { secciones: Sec
           setConsentimiento({ abierto: false, enviando: false, error: null });
         }}
       />
-      <HojaBeneficio cupon={beneficio} alCerrar={() => setBeneficio(null)} />
+      <HojaBeneficio
+        cupon={beneficio}
+        alCerrar={() => setBeneficio(null)}
+        alCompartir={
+          votoConBeneficio
+            ? () => {
+                setBeneficio(null);
+                compartirVoto(votoConBeneficio);
+              }
+            : undefined
+        }
+      />
+      <HojaCompartirVoto
+        voto={compartir}
+        alCerrar={() => {
+          marcarCompartirCerrado();
+          setCompartir(null);
+        }}
+      />
       <HojaPropuesta
         key={propuesta.clave}
         abierta={propuesta.abierta}

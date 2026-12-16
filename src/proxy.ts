@@ -43,8 +43,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Todo menos archivos estáticos, imágenes, PWA (service worker, offline, manifest, íconos) y los
-  // endpoints que no necesitan refrescar la sesión (og, salud, cron, buscar, errores, reseñas, avisos).
+  // endpoints que no necesitan refrescar la sesión (og, historia, salud, cron, buscar, errores, reseñas, avisos).
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|offline\\.html|manifest\\.webmanifest|manifest\\.json|manifest$|icons/|api/(?:og|salud|cron|buscar|errores|resenas|avisos)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|offline\\.html|manifest\\.webmanifest|manifest\\.json|manifest$|icons/|api/(?:og|salud|cron|buscar|errores|resenas|avisos|historia)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };

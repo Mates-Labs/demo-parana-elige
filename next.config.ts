@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // caché (rápido aunque entre mucha gente) y lo de la sesión llega en streaming.
   cacheComponents: true,
   partialPrefetching: true,
+  // La imagen para historias lee la foto del lugar de public/ en el servidor.
+  outputFileTracingIncludes: { "/api/historia/*": ["./public/fotos/**/*"] },
   turbopack: {
     rules: {
       "*.css": {

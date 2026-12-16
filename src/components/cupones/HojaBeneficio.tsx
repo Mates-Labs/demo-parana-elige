@@ -9,7 +9,7 @@ import type { MiCupon } from "@/lib/tipos";
 import { CodigoCupon } from "./CodigoCupon";
 import { fechaLarga } from "./formato";
 
-export function HojaBeneficio({ cupon, alCerrar }: { cupon: MiCupon | null; alCerrar: () => void }) {
+export function HojaBeneficio({ cupon, alCerrar, alCompartir }: { cupon: MiCupon | null; alCerrar: () => void; alCompartir?: () => void }) {
   return (
     <Modal abierto={cupon !== null} alCerrar={alCerrar} titulo="Tu beneficio por votar" tituloVisible ancho="sm:max-w-md">
       {cupon && (
@@ -34,13 +34,18 @@ export function HojaBeneficio({ cupon, alCerrar }: { cupon: MiCupon | null; alCe
             </Link>
             .
           </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             <Link href="/mi-cuenta#mis-beneficios" onClick={alCerrar} className={clasesBoton("contorno", "medio")}>
               Ver mis beneficios
             </Link>
-            <button type="button" onClick={alCerrar} className={clasesBoton("primario", "medio")}>
+            <button type="button" onClick={alCerrar} className={clasesBoton(alCompartir ? "contorno" : "primario", "medio")}>
               Listo
             </button>
+            {alCompartir && (
+              <button type="button" onClick={alCompartir} className={clasesBoton("primario", "medio")}>
+                Compartir mi voto
+              </button>
+            )}
           </div>
         </div>
       )}

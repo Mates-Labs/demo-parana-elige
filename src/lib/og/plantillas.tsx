@@ -46,7 +46,7 @@ const lienzo: CSSProperties = {
 };
 
 /** Pin con corona: el mismo vector que public/icons/marca.svg (marca nueva), con ids propios para Satori. */
-function Pin({ ancho }: { ancho: number }) {
+export function Pin({ ancho }: { ancho: number }) {
   // `ancho` conserva la escala histórica (alto = ancho * 52 / 44); el vector nuevo es más angosto.
   const alto = Math.round((ancho * 52) / 44);
   return (
@@ -71,7 +71,7 @@ function Pin({ ancho }: { ancho: number }) {
   );
 }
 
-function Rayitos({ ancho, color }: { ancho: number; color: string }) {
+export function Rayitos({ ancho, color }: { ancho: number; color: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={ancho} height={ancho} viewBox="0 0 70 70" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round">
       <path d="M8 12 38 24" />
