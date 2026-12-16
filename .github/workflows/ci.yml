@@ -51,9 +51,6 @@ jobs:
     name: Integración y navegador (Supabase efímero)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Todavía no corrió nunca (sin Docker en la máquina de desarrollo).
-    # Quitar `continue-on-error` cuando corra en verde una vez.
-    continue-on-error: true
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
