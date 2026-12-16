@@ -10,7 +10,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 type Tipo = "exito" | "info" | "error";
 export type Aviso = { id: number; tipo: Tipo; mensaje: string; accion?: { texto: string; alHacer: () => void } };
 type Api = {
-  exito: (mensaje: string) => void;
+  exito: (mensaje: string, accion?: Aviso["accion"]) => void;
   info: (mensaje: string, accion?: Aviso["accion"]) => void;
   error: (mensaje: string, accion?: Aviso["accion"]) => void;
 };
@@ -41,7 +41,7 @@ export function ProveedorToasts({ children }: { children: ReactNode }) {
 
   const api = useMemo<Api>(
     () => ({
-      exito: (m) => agregar("exito", m),
+      exito: (m, accion) => agregar("exito", m, accion),
       info: (m, accion) => agregar("info", m, accion),
       error: (m, accion) => agregar("error", m, accion),
     }),

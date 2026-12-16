@@ -2,9 +2,9 @@
 
 // En qué rankings compite un lugar, con su puesto en vivo y el botón de voto.
 
-import { TrendingUp } from "lucide-react";
+import { Share2, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { useVotar } from "@/components/participacion/Participacion";
+import { useParticipacion, useVotar } from "@/components/participacion/Participacion";
 import { IconoCategoria } from "@/components/ranking/iconos";
 import { useRankingVivo } from "@/components/ranking/useRankingVivo";
 import { BotonVoto, Contador } from "@/components/ranking/Voto";
@@ -23,12 +23,13 @@ export function RankingsDeLugar({ rankings, lugarId }: { rankings: RankingCatego
 function FilaRankingLugar({ ranking, lugarId }: { ranking: RankingCategoria; lugarId: string }) {
   const { puestos, total } = useRankingVivo(ranking);
   const votar = useVotar();
+  const { compartirVoto } = useParticipacion();
   const p = puestos.find((x) => x.lugar.id === lugarId);
   if (!p) return null;
   const { categoria } = ranking;
 
   return (
-    <li className="relative flex items-center gap-3 px-4 py-3.5 sm:px-5">
+    <li className="relative flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
       {p.votado && <span className="absolute inset-y-0 left-0 w-[3px] bg-lapacho" aria-hidden="true" />}
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-cal-2 text-musgo">
         <IconoCategoria slug={categoria.slug} className="size-[1.125rem]" />
@@ -72,6 +73,16 @@ function FilaRankingLugar({ ranking, lugarId }: { ranking: RankingCategoria; lug
           })
         }
       />
+      {p.votado && (
+        <button
+          type="button"
+          onClick={() => compartirVoto({ lugarNombre: p.lugar.nombre, lugarSlug: p.lugar.slug, categoriaNombre: categoria.nombre, categoriaSlug: categoria.slug })}
+          className="presionable inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-durazno font-bold text-monte hover:bg-durazno-2"
+        >
+          <Share2 className="size-4" aria-hidden="true" />
+          Compartir mi voto
+        </button>
+      )}
     </li>
   );
 }

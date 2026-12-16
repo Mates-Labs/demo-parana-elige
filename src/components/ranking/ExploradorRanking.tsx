@@ -7,7 +7,7 @@
 // el orden.
 
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ChevronRight, Plus, Search, ThumbsUp, TrendingUp, X } from "lucide-react";
+import { ChevronRight, Plus, Search, Share2, ThumbsUp, TrendingUp, X } from "lucide-react";
 import { BotonCompartir } from "@/components/compartir/BotonCompartir";
 import { FotoLugar } from "@/components/ui/FotoLugar";
 import Link from "next/link";
@@ -48,7 +48,7 @@ export function ExploradorRanking({
   const { categoria } = ranking;
   const reducir = useReducedMotion();
   const { puestos, total, miVoto, sesion, listo } = useRankingVivo(ranking);
-  const { abrirPropuesta, pedirIngreso } = useParticipacion();
+  const { abrirPropuesta, pedirIngreso, compartirVoto } = useParticipacion();
   const votar = useVotar();
   const [busqueda, setBusqueda] = useState("");
   const [orden, setOrden] = useState<Orden>("votos");
@@ -104,7 +104,8 @@ export function ExploradorRanking({
   // Sin votos todavía: no hay puesto que mostrar (todos empatan); se ordena por nombre.
   const sinVotos = total === 0;
   const lider = sinVotos ? undefined : puestos[0];
-  const votadoNombre = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar.nombre : null;
+  const votado = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar : undefined;
+  const votadoNombre = votado?.nombre ?? null;
 
   return (
     <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -122,12 +123,23 @@ export function ExploradorRanking({
                 </>
               )}
             </p>
-            <BotonCompartir
-              className="mt-3"
-              titulo={categoria.titulo}
-              texto={textoCompartirRanking({ categoria: categoria.nombre, top: puestos.filter((p) => p.votos > 0).slice(0, 3).map((p) => p.lugar.nombre) })}
-              ruta={`/ranking/${categoria.slug}`}
-            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <BotonCompartir
+                titulo={categoria.titulo}
+                texto={textoCompartirRanking({ categoria: categoria.nombre, top: puestos.filter((p) => p.votos > 0).slice(0, 3).map((p) => p.lugar.nombre) })}
+                ruta={`/ranking/${categoria.slug}`}
+              />
+              {votado && (
+                <button
+                  type="button"
+                  onClick={() => compartirVoto({ lugarNombre: votado.nombre, lugarSlug: votado.slug, categoriaNombre: categoria.nombre, categoriaSlug: categoria.slug })}
+                  className="presionable inline-flex h-11 items-center gap-2 rounded-full bg-monte px-4 text-[0.9375rem] font-bold text-white hover:bg-monte-2"
+                >
+                  <Share2 className="size-4" aria-hidden="true" />
+                  Compartir mi voto
+                </button>
+              )}
+            </div>
           </div>
           <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
             <IlustracionSeccion slug={categoria.slug} seccion={categoria.seccion_slug} className="h-20 w-auto" />
