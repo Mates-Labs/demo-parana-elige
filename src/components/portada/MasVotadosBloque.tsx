@@ -147,7 +147,11 @@ function Destacado({
     <li
       className={`relative flex min-w-0 gap-3 py-3 md:py-0 ${primero ? "" : "border-t border-linea md:border-0"} ${
         grande ? "flex-col" : puesto && !primero ? "max-md:items-center" : ""
-      } ${solo ? "md:flex-row md:items-center md:gap-6" : "md:flex-col"}`}
+      } ${
+        // Desde tablet las columnas comparten las filas (foto, nombre, votos, crédito, botón):
+        // así quedan a la misma altura aunque un nombre ocupe dos líneas.
+        solo ? "md:flex-row md:items-center md:gap-6" : "md:row-span-5 md:grid md:grid-cols-[minmax(0,1fr)] md:grid-rows-subgrid md:gap-y-0"
+      }`}
     >
       {/* En celular el segundo y el tercero llevan el número al costado, como el resto de la tabla. */}
       {puesto && !primero && (
@@ -181,20 +185,20 @@ function Destacado({
         )}
       </Link>
       {puesto && <span className="sr-only">Puesto {item.puesto}</span>}
-      <div className="flex min-w-0 flex-1 flex-col items-start">
-        <h3 className={`w-full leading-tight [overflow-wrap:anywhere] ${primero ? "text-[1.0625rem] md:text-[1.375rem] lg:text-[1.75rem]" : "text-[1.0625rem] lg:text-[1.25rem]"} ${grande ? "text-[1.375rem]" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col items-start ${solo ? "" : "md:contents"}`}>
+        <h3 className={`w-full leading-tight ${solo ? "" : "md:row-start-2 md:mt-3"} [overflow-wrap:anywhere] ${primero ? "text-[1.0625rem] md:text-[1.375rem] lg:text-[1.75rem]" : "text-[1.0625rem] lg:text-[1.25rem]"} ${grande ? "text-[1.375rem]" : ""}`}>
           <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
             <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
           </Link>
         </h3>
-        <p className="flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-musgo">
+        <p className={`flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-musgo ${solo ? "" : "md:row-start-3"}`}>
           <EnlaceCategoria categoria={categoria} className="text-monte" />
           <span className="whitespace-nowrap">
             <Contador valor={total} /> {total === 1 ? "voto" : "votos"}
           </span>
         </p>
-        <Credito lugar={lugar} className="-mt-1 mb-2 text-musgo" />
-        {votable && v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className="mt-auto" />}
+        <Credito lugar={lugar} className={`-mt-1 mb-2 text-musgo ${solo ? "" : "md:row-start-4"}`} />
+        {votable && v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className={`mt-auto ${solo ? "" : "md:row-start-5 md:justify-self-start"}`} />}
       </div>
     </li>
   );

@@ -65,7 +65,7 @@ export function Encabezado() {
                   <Link
                     href={l.href}
                     aria-current={activo ? "page" : undefined}
-                    className={`flex h-11 items-center rounded-full px-5 text-[1rem] transition-colors duration-150 ${
+                    className={`flex h-11 items-center whitespace-nowrap rounded-full px-2.5 text-[0.9375rem] xl:px-5 xl:text-[1rem] transition-colors duration-150 ${
                       activo ? "bg-monte font-bold text-white" : "text-monte hover:bg-durazno"
                     }`}
                   >

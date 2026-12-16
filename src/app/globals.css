@@ -88,6 +88,8 @@ html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   scroll-padding-top: 4.5rem;
+  /* El encabezado queda en la misma posición en páginas con y sin barra de desplazamiento. */
+  scrollbar-gutter: stable;
 }
 
 /* Altura real del encabezado: única fuente para el header y para vistas que ocupan "el resto" de la pantalla. */
@@ -98,11 +100,6 @@ html {
   :root {
     --alto-cabecera: 6rem;
   }
-}
-
-/* La portada usa más ancho; encabezado y pie la acompañan para quedar alineados. */
-body:has(main:not([style*="display: none"]) [data-portada]) {
-  --ancho-pagina: 1440px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

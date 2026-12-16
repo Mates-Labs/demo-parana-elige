@@ -7,7 +7,7 @@ export { formatearNumero } from "@/lib/visual";
 
 /** Contenedor de página: ancho máximo y márgenes laterales consistentes. */
 export function Contenedor({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mx-auto w-full max-w-[var(--ancho-pagina,1180px)] px-4 sm:px-6 lg:px-8 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8 ${className}`}>{children}</div>;
 }
 
 /** Estado vacío: qué pasa + qué hacer. */

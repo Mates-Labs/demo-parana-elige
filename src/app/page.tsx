@@ -35,7 +35,7 @@ export default async function Inicio() {
       <Contenedor className="pt-5 sm:pt-8">
         {/* Presentación a dos columnas: el texto fija el alto y la ilustración lo llena.
             En celular la ilustración es un sello al lado del título. */}
-        <div data-portada className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-5 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:gap-x-12">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-5 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:gap-x-12">
           <div>
             <p className="mb-4 hidden items-center gap-3 text-[0.875rem] font-bold tracking-[0.28em] text-monte sm:flex">
               <span>VOTÁ</span>
