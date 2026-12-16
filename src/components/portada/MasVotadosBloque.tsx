@@ -20,8 +20,12 @@ export function MasVotadosBloque({ datos, ids }: { datos: MasVotados; ids: Ids }
   const abierta = temporada.abierta;
   const [primero, ...resto] = items;
 
+  const cerradaSinVotos = !abierta && items.length === 0;
+
   const bajada = !abierta
-    ? `${temporada.nombre}: la votación está cerrada. Así quedó.`
+    ? cerradaSinVotos
+      ? `${temporada.nombre} cerró sin votos.`
+      : `${temporada.nombre}: la votación está cerrada. Así quedó.`
     : conPuestos
       ? `${totalVotos.toLocaleString("es-AR")} votos en ${temporada.nombre}. Se puede cambiar: el tuyo mueve la tabla.`
       : estado === "sin_votos"
@@ -36,6 +40,11 @@ export function MasVotadosBloque({ datos, ids }: { datos: MasVotados; ids: Ids }
             Los más votados de Paraná
           </h2>
           <p className="mt-2 max-w-[46ch] text-[0.9375rem] leading-snug text-white/75 sm:text-base">{bajada}</p>
+          {cerradaSinVotos && (
+            <Link href="/categorias" className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+              Ver las categorías
+            </Link>
+          )}
         </div>
 
         {items.length > 0 &&
@@ -129,11 +138,11 @@ function Primero({ item, ids, votable }: { item: LugarMasVotado; ids: Ids; votab
         </span>
         <span className="sr-only">: {lugar.nombre}</span>
       </Link>
-      <div className="flex items-end gap-3 px-2 pt-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col items-start gap-2 px-2 pt-3 sm:flex-row sm:items-end sm:gap-3">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <h3 className="text-[1.375rem] [overflow-wrap:anywhere] sm:text-[1.75rem]">
-            <Link href={`/lugar/${lugar.slug}`} className="-my-3 inline-block py-3 hover:underline">
-              {lugar.nombre}
+            <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
+              <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
             </Link>
           </h3>
           <p className="flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-white/75">
@@ -144,7 +153,7 @@ function Primero({ item, ids, votable }: { item: LugarMasVotado; ids: Ids; votab
           </p>
           <Credito lugar={lugar} className="text-white/60" />
         </div>
-        {votable && v.votar && <BotonVoto votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className="mb-1" />}
+        {votable && v.votar && <BotonVoto votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className="sm:mb-1" />}
       </div>
     </li>
   );
@@ -165,10 +174,12 @@ function Fila({ item, ids, votable, puesto = false }: { item: LugarMasVotado; id
       <Link href={`/lugar/${lugar.slug}`} tabIndex={-1} aria-hidden="true" className="relative size-14 shrink-0 overflow-hidden rounded-medio bg-durazno sm:size-16">
         <FotoLugar url={lugar.foto?.url ?? null} alt="" ilustracion={categoria.slug} sizes="64px" className="absolute inset-0 size-full" />
       </Link>
-      <div className="min-w-0 flex-1">
+      {/* En celular el botón va debajo del texto: el nombre usa todo el ancho libre. */}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
         <h4 className="text-[1.0625rem] leading-tight [overflow-wrap:anywhere]">
-          <Link href={`/lugar/${lugar.slug}`} className="-my-3 inline-block py-3 hover:underline">
-            {lugar.nombre}
+          <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
+            <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
           </Link>
         </h4>
         <p className="flex flex-wrap items-center gap-x-2 text-[0.875rem] text-white/75">
@@ -180,6 +191,7 @@ function Fila({ item, ids, votable, puesto = false }: { item: LugarMasVotado; id
         <Credito lugar={lugar} className="-mt-1 text-white/60" />
       </div>
       {votable && v.votar && <BotonVoto votado={v.votado} nombre={lugar.nombre} onClick={v.votar} />}
+      </div>
     </li>
   );
 }

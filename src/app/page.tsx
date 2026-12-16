@@ -32,7 +32,7 @@ export default async function Inicio() {
       <JsonLd datos={jsonLdSitio()} />
       <AvisoCuentaEliminada />
 
-      <Contenedor className={`grid gap-y-8 pt-5 sm:pt-10 lg:gap-x-12 ${masVotados ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : ""}`}>
+      <Contenedor className="grid gap-y-8 pt-5 sm:pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-12">
         {/* Presentación y categorías. En celular la ilustración es un sello al lado del título. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-2 gap-y-5 lg:sticky lg:top-6 lg:grid-cols-1 lg:self-start">
           <div>
@@ -45,8 +45,10 @@ export default async function Inicio() {
             </p>
             <h1 tabIndex={-1} className="relative w-fit outline-none font-titulo text-[3.25rem] leading-[0.9] font-extrabold tracking-[-0.045em] text-monte sm:text-[5.5rem] lg:text-[clamp(5rem,7.4vw,6.75rem)]">
               <span className="block">Paraná</span>
-              <span className="block">Elige</span>
-              <Rayitos className="absolute -right-14 bottom-1 hidden size-12 sm:block" />
+              <span className="relative block w-fit">
+                Elige
+                <Rayitos className="absolute bottom-1 left-full ml-1 hidden size-12 sm:block" />
+              </span>
             </h1>
             <p className="mt-3 max-w-[30ch] text-[1rem] leading-snug text-monte sm:mt-5 sm:text-[1.25rem]">
               Votá tus lugares favoritos de la ciudad.

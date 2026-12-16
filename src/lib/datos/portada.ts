@@ -154,7 +154,7 @@ export async function obtenerMasVotados(limite = 8): Promise<MasVotados | null> 
 
   const estado: EstadoMasVotados =
     totalVotos === 0 ? "sin_votos" : totalVotos < MINIMO_VOTOS || base.length < MINIMO_LUGARES ? "pocos_votos" : "con_votos";
-  const sugeridos = estado === "con_votos" ? [] : await leerSugeridos(categorias, new Set(items.map((i) => i.lugar.id)));
+  const sugeridos = estado === "con_votos" ? [] : await leerSugeridos(categorias, new Set(porLugar.keys()));
 
   return { estado, temporada: { nombre: temporada.nombre, abierta: temporada.abierta }, totalVotos, items, sugeridos };
 }

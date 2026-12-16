@@ -88,12 +88,17 @@ function Contenido({ voto, alCerrar }: { voto: VotoCompartible; alCerrar: () => 
     <div className="grid gap-x-7 gap-y-4 pt-1 sm:grid-cols-[auto_minmax(0,1fr)]">
       <p className="text-musgo sm:hidden">Tu voto ya cuenta. Subilo a tu historia e invitá a votar.</p>
 
-      <div className="mx-auto aspect-[9/16] h-[min(33dvh,22rem)] overflow-hidden rounded-medio bg-durazno shadow-flotante sm:row-span-2 sm:h-[26rem]">
+      {/* Con error no hay imagen: la caja deja el 9:16 para que el botón tenga aire. */}
+      <div
+        className={`mx-auto overflow-hidden rounded-medio bg-durazno sm:row-span-2 ${
+          imagen.estado === "error" ? "w-full py-6 sm:h-[26rem] sm:w-[14.625rem]" : "aspect-[9/16] h-[min(33dvh,22rem)] shadow-flotante sm:h-[26rem]"
+        }`}
+      >
         {lista ? (
           // eslint-disable-next-line @next/next/no-img-element -- blob local: no pasa por el optimizador
           <img src={lista.vista} alt={`Imagen para tu historia: voté por ${voto.lugarNombre} en ${voto.categoriaNombre}`} className="size-full object-cover foto-borde motion-safe:animate-[aparecer_240ms_var(--ease-salida)]" />
         ) : imagen.estado === "error" ? (
-          <div className="flex size-full flex-col items-center justify-center gap-3 px-3 text-center">
+          <div className="flex size-full flex-col items-center justify-center gap-3 px-5 text-center">
             <p role="alert" className="text-[0.875rem] font-bold text-monte">No pudimos armar la imagen.</p>
             <button type="button" onClick={imagen.reintentar} className={clasesBoton("monte", "medio")}>
               Probar de nuevo
