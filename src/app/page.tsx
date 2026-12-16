@@ -1,5 +1,5 @@
-// Portada: título compacto, categorías en la primera pantalla y "Los más votados de Paraná".
-// En escritorio el tablero va a la derecha; los rankings completos viven en /ranking/[slug].
+// Portada: título y categorías junto a la ilustración, y debajo "Los más votados de Paraná"
+// a todo el ancho. Los rankings completos viven en /ranking/[slug].
 
 import { ArrowRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
@@ -32,9 +32,10 @@ export default async function Inicio() {
       <JsonLd datos={jsonLdSitio()} />
       <AvisoCuentaEliminada />
 
-      <Contenedor className="grid gap-y-8 pt-5 sm:pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-12">
-        {/* Presentación y categorías. En celular la ilustración es un sello al lado del título. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-2 gap-y-5 lg:sticky lg:top-6 lg:grid-cols-1 lg:self-start">
+      <Contenedor className="pt-5 sm:pt-8">
+        {/* Presentación a dos columnas: el texto fija el alto y la ilustración lo llena.
+            En celular la ilustración es un sello al lado del título. */}
+        <div data-portada className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-5 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:gap-x-12">
           <div>
             <p className="mb-4 hidden items-center gap-3 text-[0.875rem] font-bold tracking-[0.28em] text-monte sm:flex">
               <span>VOTÁ</span>
@@ -43,7 +44,7 @@ export default async function Inicio() {
               <span className="text-lapacho" aria-hidden="true">&bull;</span>
               <span>COMPARTÍ</span>
             </p>
-            <h1 tabIndex={-1} className="relative w-fit outline-none font-titulo text-[3.25rem] leading-[0.9] font-extrabold tracking-[-0.045em] text-monte sm:text-[5.5rem] lg:text-[clamp(5rem,7.4vw,6.75rem)]">
+            <h1 tabIndex={-1} className="relative w-fit outline-none font-titulo text-[3.25rem] leading-[0.9] font-extrabold tracking-[-0.045em] text-monte sm:text-[5.5rem] lg:text-[clamp(5rem,6.6vw,6.25rem)]">
               <span className="block">Paraná</span>
               <span className="relative block w-fit">
                 Elige
@@ -55,9 +56,14 @@ export default async function Inicio() {
             </p>
           </div>
 
-          <IlustracionPuente className="h-auto w-[9.5rem] min-[390px]:w-[11rem] sm:w-[20rem] lg:order-last lg:w-full" />
+          <div className="lg:relative lg:row-span-2 lg:self-stretch">
+            <IlustracionPuente
+              preserveAspectRatio="xMaxYMid meet"
+              className="h-auto w-[9.5rem] min-[390px]:w-[11rem] sm:w-[20rem] lg:absolute lg:inset-0 lg:size-full"
+            />
+          </div>
 
-          <nav aria-label="Categorías" className="col-span-full">
+          <nav aria-label="Categorías" className="col-span-full lg:col-span-1 lg:col-start-1">
             <ul className="grid grid-cols-4 gap-2 sm:gap-3">
               {secciones.map((s) => (
                 <li key={s.slug}>
@@ -80,7 +86,7 @@ export default async function Inicio() {
           </nav>
         </div>
 
-        <div className="-mt-4 flex min-w-0 flex-col gap-8 lg:mt-0">
+        <div className="mt-4 flex min-w-0 flex-col gap-10 sm:mt-8 lg:gap-14">
           {masVotados && <MasVotadosBloque datos={masVotados} ids={ids} />}
 
           <Link

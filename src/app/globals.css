@@ -100,6 +100,11 @@ html {
   }
 }
 
+/* La portada usa más ancho; encabezado y pie la acompañan para quedar alineados. */
+body:has(main:not([style*="display: none"]) [data-portada]) {
+  --ancho-pagina: 1440px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
