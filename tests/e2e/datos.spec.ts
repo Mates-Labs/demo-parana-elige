@@ -10,8 +10,7 @@ test("ranking: lista lugares con puesto y botón de voto, datos estructurados y 
   await expect(page.getByRole("button", { name: /^Votar por / }).first()).toBeVisible();
   await expect(page.locator('a[href^="/lugar/"]').first()).toBeVisible();
   await sinScrollHorizontal(page);
-  const cantidad = await jsonLdValidos(page);
-  expect(cantidad).toBeGreaterThanOrEqual(2); // migas + lista
+  expect(await jsonLdValidos(page)).toEqual(expect.arrayContaining(["BreadcrumbList", "ItemList"]));
   expect(errores).toEqual([]);
 });
 
@@ -30,7 +29,7 @@ test("ficha de un lugar: título, datos estructurados y sin desborde", async ({ 
   expect(href).toMatch(/^\/lugar\/[a-z0-9-]+$/);
   const { errores } = await abrir(page, href as string);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await jsonLdValidos(page)).toBeGreaterThan(0);
+  expect(await jsonLdValidos(page)).not.toEqual([]);
   await sinScrollHorizontal(page);
   expect(errores).toEqual([]);
 });

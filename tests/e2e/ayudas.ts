@@ -22,15 +22,22 @@ export async function sinScrollHorizontal(page: Page): Promise<void> {
   expect(medidas.cuerpo, "ancho del cuerpo").toBeLessThanOrEqual(medidas.ventana);
 }
 
-/** Todos los <script type="application/ld+json"> son JSON válido con @context de schema.org. Devuelve cuántos hay. */
-export async function jsonLdValidos(page: Page): Promise<number> {
+/**
+ * Todos los <script type="application/ld+json"> son JSON válido con @context de schema.org. Devuelve el @type de
+ * cada objeto declarado (un mismo <script> puede traer un arreglo con varios, como en el ranking).
+ */
+export async function jsonLdValidos(page: Page): Promise<string[]> {
+  const tipos: string[] = [];
   const bloques = await page.locator('script[type="application/ld+json"]').evaluateAll((nodos) => nodos.map((n) => n.textContent ?? ""));
   for (const texto of bloques) {
     const datos: unknown = JSON.parse(texto);
     const lista = Array.isArray(datos) ? datos : [datos];
-    for (const d of lista) expect(d).toMatchObject({ "@context": "https://schema.org" });
+    for (const d of lista) {
+      expect(d).toMatchObject({ "@context": "https://schema.org" });
+      tipos.push(String((d as { "@type"?: unknown })["@type"]));
+    }
   }
-  return bloques.length;
+  return tipos;
 }
 
 export const RANKING = "/ranking/pizzerias";

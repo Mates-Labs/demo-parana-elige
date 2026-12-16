@@ -59,6 +59,9 @@ test.describe("con sesión", () => {
       await expect
         .poll(async () => (await sql.query("select count(*)::int as n from public.guardados where usuario_id = $1", [usuario.id])).rows[0].n)
         .toBe(1);
+      // La fila ya está en la base, pero la acción puede seguir en curso: mientras tanto el botón ignora los
+      // toques (aria-busy). Hay que esperar a que termine antes de quitarlo.
+      await expect(boton).not.toHaveAttribute("aria-busy", "true");
       await boton.click();
       await expect(boton).toHaveAttribute("aria-pressed", "false");
       await expect

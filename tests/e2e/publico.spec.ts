@@ -26,13 +26,7 @@ for (const { ruta, titulo } of PAGINAS) {
 
 test("el inicio declara datos estructurados válidos (sitio y organización)", async ({ page }) => {
   await abrir(page, "/");
-  expect(await jsonLdValidos(page)).toBeGreaterThan(0);
-  const tipos = await page.locator('script[type="application/ld+json"]').evaluateAll((nodos) =>
-    nodos.flatMap((n) => {
-      const d: unknown = JSON.parse(n.textContent ?? "null");
-      return (Array.isArray(d) ? d : [d]).map((x) => (x as { "@type"?: string })["@type"]);
-    }),
-  );
+  const tipos = await jsonLdValidos(page);
   expect(tipos).toEqual(expect.arrayContaining(["WebSite", "Organization"]));
 });
 
