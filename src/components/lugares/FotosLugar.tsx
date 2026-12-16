@@ -69,8 +69,12 @@ export function FotosLugar({
   const [indice, setIndice] = useState(0);
   // Foto que se ve ahora: queda la anterior hasta que la nueva termina de bajar.
   const [visible, setVisible] = useState(0);
+  // Foto que se veía antes: queda opaca debajo mientras la nueva aparece encima.
+  const [previa, setPrevia] = useState<number | null>(null);
   const [listas, setListas] = useState<ReadonlySet<number>>(new Set());
   const [fallan, setFallan] = useState<ReadonlySet<number>>(new Set());
+  // Las miniaturas fallan por su cuenta (otro tamaño, otro pedido): no afectan a la foto grande.
+  const [fallanMini, setFallanMini] = useState<ReadonlySet<number>>(new Set());
   // Fotos con imagen montada: la activa y sus vecinas; una vez montada queda (no se vuelve a pedir).
   const [montadas, setMontadas] = useState<ReadonlySet<number>>(() => new Set(total > 1 ? [0, 1, total - 1] : [0]));
   const [desborde, setDesborde] = useState({ izq: false, der: false });
@@ -79,7 +83,10 @@ export function FotosLugar({
 
   // Si la foto elegida ya bajó se muestra; si no, sigue la anterior hasta que baje.
   const mostrar = listas.has(indice) ? indice : visible;
-  if (mostrar !== visible) setVisible(mostrar);
+  if (mostrar !== visible) {
+    setPrevia(visible);
+    setVisible(mostrar);
+  }
 
   const ir = useCallback(
     (destino: number) => {
@@ -88,11 +95,9 @@ export function FotosLugar({
     [total],
   );
 
-  const marcarLista = (i: number, conError = false) => {
-    setListas((l) => (l.has(i) ? l : new Set(l).add(i)));
-    if (conError) marcarFalla(i);
-  };
-  const marcarFalla = (i: number) => setFallan((f) => (f.has(i) ? f : new Set(f).add(i)));
+  // next/image vuelve a disparar onLoad y onError de lo que terminó antes de hidratar.
+  const sumar = (i: number) => (s: ReadonlySet<number>) => (s.has(i) ? s : new Set(s).add(i));
+  const marcarLista = (i: number) => setListas(sumar(i));
 
   // Al cambiar de foto se montan la nueva y sus vecinas (con vuelta al principio y al final).
   const vecinas = [indice, (indice + 1) % total, (indice - 1 + total) % total];
@@ -120,7 +125,7 @@ export function FotosLugar({
     const ul = miniaturas.current;
     const btn = ul?.querySelectorAll("button")[indice];
     if (!ul || !btn) return;
-    const izq = btn.offsetLeft - ul.offsetLeft;
+    const izq = btn.offsetLeft; // relativo a la tira, que es `relative`
     const objetivo = izq - (ul.clientWidth - btn.offsetWidth) / 2;
     ul.scrollTo({ left: objetivo, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [indice]);
@@ -180,7 +185,7 @@ export function FotosLugar({
             <div
               key={f.id}
               aria-hidden={!activa || undefined}
-              className={`absolute inset-0 transition-opacity duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${activa ? "opacity-100" : "opacity-0"}`}
+              className={`absolute inset-0 bg-durazno ${activa || i === previa ? "opacity-100" : "opacity-0"} ${activa ? "z-[1]" : ""} ${activa && previa !== null ? "foto-aparece" : ""}`}
             >
               {fallan.has(i) ? (
                 <div role="img" aria-label={`${alt(f)} (sin foto)`} className="flex size-full items-center justify-center bg-durazno">
@@ -197,12 +202,11 @@ export function FotosLugar({
                     fill
                     sizes={SIZES}
                     priority={i === 0}
-                    ref={(el) => {
-                      // La foto pudo terminar de bajar antes de que la página se hidratara.
-                      if (el?.complete) queueMicrotask(() => marcarLista(i, el.naturalWidth === 0));
-                    }}
                     onLoad={() => marcarLista(i)}
-                    onError={() => marcarLista(i, true)}
+                    onError={() => {
+                      setFallan(sumar(i));
+                      marcarLista(i);
+                    }}
                     className={entera ? "object-contain" : "object-cover"}
                   />
                 </>
@@ -217,7 +221,7 @@ export function FotosLugar({
               type="button"
               onClick={() => ir(indice - 1)}
               aria-label="Foto anterior"
-              className="presionable absolute top-1/2 left-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-monte/65 text-white backdrop-blur-sm transition-colors hover:bg-monte/85"
+              className="presionable absolute top-1/2 left-2 z-[2] flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-monte/65 text-white backdrop-blur-sm transition-colors hover:bg-monte/85"
             >
               <ChevronLeft className="size-6" aria-hidden="true" />
             </button>
@@ -225,13 +229,13 @@ export function FotosLugar({
               type="button"
               onClick={() => ir(indice + 1)}
               aria-label="Foto siguiente"
-              className="presionable absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-monte/65 text-white backdrop-blur-sm transition-colors hover:bg-monte/85"
+              className="presionable absolute top-1/2 right-2 z-[2] flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-monte/65 text-white backdrop-blur-sm transition-colors hover:bg-monte/85"
             >
               <ChevronRight className="size-6" aria-hidden="true" />
             </button>
             <p
               aria-hidden="true"
-              className="absolute right-2 bottom-2 rounded-full bg-monte/65 px-2.5 py-1 text-[0.8125rem] leading-none font-medium text-white tabular-nums"
+              className="absolute right-2 bottom-2 z-[2] rounded-full bg-monte/65 px-2.5 py-1 text-[0.8125rem] leading-none font-medium text-white tabular-nums"
             >
               {indice + 1} / {total}
             </p>
@@ -250,7 +254,7 @@ export function FotosLugar({
             aria-label="Fotos del lugar"
             data-izq={desborde.izq || undefined}
             data-der={desborde.der || undefined}
-            className="miniaturas-tira relative mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="miniaturas-tira relative -mx-1 mt-1 flex scroll-px-10 gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {fotos.map((f, i) => (
               <li key={f.id} className="shrink-0">
@@ -261,12 +265,12 @@ export function FotosLugar({
                   aria-current={i === indice || undefined}
                   className="presionable relative block size-16 overflow-hidden rounded-medio ring-2 ring-transparent transition-shadow aria-[current=true]:ring-lapacho"
                 >
-                  {fallan.has(i) ? (
+                  {fallanMini.has(i) ? (
                     <span className="flex size-full items-center justify-center bg-durazno">
                       <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[70%] w-auto" />
                     </span>
                   ) : (
-                    <Image src={f.url} alt="" fill sizes="64px" onError={() => marcarFalla(i)} className="object-cover" />
+                    <Image src={f.url} alt="" fill sizes="64px" onError={() => setFallanMini(sumar(i))} className="object-cover" />
                   )}
                 </button>
               </li>
