@@ -18,7 +18,12 @@ export function MasVotadosBloque({ datos, ids }: { datos: MasVotados; ids: Ids }
   const { estado, temporada, totalVotos, items, sugeridos } = datos;
   const conPuestos = estado === "con_votos";
   const abierta = temporada.abierta;
-  const [primero, ...resto] = items;
+  const podio = items.slice(0, 3);
+  const resto = items.slice(3);
+  // La primera columna es más ancha; con uno o dos lugares la fila se reparte distinto.
+  const columnas =
+    podio.length === 1 ? "md:grid-cols-1" : podio.length === 2 ? "md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]" : "md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)]";
+  const Lista = conPuestos ? "ol" : "ul";
 
   const cerradaSinVotos = !abierta && items.length === 0;
 
@@ -30,41 +35,39 @@ export function MasVotadosBloque({ datos, ids }: { datos: MasVotados; ids: Ids }
       ? `${totalVotos.toLocaleString("es-AR")} votos en ${temporada.nombre}. Se puede cambiar: el tuyo mueve la tabla.`
       : estado === "sin_votos"
         ? "Todavía no votó nadie. El primer voto lo ponés vos."
-        : `Van ${totalVotos} ${totalVotos === 1 ? "voto" : "votos"}: todavía no alcanza para hablar de puestos. El tuyo puede decidir quién va primero.`;
+        : `${totalVotos === 1 ? "Va 1 voto" : `Van ${totalVotos} votos`}: todavía no alcanza para hablar de puestos. El tuyo puede decidir quién va primero.`;
 
   return (
-    <div className="flex flex-col gap-8">
-      <section aria-labelledby="mas-votados" className="rounded-grande bg-monte px-3 pt-5 pb-3 text-white sm:px-5 sm:pt-7 sm:pb-5">
-        <div className="px-2">
+    <div className="flex flex-col gap-10 lg:gap-14">
+      <section aria-labelledby="mas-votados" className="rounded-grande bg-hoja px-4 pt-5 pb-3 sm:px-6 sm:pt-7 sm:pb-6 lg:px-8">
+        <div className="lg:flex lg:items-end lg:justify-between lg:gap-8">
           <h2 id="mas-votados" className="text-[1.75rem] leading-[1.02] sm:text-[2.5rem]">
             Los más votados de Paraná
           </h2>
-          <p className="mt-2 max-w-[46ch] text-[0.9375rem] leading-snug text-white/75 sm:text-base">{bajada}</p>
-          {cerradaSinVotos && (
-            <Link href="/categorias" className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-              Ver las categorías
-            </Link>
-          )}
+          <p className="mt-2 max-w-[46ch] text-[0.9375rem] leading-snug text-musgo sm:text-base lg:mt-0 lg:text-right">{bajada}</p>
         </div>
+        {cerradaSinVotos && (
+          <Link href="/categorias" className="mt-1 inline-flex min-h-11 items-center font-bold text-lapacho-oscuro underline underline-offset-4">
+            Ver las categorías
+          </Link>
+        )}
 
-        {items.length > 0 &&
-          (conPuestos ? (
-            <ol className="mt-4">
-              <Primero item={primero} ids={ids} votable={abierta} />
-              {resto.map((i) => (
-                <Fila key={i.lugar.id} item={i} ids={ids} votable={abierta} puesto />
+        {items.length > 0 && (
+          <>
+            <Lista className={`mt-3 grid md:mt-6 md:gap-x-6 ${columnas}`}>
+              {podio.map((i, n) => (
+                <Destacado key={i.lugar.id} item={i} ids={ids} votable={abierta} puesto={conPuestos} primero={n === 0} solo={podio.length === 1} />
               ))}
-            </ol>
-          ) : (
-            <>
-              <h3 className="mt-5 px-2 text-[1rem] text-lapacho">Ya tienen votos</h3>
-              <ul className="mt-1">
-                {items.map((i) => (
-                  <Fila key={i.lugar.id} item={i} ids={ids} votable={abierta} />
+            </Lista>
+            {resto.length > 0 && (
+              <Lista {...(conPuestos ? { start: 4 } : {})} className="grid md:mt-6 lg:grid-cols-2 lg:gap-x-6">
+                {resto.map((i) => (
+                  <Fila key={i.lugar.id} item={i} ids={ids} votable={abierta} puesto={conPuestos} />
                 ))}
-              </ul>
-            </>
-          ))}
+              </Lista>
+            )}
+          </>
+        )}
       </section>
 
       {abierta && sugeridos.length > 0 && <Sugeridos lista={sugeridos} ids={ids} />}
@@ -119,52 +122,95 @@ function EnlaceCategoria({ categoria, className }: { categoria: CategoriaBreve; 
   );
 }
 
-function Primero({ item, ids, votable }: { item: LugarMasVotado; ids: Ids; votable: boolean }) {
+/** Los tres primeros: en celular son filas; desde tablet, columnas con la foto arriba. */
+function Destacado({
+  item,
+  ids,
+  votable,
+  puesto,
+  primero,
+  solo,
+}: {
+  item: LugarMasVotado;
+  ids: Ids;
+  votable: boolean;
+  puesto: boolean;
+  primero: boolean;
+  solo: boolean;
+}) {
   const { lugar, categoria } = item;
   const v = useVotoLugar(lugar, categoria, ids, item.votosEnCategoria);
+  const total = item.votos + v.diferencia;
+  // Con puestos, el primero también se destaca en celular: foto grande arriba.
+  const grande = puesto && primero;
   return (
-    <li className="mb-2">
-      <Link href={`/lugar/${lugar.slug}`} className="group relative block aspect-[16/10] overflow-hidden rounded-tarjeta bg-durazno">
-        <FotoLugar
-          url={lugar.foto?.url ?? null}
-          alt={lugar.foto?.textoAlt ?? lugar.nombre}
-          ilustracion={categoria.slug}
-          sizes="(min-width: 1024px) 620px, 100vw"
-          className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-        />
-        <span className="num absolute bottom-0 left-0 rounded-tr-tarjeta bg-monte pt-2 pr-4 font-titulo text-[4.5rem] leading-[0.85] font-extrabold text-lapacho sm:text-[6rem]">
-          <span className="sr-only">Puesto </span>
+    <li
+      className={`relative flex min-w-0 gap-3 py-3 md:py-0 ${primero ? "" : "border-t border-linea md:border-0"} ${
+        grande ? "flex-col" : puesto && !primero ? "max-md:items-center" : ""
+      } ${
+        // Desde tablet las columnas comparten las filas (foto, nombre, votos, crédito, botón):
+        // así quedan a la misma altura aunque un nombre ocupe dos líneas.
+        solo ? "md:flex-row md:items-center md:gap-6" : "md:row-span-5 md:grid md:grid-cols-[minmax(0,1fr)] md:grid-rows-subgrid md:gap-y-0"
+      }`}
+    >
+      {/* En celular el segundo y el tercero llevan el número al costado, como el resto de la tabla. */}
+      {puesto && !primero && (
+        <span aria-hidden="true" className="num w-7 shrink-0 self-center text-center font-titulo text-[1.75rem] leading-none font-extrabold text-lapacho md:hidden">
           {item.puesto}
         </span>
-        <span className="sr-only">: {lugar.nombre}</span>
+      )}
+      <Link
+        href={`/lugar/${lugar.slug}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        className={`group relative block shrink-0 overflow-hidden bg-durazno md:h-[10rem] md:rounded-tarjeta lg:h-[11.5rem] ${solo ? "md:w-1/2" : "md:w-full"} ${
+          grande ? "aspect-[16/10] w-full rounded-tarjeta md:aspect-auto" : "size-16 rounded-medio"
+        }`}
+      >
+        <FotoLugar
+          url={lugar.foto?.url ?? null}
+          alt=""
+          ilustracion={categoria.slug}
+          sizes={grande || primero ? "(min-width: 768px) 540px, 100vw" : "(min-width: 768px) 420px, 64px"}
+          className="absolute inset-0 size-full foto-borde transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+        />
+        {puesto && (
+          <span
+            className={`num absolute bottom-0 left-0 rounded-tr-tarjeta bg-hoja pt-2 pr-4 font-titulo leading-[0.8] font-extrabold text-lapacho ${
+              grande ? "block text-[4.5rem]" : "hidden md:block md:text-[3.5rem]"
+            } ${primero ? "lg:text-[5.5rem]" : "lg:text-[4rem]"}`}
+          >
+            {item.puesto}
+          </span>
+        )}
       </Link>
-      <div className="flex flex-col items-start gap-2 px-2 pt-3 sm:flex-row sm:items-end sm:gap-3">
-        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h3 className="text-[1.375rem] [overflow-wrap:anywhere] sm:text-[1.75rem]">
-            <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
-              <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
-            </Link>
-          </h3>
-          <p className="flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-white/75">
-            <EnlaceCategoria categoria={categoria} className="text-white" />
-            <span>
-              <Contador valor={item.votos + v.diferencia} /> {item.votos + v.diferencia === 1 ? "voto" : "votos"}
-            </span>
-          </p>
-          <Credito lugar={lugar} className="text-white/60" />
-        </div>
-        {votable && v.votar && <BotonVoto votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className="sm:mb-1" />}
+      {puesto && <span className="sr-only">Puesto {item.puesto}</span>}
+      <div className={`flex min-w-0 flex-1 flex-col items-start ${solo ? "" : "md:contents"}`}>
+        <h3 className={`w-full leading-tight ${solo ? "" : "md:row-start-2 md:mt-3"} [overflow-wrap:anywhere] ${primero ? "text-[1.0625rem] md:text-[1.375rem] lg:text-[1.75rem]" : "text-[1.0625rem] lg:text-[1.25rem]"} ${grande ? "text-[1.375rem]" : ""}`}>
+          <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
+            <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
+          </Link>
+        </h3>
+        <p className={`flex flex-wrap items-center gap-x-3 text-[0.9375rem] text-musgo ${solo ? "" : "md:row-start-3"}`}>
+          <EnlaceCategoria categoria={categoria} className="text-monte" />
+          <span className="whitespace-nowrap">
+            <Contador valor={total} /> {total === 1 ? "voto" : "votos"}
+          </span>
+        </p>
+        <Credito lugar={lugar} className={`-mt-1 mb-2 text-musgo ${solo ? "" : "md:row-start-4"}`} />
+        {votable && v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className={`mt-auto ${solo ? "" : "md:row-start-5 md:justify-self-start"}`} />}
       </div>
     </li>
   );
 }
 
-function Fila({ item, ids, votable, puesto = false }: { item: LugarMasVotado; ids: Ids; votable: boolean; puesto?: boolean }) {
+/** Del cuarto en adelante: fila compacta. */
+function Fila({ item, ids, votable, puesto }: { item: LugarMasVotado; ids: Ids; votable: boolean; puesto: boolean }) {
   const { lugar, categoria } = item;
   const v = useVotoLugar(lugar, categoria, ids, item.votosEnCategoria);
   const total = item.votos + v.diferencia;
   return (
-    <li className="flex items-center gap-3 border-t border-white/12 px-2 py-2.5">
+    <li className="flex items-center gap-3 border-t border-linea py-2.5">
       {puesto && (
         <span className="num w-7 shrink-0 text-center font-titulo text-[1.75rem] leading-none font-extrabold text-lapacho">
           <span className="sr-only">Puesto </span>
@@ -176,27 +222,27 @@ function Fila({ item, ids, votable, puesto = false }: { item: LugarMasVotado; id
       </Link>
       {/* En celular el botón va debajo del texto: el nombre usa todo el ancho libre. */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-        <h4 className="text-[1.0625rem] leading-tight [overflow-wrap:anywhere]">
-          <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
-            <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
-          </Link>
-        </h4>
-        <p className="flex flex-wrap items-center gap-x-2 text-[0.875rem] text-white/75">
-          <EnlaceCategoria categoria={categoria} className="text-white" />
-          <span className="whitespace-nowrap">
-            <Contador valor={total} /> {total === 1 ? "voto" : "votos"}
-          </span>
-        </p>
-        <Credito lugar={lugar} className="-mt-1 text-white/60" />
-      </div>
-      {votable && v.votar && <BotonVoto votado={v.votado} nombre={lugar.nombre} onClick={v.votar} />}
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+          <h3 className="text-[1.0625rem] leading-tight [overflow-wrap:anywhere]">
+            <Link href={`/lugar/${lugar.slug}`} className="-my-3 block py-3 hover:underline">
+              <span className="line-clamp-3 sm:line-clamp-2">{lugar.nombre}</span>
+            </Link>
+          </h3>
+          <p className="flex flex-wrap items-center gap-x-2 text-[0.875rem] text-musgo">
+            <EnlaceCategoria categoria={categoria} className="text-monte" />
+            <span className="whitespace-nowrap">
+              <Contador valor={total} /> {total === 1 ? "voto" : "votos"}
+            </span>
+          </p>
+          <Credito lugar={lugar} className="-mt-1 text-musgo" />
+        </div>
+        {votable && v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} />}
       </div>
     </li>
   );
 }
 
-/** Mosaico de lugares con foto y sin votos: el primero a todo el ancho; si sobra uno al final, también. */
+/** Grilla pareja de lugares con foto y sin votos: mismas proporciones, mismo alto. */
 function Sugeridos({ lista, ids }: { lista: LugarSugerido[]; ids: Ids }) {
   return (
     <section aria-labelledby="estrena">
@@ -204,42 +250,46 @@ function Sugeridos({ lista, ids }: { lista: LugarSugerido[]; ids: Ids }) {
         Estrená el ranking
       </h2>
       <p className="mt-1 text-musgo">Estos todavía esperan su primer voto.</p>
-      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5">
-        {lista.map((s, i) => (
-          <Sugerido key={s.lugar.id} sugerido={s} ids={ids} ancho={i === 0 || (i === lista.length - 1 && i % 2 === 1)} />
+      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-6">
+        {lista.map((s) => (
+          <Sugerido key={s.lugar.id} sugerido={s} ids={ids} />
         ))}
       </ul>
     </section>
   );
 }
 
-function Sugerido({ sugerido, ids, ancho }: { sugerido: LugarSugerido; ids: Ids; ancho: boolean }) {
+function Sugerido({ sugerido, ids }: { sugerido: LugarSugerido; ids: Ids }) {
   const { lugar, categoria } = sugerido;
   const v = useVotoLugar(lugar, categoria, ids, 0);
   return (
-    <li className={`flex min-w-0 flex-col items-start ${ancho ? "col-span-2" : ""}`}>
+    <li className="flex min-w-0 flex-col">
       <Link
         href={`/lugar/${lugar.slug}`}
         tabIndex={-1}
         aria-hidden="true"
-        className={`group relative block w-full overflow-hidden rounded-tarjeta bg-durazno ${ancho ? "aspect-[16/9]" : "aspect-[4/5] sm:aspect-[4/3]"}`}
+        className="group relative block aspect-[4/3] w-full overflow-hidden rounded-tarjeta bg-durazno lg:aspect-auto lg:h-[15rem] xl:h-[17rem]"
       >
         <FotoLugar
           url={lugar.foto?.url ?? null}
           alt=""
           ilustracion={categoria.slug}
-          sizes={ancho ? "(min-width: 1024px) 620px, 100vw" : "(min-width: 1024px) 300px, 50vw"}
-          className="absolute inset-0 foto-borde transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          sizes="(min-width: 1024px) 460px, 50vw"
+          className="absolute inset-0 size-full foto-borde transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
       </Link>
       <Credito lugar={lugar} className="mt-1 text-musgo" />
-      <h3 className={`mt-1.5 leading-tight [overflow-wrap:anywhere] ${ancho ? "text-[1.375rem] sm:text-[1.625rem]" : "text-[1.0625rem]"}`}>
-        <Link href={`/lugar/${lugar.slug}`} className="-my-3 inline-block py-3 hover:underline">
-          {lugar.nombre}
-        </Link>
-      </h3>
-      <EnlaceCategoria categoria={categoria} className="text-[0.875rem] text-musgo" />
-      {v.votar && <BotonVoto votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className="mt-auto" />}
+      <div className="mt-1.5 flex flex-1 flex-col items-start sm:flex-row sm:gap-3">
+        <div className="w-full min-w-0 sm:flex-1">
+          <h3 className="text-[1.0625rem] leading-tight [overflow-wrap:anywhere] lg:text-[1.25rem]">
+            <Link href={`/lugar/${lugar.slug}`} className="-my-3 inline-block py-3 hover:underline">
+              {lugar.nombre}
+            </Link>
+          </h3>
+          <EnlaceCategoria categoria={categoria} className="text-[0.875rem] text-musgo" />
+        </div>
+        {v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className="mt-auto sm:mt-0" />}
+      </div>
     </li>
   );
 }

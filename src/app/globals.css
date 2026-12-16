@@ -88,6 +88,8 @@ html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   scroll-padding-top: 4.5rem;
+  /* El encabezado queda en la misma posición en páginas con y sin barra de desplazamiento. */
+  scrollbar-gutter: stable;
 }
 
 /* Altura real del encabezado: única fuente para el header y para vistas que ocupan "el resto" de la pantalla. */
