@@ -433,3 +433,29 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+/* Galería: la foto nueva aparece sobre la anterior, que sigue opaca */
+.foto-aparece {
+  animation: foto-aparece 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .foto-aparece {
+    animation: none;
+  }
+}
+@keyframes foto-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tira de miniaturas sin barra de scroll: un fundido en el borde avisa que hay más fotos hacia ese lado. */
+.miniaturas-tira[data-der] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.miniaturas-tira[data-izq] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+.miniaturas-tira[data-izq][data-der] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}

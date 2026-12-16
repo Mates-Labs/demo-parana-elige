@@ -133,7 +133,7 @@ async function ContenidoLugar({ params }: { params: PageProps<"/lugar/[slug]">["
 
         <div className="mt-2 grid gap-6 lg:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
           {/* Foto */}
-          <div className="lg:sticky lg:top-6 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
             <FotosLugar
               lugarId={lugar.id}
               nombre={lugar.nombre}
