@@ -1,6 +1,6 @@
 # Reel de Paraná Elige (Remotion)
 
-Reel vertical de 33 s (1080×1920, 30 fps): "¿Cansado de no saber a dónde ir en Paraná?".
+Reel vertical de 33 s (1080×1920, 30 fps): "¿Cansado de no saber a dónde ir en Paraná?". El guion completo está en [GUION.md](GUION.md).
 
 ## Escenas
 
