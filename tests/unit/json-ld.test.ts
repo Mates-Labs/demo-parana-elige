@@ -30,7 +30,7 @@ describe("datos estructurados del sitio", () => {
   it("el sitio declara WebSite y Organization con URLs absolutas del dominio", () => {
     const [sitio, org] = jsonLdSitio();
     expect(sitio).toMatchObject({ "@type": "WebSite", url: `${URL_SITIO}/` });
-    expect(org).toMatchObject({ "@type": "Organization", logo: `${URL_SITIO}/icons/icon-512.png` });
+    expect(org).toMatchObject({ "@type": "Organization", logo: `${URL_SITIO}/icons/icon-512.png`, areaServed: { name: "Paraná, Entre Ríos, Argentina" } });
   });
   it("las migas y las listas numeran desde 1 en el orden recibido", () => {
     const migas = jsonLdMigas([{ nombre: "Inicio", ruta: "/" }, { nombre: "Pizzerías", ruta: "/ranking/pizzerias" }]) as { itemListElement: { position: number; item: string }[] };

@@ -14,7 +14,53 @@ if (process.env.VERCEL_ENV === "production") {
   }
 }
 
+// Origen de los mosaicos del mapa (por defecto OpenStreetMap; configurable en NEXT_PUBLIC_MAPA_TILES_URL).
+const origenTiles = (() => {
+  const plantilla = process.env.NEXT_PUBLIC_MAPA_TILES_URL;
+  if (!plantilla) return null;
+  try {
+    return new URL(plantilla.replace("{s}", "a")).origin;
+  } catch {
+    return null;
+  }
+})();
+
+// Content-Security-Policy en modo "solo reporte": el navegador avisa en consola lo que bloquearía,
+// pero no bloquea nada. Cuando no queden avisos en producción se puede pasar a Content-Security-Policy.
+const origenSupabaseHttp = urlSupabase ? urlSupabase.origin : null;
+const origenSupabaseWs = urlSupabase ? `${urlSupabase.protocol === "https:" ? "wss" : "ws"}://${urlSupabase.host}` : null;
+const csp = [
+  "default-src 'self'",
+  // Next inyecta scripts en línea (hidratación); 'unsafe-eval' solo lo pide el modo desarrollo (React Refresh).
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com`,
+  "style-src 'self' 'unsafe-inline'",
+  [
+    "img-src 'self' data: blob:",
+    "https://*.supabase.co",
+    origenSupabaseHttp,
+    "https://upload.wikimedia.org",
+    "https://lh3.googleusercontent.com",
+    "https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+    origenTiles,
+  ]
+    .filter(Boolean)
+    .join(" "),
+  "font-src 'self' data:",
+  ["connect-src 'self'", "https://*.supabase.co", "wss://*.supabase.co", origenSupabaseHttp, origenSupabaseWs, "https://va.vercel-scripts.com", "https://vitals.vercel-insights.com", "https://*.vercel-insights.com"]
+    .filter(Boolean)
+    .join(" "),
+  "frame-src https://accounts.google.com",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
+  // No anunciar el framework en cada respuesta.
+  poweredByHeader: false,
   // Cache Components + Partial Prefetching: las partes públicas se sirven desde
   // caché (rápido aunque entre mucha gente) y lo de la sesión llega en streaming.
   cacheComponents: true,
@@ -32,6 +78,17 @@ const nextConfig: NextConfig = {
   async headers() {
     // Los archivos de /public no llevan hash en el nombre: sin esto el navegador los revalida en cada visita.
     return [
+      {
+        // Cabeceras de seguridad de todo el sitio. El CSP va en modo solo-reporte (no bloquea).
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
+          { key: "Content-Security-Policy-Report-Only", value: csp },
+        ],
+      },
       {
         // Fotos de licencia libre ya procesadas (scripts/procesar-fotos.mjs): si una cambia, se publica con otro nombre.
         source: "/fotos/:path*",

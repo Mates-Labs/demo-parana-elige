@@ -12,6 +12,9 @@ import { URL_SITIO } from "@/lib/seo";
 
 const MAX_URLS = 50_000;
 
+// Última revisión de contenido de las páginas estáticas: actualizar al cambiar su texto.
+const FECHA_RUTAS_FIJAS = new Date("2026-12-01");
+
 const RUTAS_FIJAS: { ruta: string; prioridad: number; frecuencia: NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]> }[] = [
   { ruta: "/", prioridad: 1, frecuencia: "daily" },
   { ruta: "/categorias", prioridad: 0.8, frecuencia: "weekly" },
@@ -33,6 +36,7 @@ function fecha(valor: string | null): Date | undefined {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fijas: MetadataRoute.Sitemap = RUTAS_FIJAS.map((r) => ({
     url: `${URL_SITIO}${r.ruta}`,
+    lastModified: FECHA_RUTAS_FIJAS,
     changeFrequency: r.frecuencia,
     priority: r.prioridad,
   }));
