@@ -1,6 +1,7 @@
 // Datos estructurados (schema.org, JSON-LD) del sitio, los rankings y las migas de pan.
 // Solo datos propios y reales: nada de calificaciones (aggregateRating) ni reseñas de terceros.
-// Sin SearchAction a propósito: la búsqueda es un desplegable sin página de resultados con URL propia.
+// Sin SearchAction a propósito: la búsqueda es un desplegable sin página de resultados con URL propia
+// (un SearchAction exige un urlTemplate navegable; no se inventa uno).
 
 import { NOMBRE_SITIO, URL_SITIO } from "@/lib/seo";
 
@@ -25,6 +26,7 @@ export function jsonLdSitio(): Record<string, unknown>[] {
       name: NOMBRE_SITIO,
       url: `${URL_SITIO}/`,
       logo: `${URL_SITIO}/icons/icon-512.png`,
+      areaServed: { "@type": "AdministrativeArea", name: "Paraná, Entre Ríos, Argentina" },
     },
   ];
 }

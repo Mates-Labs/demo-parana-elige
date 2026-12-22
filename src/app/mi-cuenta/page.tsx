@@ -43,7 +43,7 @@ function EsqueletoCuenta() {
   return (
     <main className="flex-1 pb-16" aria-busy="true" aria-label="Cargando tu cuenta">
       <Contenedor className="max-w-[720px] pt-8">
-        <div className="esqueleto h-9 w-64 rounded-chico" />
+        <h1 className="text-[1.75rem] sm:text-[2.25rem]">Mis votos y propuestas</h1>
         <div className="esqueleto mt-6 h-40 rounded-tarjeta" />
       </Contenedor>
     </main>

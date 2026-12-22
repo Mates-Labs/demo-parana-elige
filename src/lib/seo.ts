@@ -14,8 +14,10 @@ export const NOMBRE_SITIO = "Paraná Elige";
 
 /** Imagen para compartir cuando la página no tiene una propia. */
 export const IMAGEN_POR_DEFECTO = {
-  url: "/fotos/commons/hero-atardecer-costanera.webp",
+  url: "/fotos/commons/og-1200x630.jpg",
   alt: "Atardecer sobre el río Paraná desde la costanera",
+  ancho: 1200,
+  alto: 630,
 } as const;
 
 /** Imagen para compartir: URL (absoluta o relativa al sitio), texto alternativo y medidas opcionales. */
