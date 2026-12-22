@@ -67,14 +67,6 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // La imagen para historias lee la foto del lugar de public/ en el servidor.
   outputFileTracingIncludes: { "/api/historia/*": ["./public/fotos/**/*"] },
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
   async headers() {
     // Los archivos de /public no llevan hash en el nombre: sin esto el navegador los revalida en cada visita.
     return [
