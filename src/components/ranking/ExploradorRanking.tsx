@@ -9,10 +9,12 @@
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { ChevronRight, Plus, Search, Share2, ThumbsUp, TrendingUp, X } from "lucide-react";
 import { BotonCompartir } from "@/components/compartir/BotonCompartir";
-import { FotoLugar } from "@/components/ui/FotoLugar";
+import { CreditosFotos } from "@/components/ui/CreditosFotos";
+import { FotoPortada, useFotoPortada } from "@/components/portada/FotoPortada";
+import Image from "next/image";
+import { fotoDePortada, rutaFotoPortada } from "@/lib/fotos-portada";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { BotonQuieroIr } from "@/components/lugares/BotonQuieroIr";
 import { ChipAbierto, estaAbiertoAhora } from "@/components/lugares/EstadoAbierto";
 import { FiltroAbiertoAhora, useResumenAbiertos } from "@/components/lugares/FiltroAbiertoAhora";
@@ -107,11 +109,13 @@ export function ExploradorRanking({
   const votado = miVoto ? puestos.find((p) => p.lugar.id === miVoto.lugarId)?.lugar : undefined;
   const votadoNombre = votado?.nombre ?? null;
 
+  const fotoCategoria = fotoDePortada(categoria.slug, categoria.seccion_slug);
+
   return (
     <div className="grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0">
         {/* Título del ranking */}
-        <header className="flex items-center justify-between gap-4 pt-5 sm:pt-8">
+        <header className="flex flex-col gap-4 pt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-8">
           <div className="min-w-0">
             <h1 className="text-[1.75rem] leading-[1.05] sm:text-[2.5rem]">{categoria.titulo}</h1>
             <p className="mt-2 text-[0.9375rem] text-musgo sm:text-base">
@@ -141,8 +145,9 @@ export function ExploradorRanking({
               )}
             </div>
           </div>
-          <div className="hidden shrink-0 rounded-[1.5rem] bg-durazno px-4 py-3 sm:block">
-            <IlustracionSeccion slug={categoria.slug} seccion={categoria.seccion_slug} className="h-20 w-auto" />
+          {/* En escritorio "Va primero" ya muestra una foto al costado: no se repite. */}
+          <div className={`relative order-first h-28 w-full shrink-0 overflow-hidden rounded-[1.5rem] bg-durazno sm:order-none sm:w-44 ${lider ? "lg:hidden" : ""}`}>
+            <Image src={rutaFotoPortada(fotoCategoria)} alt="" fill sizes="(min-width: 640px) 176px, 100vw" style={{ objectPosition: fotoCategoria.encuadre }} className="foto-borde rounded-[1.5rem] object-cover" />
           </div>
         </header>
 
@@ -294,34 +299,15 @@ export function ExploradorRanking({
             <ChevronRight className="size-4 text-musgo" aria-hidden="true" />
           </button>
         )}
+
+        {/* Con foto propia del primero, en escritorio no se ve la de categoría. */}
+        <CreditosFotos className={`mt-8 ${lider?.lugar.foto?.url ? "lg:hidden" : ""}`} fotos={[fotoCategoria]} />
       </div>
 
       {/* Costado (escritorio) */}
       <aside className="hidden lg:block">
         <div className="sticky top-24 mt-8 flex flex-col gap-3">
-          {lider && (
-            <Link href={`/lugar/${lider.lugar.slug}`} className="group overflow-hidden rounded-tarjeta border border-linea bg-hoja">
-              <div className="relative aspect-[16/10] overflow-hidden bg-durazno">
-                <FotoLugar
-                  url={lider.lugar.foto?.url ?? null}
-                  alt={lider.lugar.foto?.textoAlt ?? lider.lugar.nombre}
-                  ilustracion={categoria.slug}
-                  seccion={categoria.seccion_slug}
-                  sizes="304px"
-                  className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="px-5 py-4">
-                <p className="text-[0.875rem] text-musgo">Va primero</p>
-                <p className="font-titulo text-[1.25rem] font-semibold">{lider.lugar.nombre}</p>
-                {lider.lugar.foto?.autor && (
-                  <p className="mt-1 text-[0.75rem] text-musgo">
-                    Foto: {lider.lugar.foto.autor}, {lider.lugar.foto.licencia}
-                  </p>
-                )}
-              </div>
-            </Link>
-          )}
+          {lider && <TarjetaLider key={lider.lugar.id} lugar={lider.lugar} categoria={categoria.slug} seccion={categoria.seccion_slug} />}
           <div className="rounded-tarjeta border border-linea bg-hoja p-5">
             <h2 className="text-[1.0625rem]">Tu voto en {categoria.nombre}</h2>
             {miVoto && votadoNombre ? (
@@ -366,6 +352,38 @@ export function ExploradorRanking({
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Quién va primero (costado, escritorio). */
+function TarjetaLider({ lugar, categoria, seccion }: { lugar: PuestoVivo["lugar"]; categoria: string; seccion: string }) {
+  const foto = useFotoPortada(lugar.foto?.url, categoria, seccion);
+  return (
+    <Link href={`/lugar/${lugar.slug}`} className="group overflow-hidden rounded-tarjeta border border-linea bg-hoja">
+      <div className="relative aspect-[16/10] overflow-hidden bg-durazno">
+        <FotoPortada
+          foto={foto}
+          alt={foto.ilustrativa ? "" : (lugar.foto?.textoAlt ?? lugar.nombre)}
+          sizes="304px"
+          className="transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+        />
+      </div>
+      <div className="px-5 py-4">
+        <p className="text-[0.875rem] text-musgo">Va primero</p>
+        <p className="font-titulo text-[1.25rem] font-semibold">{lugar.nombre}</p>
+        {foto.ilustrativa ? (
+          <p className="mt-1 text-[0.8125rem] text-musgo">
+            Foto ilustrativa{foto.reemplazo ? `: ${foto.reemplazo.autor}, ${foto.reemplazo.licencia}` : ""}
+          </p>
+        ) : (
+          lugar.foto?.autor && (
+            <p className="mt-1 text-[0.75rem] text-musgo">
+              Foto: {lugar.foto.autor}, {lugar.foto.licencia}
+            </p>
+          )
+        )}
+      </div>
+    </Link>
   );
 }
 

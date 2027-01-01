@@ -1,5 +1,5 @@
-// Fotos de la portada (Wikimedia Commons), con autor y licencia para el crédito al pie.
-// Se usan en la foto grande, en las cuatro secciones y como foto ilustrativa de los lugares
+// Fotos de secciones y categorías (Wikimedia Commons), con autor y licencia para el crédito.
+// Se usan en la portada, en categorías y rankings y como foto ilustrativa de los lugares
 // que todavía no tienen foto propia. Los .webp salen de scripts/procesar-fotos.mjs.
 
 export type FotoPortadaDatos = {
@@ -100,11 +100,12 @@ const FOTOS = {
     encuadre: "50% 35%",
   },
   teatro: {
-    archivo: "teatro-3-de-febrero",
-    descripcion: "Fachada del Teatro 3 de Febrero",
-    autor: "Lutetios",
+    archivo: "teatro-3-de-febrero-sala",
+    descripcion: "Sala del Teatro 3 de Febrero",
+    autor: "Mauriciocaminos",
     licencia: "CC BY-SA 3.0",
-    fuente: commons("Teatro_%223_de_Febrero%22_de_Paran%C3%A1-b.JPG"),
+    fuente: commons("Teatro_3_de_Febrero_-_Parana_Entre_Rios_Argentina_-_Foto_22.jpg"),
+    encuadre: "50% 45%",
   },
   playa: {
     archivo: "playa-sombrillas",
@@ -178,8 +179,9 @@ const POR_SLUG: Record<string, FotoPortadaDatos> = {
   "para-una-cita": FOTOS.muelle,
 };
 
-export function fotoDePortada(slug: string): FotoPortadaDatos {
-  return POR_SLUG[slug] ?? FOTOS.costanera;
+/** `seccion` es el respaldo de una categoría que todavía no tiene foto asignada. */
+export function fotoDePortada(slug: string, seccion?: string): FotoPortadaDatos {
+  return POR_SLUG[slug] ?? (seccion ? POR_SLUG[seccion] : undefined) ?? FOTOS.costanera;
 }
 
 /**
@@ -192,7 +194,7 @@ export function fotosAcreditadas(
   lugares: { lugar: { foto?: { url?: string | null } | null }; categoria: { slug: string } }[],
 ): FotoPortadaDatos[] {
   const ilustrativas = lugares.filter((i) => !i.lugar.foto?.url).map((i) => fotoDePortada(i.categoria.slug));
-  return [...new Set([FOTO_HERO, ...secciones.map(fotoDePortada), ...ilustrativas])];
+  return [...new Set([FOTO_HERO, ...secciones.map((s) => fotoDePortada(s)), ...ilustrativas])];
 }
 
 export const rutaFotoPortada = (foto: FotoPortadaDatos) => `/fotos/commons/${foto.archivo}.webp`;

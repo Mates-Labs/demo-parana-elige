@@ -8,9 +8,10 @@
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
-import { FotoLugar } from "@/components/ui/FotoLugar";
+import { FotoPortada, useFotoPortada } from "@/components/portada/FotoPortada";
+import { CreditosFotos } from "@/components/ui/CreditosFotos";
 import { creditoDeFoto } from "@/lib/creditos-fotos";
+import { fotoDePortada, rutaFotoPortada } from "@/lib/fotos-portada";
 import { BotonDenunciar } from "./DenunciarContenido";
 import { BotonSubirFoto } from "./SubirFoto";
 import type { Foto } from "@/lib/tipos";
@@ -80,6 +81,9 @@ export function FotosLugar({
   const [desborde, setDesborde] = useState({ izq: false, der: false });
   const miniaturas = useRef<HTMLUListElement>(null);
   const toque = useRef<{ x: number; y: number } | null>(null);
+  // Respaldo cuando el lugar no tiene foto o la suya no carga.
+  const ilustrativa = fotoDePortada(ilustracion, seccion);
+  const sinFoto = useFotoPortada(null, ilustracion, seccion);
 
   // Si la foto elegida ya bajó se muestra; si no, sigue la anterior hasta que baje.
   const mostrar = listas.has(indice) ? indice : visible;
@@ -134,9 +138,12 @@ export function FotosLugar({
     return (
       <figure className="min-w-0">
         <div className="relative aspect-[4/3] overflow-hidden rounded-tarjeta bg-durazno foto-borde">
-          <FotoLugar url={null} alt={nombre} ilustracion={ilustracion} seccion={seccion} sizes={SIZES} className="absolute inset-0" />
+          <FotoPortada foto={sinFoto} alt={`Foto ilustrativa: ${ilustrativa.descripcion}`} sizes={SIZES} />
         </div>
-        <figcaption className="mt-2 text-[0.8125rem] leading-snug text-musgo">Todavía no hay foto de este lugar. ¿Tenés una?</figcaption>
+        <figcaption className="mt-2 text-[0.8125rem] leading-snug text-musgo">
+          <strong className="text-monte">Foto ilustrativa.</strong> Todavía no hay foto de este lugar. ¿Tenés una?
+        </figcaption>
+        <CreditosFotos className="mt-1" fotos={[ilustrativa]} />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <BotonSubirFoto lugarId={lugarId} lugarNombre={nombre} />
         </div>
@@ -188,9 +195,7 @@ export function FotosLugar({
               className={`absolute inset-0 bg-durazno ${activa || i === previa ? "opacity-100" : "opacity-0"} ${activa ? "z-[1]" : ""} ${activa && previa !== null ? "foto-aparece" : ""}`}
             >
               {fallan.has(i) ? (
-                <div role="img" aria-label={`${alt(f)} (sin foto)`} className="flex size-full items-center justify-center bg-durazno">
-                  <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[78%] max-h-40 w-auto" />
-                </div>
+                <Image src={rutaFotoPortada(ilustrativa)} alt={`Foto ilustrativa: ${ilustrativa.descripcion}`} fill sizes={SIZES} className="object-cover" />
               ) : !montada ? null : (
                 <>
                   {entera && (
@@ -266,9 +271,7 @@ export function FotosLugar({
                   className="presionable relative block size-16 overflow-hidden rounded-medio ring-2 ring-transparent transition-shadow aria-[current=true]:ring-lapacho"
                 >
                   {fallanMini.has(i) ? (
-                    <span className="flex size-full items-center justify-center bg-durazno">
-                      <IlustracionSeccion slug={ilustracion} seccion={seccion} className="h-[70%] w-auto" />
-                    </span>
+                    <Image src={rutaFotoPortada(ilustrativa)} alt="" fill sizes="64px" className="object-cover" />
                   ) : (
                     <Image src={f.url} alt="" fill sizes="64px" onError={() => setFallanMini(sumar(i))} className="object-cover" />
                   )}
@@ -280,8 +283,9 @@ export function FotosLugar({
       )}
 
       <figcaption className="mt-2 min-h-[3lh] text-[0.8125rem] leading-snug text-musgo sm:min-h-[2lh]">
-        <Credito foto={actual} />
+        {fallan.has(mostrar) ? "Foto ilustrativa" : <Credito foto={actual} />}
       </figcaption>
+      {(fallan.size > 0 || fallanMini.size > 0) && <CreditosFotos className="mt-1" fotos={[ilustrativa]} />}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <BotonSubirFoto lugarId={lugarId} lugarNombre={nombre} />
