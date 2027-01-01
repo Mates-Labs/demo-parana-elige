@@ -3,12 +3,15 @@
 
 import { ArrowRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { IlustracionPuente, IlustracionSeccion, MarcaLogo, Rayitos } from "@/components/ilustraciones/Ilustraciones";
+import { MarcaLogo, Rayitos } from "@/components/ilustraciones/Ilustraciones";
+import { CreditosPortada } from "@/components/portada/CreditosPortada";
 import { MasVotadosBloque } from "@/components/portada/MasVotadosBloque";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AvisoCuentaEliminada } from "@/components/sistema/AvisoCuentaEliminada";
 import { Contenedor } from "@/components/ui/Varios";
+import { FOTO_HERO, fotoDePortada, fotosAcreditadas, rutaFotoPortada } from "@/lib/fotos-portada";
 import { metadatosPagina } from "@/lib/seo";
 import { jsonLdSitio } from "@/lib/seo-estructurado";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
@@ -26,6 +29,8 @@ export default async function Inicio() {
   const [seccionesCrudas, masVotados] = await Promise.all([obtenerSeccionesConCategorias(), obtenerMasVotados()]);
   const secciones = seccionesCrudas ?? [];
   const ids = Object.fromEntries(secciones.flatMap((s) => s.categorias.map((c) => [c.slug, c.id])));
+  const conLugares = [...(masVotados?.items ?? []), ...(masVotados?.sugeridos ?? [])];
+  const fotos = fotosAcreditadas(secciones.map((s) => s.slug), conLugares);
 
   return (
     <main className="flex-1 overflow-x-clip pb-16 lg:pb-20">
@@ -33,9 +38,9 @@ export default async function Inicio() {
       <AvisoCuentaEliminada />
 
       <Contenedor className="pt-5 sm:pt-8">
-        {/* Presentación a dos columnas: el texto fija el alto y la ilustración lo llena.
-            En celular la ilustración es un sello al lado del título. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-5 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:gap-x-12">
+        {/* Presentación a dos columnas: el texto fija el alto y la foto lo llena.
+            En celular y tableta la foto va a lo ancho, entre el título y las secciones. */}
+        <div className="grid grid-cols-1 items-center gap-y-5 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:gap-x-12">
           <div>
             <p className="mb-4 hidden items-center gap-3 text-[0.875rem] font-bold tracking-[0.28em] text-monte sm:flex">
               <span>VOTÁ</span>
@@ -56,11 +61,17 @@ export default async function Inicio() {
             </p>
           </div>
 
-          <div className="lg:relative lg:row-span-2 lg:self-stretch">
-            <IlustracionPuente
-              preserveAspectRatio="xMaxYMid meet"
-              className="h-auto w-[9.5rem] min-[390px]:w-[11rem] sm:w-[20rem] lg:absolute lg:inset-0 lg:size-full"
+          <div className="relative aspect-[16/9] overflow-hidden rounded-grande bg-durazno sm:aspect-[2/1] lg:row-span-2 lg:aspect-auto lg:min-h-[26rem] lg:self-stretch">
+            <Image
+              src={rutaFotoPortada(FOTO_HERO)}
+              alt={FOTO_HERO.descripcion}
+              fill
+              preload
+              sizes="(min-width: 1024px) 660px, 100vw"
+              style={{ objectPosition: FOTO_HERO.encuadre }}
+              className="foto-borde object-cover"
             />
+            <MarcaLogo className="absolute right-4 bottom-4 h-16 w-auto drop-shadow-lg motion-safe:animate-[flotar_5s_ease-in-out_infinite] sm:right-6 sm:bottom-6 sm:h-20 lg:h-24" />
           </div>
 
           <nav aria-label="Categorías" className="col-span-full lg:col-span-1 lg:col-start-1">
@@ -69,10 +80,21 @@ export default async function Inicio() {
                 <li key={s.slug}>
                   <Link
                     href={`/ranking/${s.categorias[0]?.slug}`}
-                    className="presionable group flex h-full min-h-[5.75rem] flex-col items-center justify-between gap-1 rounded-[1.25rem] bg-durazno px-1 pt-2 pb-2.5 hover:bg-durazno-2"
+                    className="presionable group flex h-full flex-col overflow-hidden rounded-[1.25rem] bg-durazno hover:bg-durazno-2"
                   >
-                    <IlustracionSeccion slug={s.slug} className="h-12 w-full max-w-[5rem] transition-transform duration-200 ease-out group-hover:-translate-y-0.5 sm:h-16 sm:max-w-[6.5rem]" />
-                    <span className="max-w-full text-center font-titulo text-[0.8125rem] leading-tight font-extrabold text-monte [overflow-wrap:anywhere] sm:text-[1rem]">
+                    <span className="relative block h-16 w-full overflow-hidden sm:h-24">
+                      <Image
+                        src={rutaFotoPortada(fotoDePortada(s.slug))}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 160px, (min-width: 640px) 180px, 25vw"
+                        style={{ objectPosition: fotoDePortada(s.slug).encuadre }}
+                        className="object-cover transition-transform duration-200 ease-out motion-safe:group-hover:scale-[1.05]"
+                      />
+                      {/* Borde por encima de la foto: un cielo blanco no se funde con el fondo. */}
+                      <span aria-hidden="true" className="absolute inset-0 rounded-t-[1.25rem] ring-1 ring-marino/20 ring-inset" />
+                    </span>
+                    <span className="block max-w-full self-center px-1 py-2 text-center font-titulo text-[0.8125rem] leading-tight font-extrabold text-monte [overflow-wrap:anywhere] sm:text-[1rem]">
                       {s.nombre}
                     </span>
                   </Link>
@@ -103,6 +125,8 @@ export default async function Inicio() {
             </span>
           </Link>
         </div>
+
+        <CreditosPortada fotos={fotos} />
       </Contenedor>
     </main>
   );

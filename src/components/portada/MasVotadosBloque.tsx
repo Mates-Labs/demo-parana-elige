@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useSesion } from "@/components/auth/SesionProvider";
 import { useVotar } from "@/components/participacion/Participacion";
 import { BotonVoto, Contador } from "@/components/ranking/Voto";
-import { FotoLugar } from "@/components/ui/FotoLugar";
+import { FotoPortada, useFotoPortada } from "@/components/portada/FotoPortada";
 import type { CategoriaBreve, LugarMasVotado, LugarResumen, LugarSugerido, MasVotados } from "@/lib/tipos";
 
 /** slug de categoría → id (para poder votar). */
@@ -100,7 +100,16 @@ function useVotoLugar(lugar: LugarResumen, categoria: CategoriaBreve, ids: Ids, 
   };
 }
 
-function Credito({ lugar, className = "" }: { lugar: LugarResumen; className?: string }) {
+function Credito({ lugar, foto, className = "" }: { lugar: LugarResumen; foto: ReturnType<typeof useFotoPortada>; className?: string }) {
+  // La autoría de las fotos ilustrativas va en el pie de la portada.
+  if (foto.ilustrativa) {
+    const r = foto.reemplazo;
+    return (
+      <span className={`block text-[0.8125rem] leading-snug [overflow-wrap:anywhere] ${className}`}>
+        Foto ilustrativa{r ? `: ${r.autor}, ${r.licencia}` : ""}
+      </span>
+    );
+  }
   if (!lugar.foto?.autor) return null;
   return (
     <span className={`block text-[0.6875rem] leading-tight [overflow-wrap:anywhere] ${className}`}>
@@ -143,6 +152,7 @@ function Destacado({
   const total = item.votos + v.diferencia;
   // Con puestos, el primero también se destaca en celular: foto grande arriba.
   const grande = puesto && primero;
+  const foto = useFotoPortada(lugar.foto?.url, categoria.slug);
   return (
     <li
       className={`relative flex min-w-0 gap-3 py-3 md:py-0 ${primero ? "" : "border-t border-linea md:border-0"} ${
@@ -167,10 +177,8 @@ function Destacado({
           grande ? "aspect-[16/10] w-full rounded-tarjeta md:aspect-auto" : "size-16 rounded-medio"
         }`}
       >
-        <FotoLugar
-          url={lugar.foto?.url ?? null}
-          alt=""
-          ilustracion={categoria.slug}
+        <FotoPortada
+          foto={foto}
           sizes={grande || primero ? "(min-width: 768px) 540px, 100vw" : "(min-width: 768px) 420px, 64px"}
           className="absolute inset-0 size-full foto-borde transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
@@ -197,7 +205,7 @@ function Destacado({
             <Contador valor={total} /> {total === 1 ? "voto" : "votos"}
           </span>
         </p>
-        <Credito lugar={lugar} className={`-mt-1 mb-2 text-musgo ${solo ? "" : "md:row-start-4"}`} />
+        <Credito lugar={lugar} foto={foto} className={`-mt-1 mb-2 text-musgo ${solo ? "" : "md:row-start-4"}`} />
         {votable && v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} className={`mt-auto ${solo ? "" : "md:row-start-5 md:justify-self-start"}`} />}
       </div>
     </li>
@@ -209,6 +217,7 @@ function Fila({ item, ids, votable, puesto }: { item: LugarMasVotado; ids: Ids; 
   const { lugar, categoria } = item;
   const v = useVotoLugar(lugar, categoria, ids, item.votosEnCategoria);
   const total = item.votos + v.diferencia;
+  const foto = useFotoPortada(lugar.foto?.url, categoria.slug);
   return (
     <li className="flex items-center gap-3 border-t border-linea py-2.5">
       {puesto && (
@@ -218,7 +227,7 @@ function Fila({ item, ids, votable, puesto }: { item: LugarMasVotado; ids: Ids; 
         </span>
       )}
       <Link href={`/lugar/${lugar.slug}`} tabIndex={-1} aria-hidden="true" className="relative size-14 shrink-0 overflow-hidden rounded-medio bg-durazno sm:size-16">
-        <FotoLugar url={lugar.foto?.url ?? null} alt="" ilustracion={categoria.slug} sizes="64px" className="absolute inset-0 size-full" />
+        <FotoPortada foto={foto} sizes="64px" />
       </Link>
       {/* En celular el botón va debajo del texto: el nombre usa todo el ancho libre. */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
@@ -234,7 +243,7 @@ function Fila({ item, ids, votable, puesto }: { item: LugarMasVotado; ids: Ids; 
               <Contador valor={total} /> {total === 1 ? "voto" : "votos"}
             </span>
           </p>
-          <Credito lugar={lugar} className="-mt-1 text-musgo" />
+          <Credito lugar={lugar} foto={foto} className="-mt-1 text-musgo" />
         </div>
         {votable && v.votar && <BotonVoto enPortada votado={v.votado} nombre={lugar.nombre} onClick={v.votar} />}
       </div>
@@ -262,6 +271,7 @@ function Sugeridos({ lista, ids }: { lista: LugarSugerido[]; ids: Ids }) {
 function Sugerido({ sugerido, ids }: { sugerido: LugarSugerido; ids: Ids }) {
   const { lugar, categoria } = sugerido;
   const v = useVotoLugar(lugar, categoria, ids, 0);
+  const foto = useFotoPortada(lugar.foto?.url, categoria.slug);
   return (
     <li className="flex min-w-0 flex-col">
       <Link
@@ -270,15 +280,13 @@ function Sugerido({ sugerido, ids }: { sugerido: LugarSugerido; ids: Ids }) {
         aria-hidden="true"
         className="group relative block aspect-[4/3] w-full overflow-hidden rounded-tarjeta bg-durazno lg:aspect-auto lg:h-[15rem] xl:h-[17rem]"
       >
-        <FotoLugar
-          url={lugar.foto?.url ?? null}
-          alt=""
-          ilustracion={categoria.slug}
+        <FotoPortada
+          foto={foto}
           sizes="(min-width: 1024px) 460px, 50vw"
           className="absolute inset-0 size-full foto-borde transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
       </Link>
-      <Credito lugar={lugar} className="mt-1 text-musgo" />
+      <Credito lugar={lugar} foto={foto} className="mt-1 text-musgo" />
       <div className="mt-1.5 flex flex-1 flex-col items-start sm:flex-row sm:gap-3">
         <div className="w-full min-w-0 sm:flex-1">
           <h3 className="text-[1.0625rem] leading-tight [overflow-wrap:anywhere] lg:text-[1.25rem]">
