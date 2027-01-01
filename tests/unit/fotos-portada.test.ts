@@ -12,7 +12,7 @@ const SLUGS = [
 
 describe("fotos de la portada", () => {
   it("cada sección y categoría tiene un archivo liviano y crédito con licencia enlazada", () => {
-    for (const foto of [FOTO_HERO, ...SLUGS.map(fotoDePortada)]) {
+    for (const foto of [FOTO_HERO, ...SLUGS.map((s) => fotoDePortada(s))]) {
       const ruta = join(process.cwd(), "public", rutaFotoPortada(foto));
       expect(existsSync(ruta), ruta).toBe(true);
       expect(statSync(ruta).size).toBeLessThanOrEqual(250 * 1024);
@@ -20,6 +20,12 @@ describe("fotos de la portada", () => {
       expect(urlLicencia(foto.licencia), foto.licencia).not.toBeNull();
       expect(foto.fuente).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
     }
+  });
+});
+
+describe("categoría sin foto asignada", () => {
+  it("usa la de su sección", () => {
+    expect(fotoDePortada("categoria-nueva", "salidas")).toBe(fotoDePortada("salidas"));
   });
 });
 

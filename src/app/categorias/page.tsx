@@ -2,15 +2,17 @@
 
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { metadatosPagina } from "@/lib/seo";
 import { jsonLdLista, jsonLdMigas } from "@/lib/seo-estructurado";
 import Link from "next/link";
-import { IlustracionSeccion } from "@/components/ilustraciones/Ilustraciones";
 import { IconoCategoria } from "@/components/ranking/iconos";
+import { CreditosFotos } from "@/components/ui/CreditosFotos";
 import { Contenedor } from "@/components/ui/Varios";
 import { obtenerSeccionesConCategorias } from "@/lib/datos/categorias";
 import { obtenerRanking } from "@/lib/datos/ranking";
+import { fotoDePortada, rutaFotoPortada } from "@/lib/fotos-portada";
 import { formatearNumero } from "@/lib/visual";
 
 export const metadata: Metadata = metadatosPagina({
@@ -23,6 +25,7 @@ export default async function PaginaCategorias() {
   const secciones = (await obtenerSeccionesConCategorias()) ?? [];
   const slugs = secciones.flatMap((s) => s.categorias.map((c) => c.slug));
   const rankings = new Map((await Promise.all(slugs.map(async (slug) => [slug, await obtenerRanking(slug)] as const))));
+  const fotos = [...new Set(secciones.map((s) => fotoDePortada(s.slug)))];
   return (
     <main className="flex-1 pb-16">
       <JsonLd
@@ -51,11 +54,20 @@ export default async function PaginaCategorias() {
         <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-10">
           {secciones.map((s) => (
             <section key={s.slug} className="min-w-0" aria-labelledby={`sec-${s.slug}`}>
-              <div className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-durazno px-5 py-3">
-                <h2 id={`sec-${s.slug}`} className="text-[1.5rem]">
+              <div className="flex min-h-24 items-stretch justify-between gap-3 overflow-hidden rounded-[1.5rem] bg-durazno">
+                <h2 id={`sec-${s.slug}`} className="self-center px-5 text-[1.5rem]">
                   {s.nombre}
                 </h2>
-                <IlustracionSeccion slug={s.slug} className="h-16 w-auto" />
+                <div className="relative w-1/2 shrink-0">
+                  <Image
+                    src={rutaFotoPortada(fotoDePortada(s.slug))}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 25vw, 50vw"
+                    style={{ objectPosition: fotoDePortada(s.slug).encuadre }}
+                    className="object-cover [mask-image:linear-gradient(to_right,transparent,#000_45%)]"
+                  />
+                </div>
               </div>
               <ul className="mt-2.5 divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-hoja">
                 {s.categorias.map((c) => {
@@ -86,6 +98,7 @@ export default async function PaginaCategorias() {
             </section>
           ))}
         </div>
+        {fotos.length > 0 && <CreditosFotos fotos={fotos} />}
       </Contenedor>
     </main>
   );

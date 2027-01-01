@@ -6,10 +6,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MarcaLogo, Rayitos } from "@/components/ilustraciones/Ilustraciones";
-import { CreditosPortada } from "@/components/portada/CreditosPortada";
 import { MasVotadosBloque } from "@/components/portada/MasVotadosBloque";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AvisoCuentaEliminada } from "@/components/sistema/AvisoCuentaEliminada";
+import { CreditosFotos } from "@/components/ui/CreditosFotos";
 import { Contenedor } from "@/components/ui/Varios";
 import { FOTO_HERO, fotoDePortada, fotosAcreditadas, rutaFotoPortada } from "@/lib/fotos-portada";
 import { metadatosPagina } from "@/lib/seo";
@@ -126,7 +126,7 @@ export default async function Inicio() {
           </Link>
         </div>
 
-        <CreditosPortada fotos={fotos} />
+        <CreditosFotos fotos={fotos} />
       </Contenedor>
     </main>
   );
