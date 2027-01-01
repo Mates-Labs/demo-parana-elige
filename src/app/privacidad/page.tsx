@@ -22,7 +22,7 @@ const SECCIONES: SeccionIndice[] = [
   { id: "baja", titulo: "Borrar tu cuenta" },
   { id: "seguridad", titulo: "Seguridad" },
   { id: "menores", titulo: "Menores de edad" },
-  { id: "cookies", titulo: "Cookies y analítica" },
+  { id: "cookies", titulo: "Cookies" },
   { id: "aaip", titulo: "Autoridad de control" },
   { id: "beneficios", titulo: "Beneficios por votar y revisión de actividad" },
   { id: "cambios", titulo: "Cambios en esta política" },
@@ -40,11 +40,11 @@ const DESTINO_DATOS: [string, string][] = [
   ["Propuestas ya revisadas", "Quedan sin autor: son datos de un comercio."],
   ["Denuncias que enviaste", "Quedan sin autor y sin tu texto."],
   ["Reclamos, pedidos de cambios y rol de responsable", "Se borran. Si no queda otra persona responsable, el lugar pierde la insignia de verificado."],
-  ["Códigos de beneficios por votar", "Los que no usaste quedan anulados y todos se desvinculan de tu cuenta. Se borran 12 meses después de vencido el canje."],
-  ["Huella cifrada de tu correo (beneficios)", "Se conserva hasta 30 días después de que vence el beneficio, para que dar de baja la cuenta no permita recibirlo dos veces. No permite conocer tu correo."],
-  ["Alertas de actividad sospechosa", "Se corta el vínculo con tu cuenta. Las resueltas se borran a los 12 meses de generadas."],
-  ["Registro de auditoría", "Se conserva 24 meses con un identificador interno."],
-  ["Copias de seguridad", "Se reemplazan en un máximo de 14 días."],
+  ["Códigos de beneficios por votar", "Los que no usaste quedan anulados y todos se desvinculan de tu cuenta."],
+  ["Huella cifrada de tu correo (beneficios)", "Se conserva, para que dar de baja la cuenta no permita recibir dos veces el mismo beneficio. No permite conocer tu correo."],
+  ["Alertas de actividad sospechosa", "Se corta el vínculo con tu cuenta."],
+  ["Registro de auditoría", "Se conserva con un identificador interno."],
+  ["Copias de respaldo", "Las hechas antes de la baja pueden conservar tus datos: hoy no se reemplazan automáticamente."],
 ];
 
 export default function PaginaPrivacidad() {
@@ -114,9 +114,6 @@ export default function PaginaPrivacidad() {
             por día y sin asociarlos a ninguna persona.
           </li>
           <li>
-            <strong>Medición de visitas</strong>: páginas vistas, país, tipo de dispositivo y tiempos de carga, en forma agregada y sin cookies (ver sección 11).
-          </li>
-          <li>
             <strong>Reporte técnico de errores</strong>: si algo falla en el sitio, guardamos el mensaje técnico, la página donde ocurrió y cuántas veces pasó. No
             guardamos tu cuenta, tu IP ni datos de tu navegador.
           </li>
@@ -154,7 +151,7 @@ export default function PaginaPrivacidad() {
             <strong>Responder consultas y reclamos</strong>, incluidos los pedidos de derechos sobre tus datos. Base: tu pedido y obligaciones legales.
           </li>
           <li>
-            <strong>Mejorar el servicio</strong> con estadísticas agregadas que no te identifican y con los reportes técnicos de errores, para detectar y corregir fallas.
+            <strong>Mejorar el servicio</strong> con los contadores agregados, que no te identifican, y con los reportes técnicos de errores, para detectar y corregir fallas.
           </li>
         </Lista>
         <p>
@@ -167,12 +164,10 @@ export default function PaginaPrivacidad() {
         <p>Usamos proveedores que tratan datos por nuestra cuenta y solo para prestar el servicio:</p>
         <Lista>
           <li>
-            <strong>Supabase</strong>: base de datos, autenticación y almacenamiento de fotos. Los datos están alojados en la región de São Paulo, Brasil.
+            <strong>Supabase</strong>: base de datos, autenticación y almacenamiento de fotos.
           </li>
           <li>
-            <strong>Vercel</strong> (Vercel Inc., Estados Unidos): hosting y entrega del sitio. Procesa datos técnicos de conexión (como la IP) para servir las páginas.
-            También presta la medición de visitas y de velocidad (Vercel Web Analytics y Speed Insights), que funciona sin cookies y sin identificar personas (ver
-            sección 11).
+            <strong>Hostinger</strong>: alojamiento del sitio. Para entregar las páginas procesa datos técnicos de conexión, como tu dirección IP.
           </li>
           <li>
             <strong>Google</strong>: inicio de sesión con tu cuenta de Google. Google trata tus datos según su propia política; nosotros recibimos solo nombre,
@@ -205,71 +200,45 @@ export default function PaginaPrivacidad() {
 
       <Seccion id="transferencia" numero={5} titulo="Transferencia internacional">
         <p>
-          Nuestros proveedores operan fuera de Argentina: los datos se alojan en Brasil (Supabase, São Paulo) y parte del procesamiento técnico puede hacerse en
-          Estados Unidos u otros países donde Vercel y Google tienen infraestructura. Además, la Fundación Wikimedia (Estados Unidos) y la Fundación OpenStreetMap (Reino Unido) reciben tu IP cuando tu navegador pide las fotos de portada y los mosaicos del mapa. Esa transferencia es necesaria para brindar el servicio. Al aceptar los
-          Términos y esta política consentís expresamente esa transferencia, y elegimos proveedores que se comprometen a proteger los datos con medidas de seguridad
-          y confidencialidad contractuales.
+          Algunos de nuestros proveedores (Supabase, Hostinger, Google y el de correo) pueden tratar tus datos en servidores ubicados fuera de Argentina. Además, la
+          Fundación Wikimedia y la Fundación OpenStreetMap, organizaciones extranjeras, reciben tu IP cuando tu navegador pide las fotos de portada y los mosaicos
+          del mapa. Esa transferencia es necesaria para brindar el servicio. Al aceptar los Términos y esta política consentís expresamente esa transferencia.
         </p>
       </Seccion>
 
       <Seccion id="retencion" numero={6} titulo="Cuánto tiempo los guardamos">
-        <p>Aplicamos un proceso automático diario que borra o anula lo que ya no necesitamos:</p>
+        <p>
+          <strong>Hoy no está activo el borrado automático por antigüedad</strong>, así que no te prometemos plazos de eliminación. Cuando lo activemos, vamos a
+          publicar acá los plazos.
+        </p>
         <Lista>
           <li>
-            <strong>Huella de IP</strong> en votos, historial de votos, reseñas y alertas de actividad sospechosa: se elimina a los <strong>90 días</strong>. A los 90 días
-            las alertas también pierden la referencia a la cuenta señalada.
-          </li>
-          <li>
-            <strong>Alertas de actividad sospechosa ya resueltas</strong> (revisadas o descartadas): <strong>12 meses</strong> contados desde que se generó la alerta, no desde que se resolvió.
-          </li>
-          <li>
-            <strong>Beneficios por votar</strong>: la huella cifrada del correo se borra <strong>30 días</strong> después de que vence el plazo de canje, y los códigos,{" "}
-            <strong>12 meses</strong> después de ese vencimiento.
-          </li>
-          <li>
-            <strong>Contadores de límite de uso</strong> (para frenar ráfagas de pedidos): se borran al día.
-          </li>
-          <li>
-            <strong>Registro de auditoría</strong> de acciones de moderación y administración: <strong>24 meses</strong>.
-          </li>
-          <li>
-            <strong>Reportes técnicos de errores</strong>: <strong>14 días</strong>.
-          </li>
-          <li>
-            <strong>Reportes ya resueltos o descartados</strong>: <strong>12 meses</strong>.
-          </li>
-          <li>
-            <strong>Reseñas rechazadas</strong>: <strong>12 meses</strong> desde su revisión.
-          </li>
-          <li>
-            <strong>Contacto que dejaste en un reclamo</strong>: se borra <strong>30 días</strong> después de que resolvamos la solicitud.
-          </li>
-          <li>
-            <strong>Correcciones y pedidos de baja ya resueltos</strong>: <strong>12 meses</strong>. Un reclamo aprobado se conserva mientras seas responsable del
-            local.
-          </li>
-          <li>
-            <strong>Borrador de una reseña sin enviar</strong>: queda solo en la pestaña de tu navegador y se descarta al cerrarla.
-          </li>
-          <li>
-            <strong>Avisos por correo</strong>: cada aviso de la cola, enviado o no, se borra a los <strong>30 días</strong> de crearse.
+            <strong>Cuenta, votos, reseñas y huellas de IP</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
           </li>
           <li>
             <strong>Lugares guardados</strong>: hasta que los quites o borres tu cuenta.
-          </li>
-          <li>
-            <strong>Cuenta, votos y reseñas publicadas</strong>: mientras tu cuenta esté activa. Al borrarla se eliminan (ver sección 8).
           </li>
           <li>
             <strong>Propuestas de lugares</strong>: al borrar tu cuenta se eliminan las que siguen pendientes de revisión. Las ya revisadas se conservan sin tu
             nombre, porque son datos de un comercio.
           </li>
           <li>
-            <strong>Copias de seguridad</strong>: se reemplazan en un máximo de <strong>14 días</strong>.
+            <strong>Borrador de una reseña sin enviar</strong>: queda solo en la pestaña de tu navegador y se descarta al cerrarla.
+          </li>
+          <li>
+            <strong>Alertas de actividad sospechosa, registro de auditoría, reportes, reseñas rechazadas, contacto de un reclamo, avisos por correo, datos de
+            beneficios y reportes técnicos de errores</strong>: se conservan sin un plazo de borrado automático. Podés pedirnos que borremos los que te
+            identifiquen.
+          </li>
+          <li>
+            <strong>Contadores de límite de uso</strong> (para frenar ráfagas de pedidos): son temporales y se depuran de forma ocasional.
+          </li>
+          <li>
+            <strong>Copias de respaldo</strong>: hoy no se generan ni se reemplazan automáticamente. Una copia anterior puede conservar datos que ya borraste.
           </li>
         </Lista>
         <p>
-          Podemos conservar por más tiempo, y solo lo imprescindible, los datos que necesitemos para cumplir una obligación legal o para defendernos de un reclamo.
+          Podemos conservar, y solo lo imprescindible, los datos que necesitemos para cumplir una obligación legal o para defendernos de un reclamo.
         </p>
       </Seccion>
 
@@ -294,7 +263,7 @@ export default function PaginaPrivacidad() {
           </li>
         </Lista>
         <p>
-          Para rectificar un dato, o si no podés usar las opciones de tu cuenta, escribí a <CorreoContacto /> desde el mismo correo con el que ingresás, indicando qué derecho querés ejercer. Podemos pedirte que
+          Para rectificar un dato, o si no podés usar las opciones de tu cuenta, escribí <CorreoContacto conA /> desde el mismo correo con el que ingresás, indicando qué derecho querés ejercer. Podemos pedirte que
           confirmes tu identidad para proteger tus datos. Más detalles en <Enlace href="/contacto">Contacto</Enlace>.
         </p>
         <p>
@@ -332,7 +301,7 @@ export default function PaginaPrivacidad() {
           </tbody>
         </table>
         <p>
-          Las cuentas suspendidas y las de administración no se pueden borrar desde la web: tienen que pedirlo por correo a <CorreoContacto /> con el asunto
+          Las cuentas suspendidas y las de administración no se pueden borrar desde la web: tienen que pedirlo por correo <CorreoContacto conA /> con el asunto
           &quot;Baja de cuenta&quot;.
         </p>
         <p>
@@ -356,17 +325,11 @@ export default function PaginaPrivacidad() {
         </p>
       </Seccion>
 
-      <Seccion id="cookies" numero={11} titulo="Cookies y analítica">
+      <Seccion id="cookies" numero={11} titulo="Cookies">
         <p>
           Usamos únicamente cookies técnicas para mantener tu sesión iniciada. No usamos cookies de publicidad ni de seguimiento.
         </p>
-        <p>
-          Para saber cuánto se usa el sitio y qué tan rápido carga, usamos <strong>Vercel Web Analytics</strong> y <strong>Vercel Speed Insights</strong> (Vercel
-          Inc., Estados Unidos). Funcionan <strong>sin cookies</strong> y sin guardar datos que te identifiquen: reciben datos agregados como la página vista, el
-          país, el tipo de dispositivo y los tiempos de carga, y no se asocian a tu cuenta.
-          Por eso no pedimos un aviso de consentimiento para ellas. Más información en la{" "}
-          <EnlaceExterno href="https://vercel.com/docs/analytics/privacy-policy">política de privacidad de Vercel Analytics</EnlaceExterno>.
-        </p>
+        <p>No usamos herramientas de analítica ni de medición de visitas.</p>
         <p>
           El detalle de las cookies está en la <Enlace href="/cookies">Política de cookies</Enlace>.
         </p>
@@ -393,8 +356,8 @@ export default function PaginaPrivacidad() {
           en evitar abusos.
         </p>
         <p>
-          <strong>Plazos.</strong> La huella se borra 30 días después de que vence el plazo de canje; los códigos, 12 meses después. Si borrás tu cuenta, los códigos sin
-          usar se anulan, todos se desvinculan de vos y la huella queda hasta ese plazo (ver sección 8).
+          <strong>Plazos.</strong> Hoy la huella y los códigos no tienen borrado automático (ver sección 6); antes de activar los beneficios vamos a publicar los
+          plazos. Si borrás tu cuenta, los códigos sin usar se anulan, todos se desvinculan de vos y la huella se conserva (ver sección 8).
         </p>
         <p>
           <strong>El local.</strong> El local ofrece y cumple el beneficio, y es responsable de él; {SITIO} no lo garantiza. Cuando el responsable verificado canjea un

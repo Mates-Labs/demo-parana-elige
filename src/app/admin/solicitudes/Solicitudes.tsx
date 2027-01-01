@@ -63,7 +63,7 @@ export function TarjetaSolicitud({ solicitud }: { solicitud: SolicitudAdmin }) {
       <p className="max-w-[70ch] whitespace-pre-line [overflow-wrap:anywhere]">{solicitud.mensaje}</p>
       {solicitud.tipo === "reclamo" && (
         <p className="text-[0.9375rem] [overflow-wrap:anywhere]">
-          <strong className="font-semibold">Contacto:</strong> {solicitud.contacto ?? "ya borrado (30 días después de resolver)"}
+          <strong className="font-semibold">Contacto:</strong> {solicitud.contacto ?? "sin dato"}
         </p>
       )}
       {prueba && (

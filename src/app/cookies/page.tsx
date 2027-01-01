@@ -5,7 +5,7 @@ import { metadatosPagina } from "@/lib/seo";
 
 export const metadata: Metadata = metadatosPagina({
   titulo: "Política de cookies",
-  descripcion: "Paraná Elige usa solo cookies técnicas para mantener tu sesión. Sin publicidad y con medición de visitas sin cookies.",
+  descripcion: "Paraná Elige usa solo cookies técnicas para mantener tu sesión. Sin publicidad ni medición de visitas.",
   ruta: "/cookies",
 });
 
@@ -14,14 +14,14 @@ const SECCIONES: SeccionIndice[] = [
   { id: "cuales", titulo: "Qué cookies usamos" },
   { id: "que-no", titulo: "Qué no usamos" },
   { id: "gestionar", titulo: "Cómo borrarlas o bloquearlas" },
-  { id: "previsto", titulo: "Medición de visitas y errores" },
+  { id: "previsto", titulo: "Reportes de errores y cambios" },
 ];
 
 export default function PaginaCookies() {
   return (
     <PaginaLegal
       titulo="Política de cookies"
-      introduccion={`${SITIO} usa solo cookies técnicas, necesarias para que puedas ingresar y votar. No hay publicidad. Medimos las visitas sin cookies y sin identificarte.`}
+      introduccion={`${SITIO} usa solo cookies técnicas, necesarias para que puedas ingresar y votar. No hay publicidad ni herramientas de analítica.`}
       secciones={SECCIONES}
       mostrarVersion={false}
     >
@@ -52,7 +52,7 @@ export default function PaginaCookies() {
         <Lista>
           <li>Cookies de publicidad ni de remarketing.</li>
           <li>Píxeles de seguimiento de redes sociales.</li>
-          <li>Herramientas de analítica que usen cookies o te identifiquen.</li>
+          <li>Herramientas de analítica o de medición de visitas.</li>
         </Lista>
         <p>
           Para mostrar fotos de portada y el mapa, tu navegador se conecta con Wikimedia Commons (upload.wikimedia.org) y con OpenStreetMap
@@ -74,16 +74,10 @@ export default function PaginaCookies() {
         </p>
       </Seccion>
 
-      <Seccion id="previsto" numero={5} titulo="Medición de visitas y errores">
-        <p>
-          Medimos el uso del sitio con <strong>Vercel Web Analytics</strong> y <strong>Vercel Speed Insights</strong> (Vercel Inc., Estados Unidos). Estas
-          herramientas <strong>no usan cookies</strong> ni guardan en tu dispositivo un identificador persistente, y no te identifican: reciben datos agregados
-          (página vista, país, tipo de dispositivo y tiempos de carga) que no se asocian a tu cuenta. Por eso no necesitan un banner de consentimiento. Más información en la{" "}
-          <EnlaceExterno href="https://vercel.com/docs/analytics/privacy-policy">política de privacidad de Vercel Analytics</EnlaceExterno>.
-        </p>
+      <Seccion id="previsto" numero={5} titulo="Reportes de errores y cambios">
         <p>
           Si algo falla en el sitio, guardamos un reporte técnico con el mensaje del error, la página donde ocurrió y cuántas veces pasó. No incluye tu cuenta, tu
-          IP ni datos de tu navegador, y se borra a los 14 días.
+          IP ni datos de tu navegador. Hoy no se borra automáticamente.
         </p>
         <p>
           Si en algún momento quisiéramos usar cookies no esenciales, vamos a pedirte tu consentimiento previo con un aviso que te permita aceptar o rechazar con la

@@ -32,7 +32,7 @@ const origenSupabaseWs = urlSupabase ? `${urlSupabase.protocol === "https:" ? "w
 const csp = [
   "default-src 'self'",
   // Next inyecta scripts en línea (hidratación); 'unsafe-eval' solo lo pide el modo desarrollo (React Refresh).
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com`,
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   [
     "img-src 'self' data: blob:",
@@ -46,7 +46,7 @@ const csp = [
     .filter(Boolean)
     .join(" "),
   "font-src 'self' data:",
-  ["connect-src 'self'", "https://*.supabase.co", "wss://*.supabase.co", origenSupabaseHttp, origenSupabaseWs, "https://va.vercel-scripts.com", "https://vitals.vercel-insights.com", "https://*.vercel-insights.com"]
+  ["connect-src 'self'", "https://*.supabase.co", "wss://*.supabase.co", origenSupabaseHttp, origenSupabaseWs]
     .filter(Boolean)
     .join(" "),
   "frame-src https://accounts.google.com",

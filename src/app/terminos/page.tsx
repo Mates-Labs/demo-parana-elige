@@ -145,7 +145,7 @@ export default function PaginaTerminos() {
             se reactiva. Ningún voto se anula de forma automática.
           </li>
           <li>
-            <strong>Datos.</strong> Para entregar un solo código por persona usamos una huella cifrada de tu correo. El detalle y los plazos están en la{" "}
+            <strong>Datos.</strong> Para entregar un solo código por persona usamos una huella cifrada de tu correo. El detalle está en la{" "}
             <Enlace href="/privacidad#beneficios">Política de privacidad</Enlace>.
           </li>
         </Lista>

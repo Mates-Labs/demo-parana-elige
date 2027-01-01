@@ -42,7 +42,7 @@ export function AvisoCuentaEliminada() {
             <Check className="mt-3 size-5 shrink-0 text-ok" aria-hidden="true" />
             <p className="min-w-0 flex-1 py-2.5 leading-snug">
               <span className="block font-bold">Tu cuenta fue eliminada</span>
-              <span className="mt-0.5 block text-[0.9375rem]">Las copias de seguridad se reemplazan en un máximo de 14 días.</span>
+              <span className="mt-0.5 block text-[0.9375rem]">Las copias de respaldo anteriores a la baja pueden conservar tus datos.</span>
             </p>
             <button
               type="button"

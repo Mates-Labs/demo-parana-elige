@@ -216,7 +216,7 @@ function PasoResumen({
           </ul>
         )}
         <p className="mt-1 text-[0.875rem] text-musgo">
-          El registro de auditoría se guarda 24 meses con un número interno. Las copias de seguridad se reemplazan en un máximo de 14 días.
+          El registro de auditoría se conserva con un número interno. Las copias de respaldo anteriores a la baja pueden conservar tus datos.
         </p>
       </div>
 
