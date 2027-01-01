@@ -7,8 +7,32 @@
 
 import type { Metadata } from "next";
 
-/** URL pública del sitio, sin barra final (NEXT_PUBLIC_SITE_URL, ver .env.example). */
-export const URL_SITIO = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+/** Dominio de producción: respaldo cuando NEXT_PUBLIC_SITE_URL falta o está mal escrita. */
+const URL_PRODUCCION = "https://paranaelige.com.ar";
+
+/**
+ * Valida la URL pública: solo http(s) sin usuario ni contraseña, y devuelve el origen (sin barra final).
+ * Con un valor inválido no rompe el build: usa el respaldo y avisa por consola.
+ */
+export function resolverUrlSitio(valor: string | undefined, produccion: boolean): string {
+  const respaldo = produccion ? URL_PRODUCCION : "http://localhost:3000";
+  const limpio = valor?.trim();
+  if (limpio) {
+    try {
+      const url = new URL(limpio);
+      if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) return url.origin;
+    } catch {
+      // cae al respaldo
+    }
+  }
+  if (limpio || produccion) {
+    console.warn(`[seo] NEXT_PUBLIC_SITE_URL ${limpio ? `inválida ("${limpio}")` : "sin definir"}: se usa ${respaldo}.`);
+  }
+  return respaldo;
+}
+
+/** URL pública del sitio, sin barra final (NEXT_PUBLIC_SITE_URL, ver .env.example). Único lugar donde se lee. */
+export const URL_SITIO = resolverUrlSitio(process.env.NEXT_PUBLIC_SITE_URL, process.env.NODE_ENV === "production");
 
 export const NOMBRE_SITIO = "Paraná Elige";
 

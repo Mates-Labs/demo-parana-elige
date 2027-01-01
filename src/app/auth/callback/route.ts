@@ -2,13 +2,13 @@
 // Supabase redirige acá con un "code" que cambiamos por la sesión (flujo PKCE),
 // sincronizamos el rol con ADMIN_EMAILS y mandamos a la persona a donde estaba.
 
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { sincronizarRol } from "@/lib/admins";
-import { rutaSegura } from "@/lib/rutas";
+import { redirigirInterno, rutaSegura } from "@/lib/rutas";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
   const codigo = searchParams.get("code");
   const siguiente = rutaSegura(searchParams.get("siguiente"));
 
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       if (!error && data.user) {
         // Admin si el email (confirmado) está en ADMIN_EMAILS; si dejó de estar, vuelve a usuario.
         await sincronizarRol(data.user.id);
-        return NextResponse.redirect(new URL(siguiente, origin));
+        return redirigirInterno(siguiente);
       }
       console.error("[auth/callback] No se pudo iniciar sesión:", error?.message);
     } catch (e) {
@@ -27,8 +27,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const destino = new URL("/ingresar", origin);
-  destino.searchParams.set("error", "1");
-  destino.searchParams.set("siguiente", siguiente);
-  return NextResponse.redirect(destino);
+  return redirigirInterno(`/ingresar?${new URLSearchParams({ error: "1", siguiente })}`);
 }

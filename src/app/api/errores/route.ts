@@ -8,6 +8,7 @@ import { z } from "zod";
 import { hashIpActual } from "@/lib/acciones/comun";
 import { registrarErrorApp, MAX_DIGEST, MAX_MENSAJE, MAX_RUTA } from "@/lib/acciones/errores";
 import { consumirLimite } from "@/lib/acciones/limites";
+import { origenPermitido } from "@/lib/origen";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 
 const MAX_BYTES = 2048;
@@ -47,23 +48,12 @@ async function leerCuerpoAcotado(request: NextRequest): Promise<string | null> {
   return Buffer.concat(partes).toString("utf8");
 }
 
-/** Mismo origen: si el navegador manda Origin, tiene que coincidir con el host del pedido. */
-function origenPermitido(request: NextRequest): boolean {
-  const origen = request.headers.get("origin");
-  if (!origen) return true; // sendBeacon/fetch del mismo sitio lo envían; sin Origin no es un navegador cruzado
-  try {
-    return new URL(origen).host === request.nextUrl.host;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: NextRequest) {
   // Fuerza ejecución en cada pedido (con Cache Components, un handler sin datos dinámicos se prerenderiza).
   await connection();
 
   try {
-    if (!origenPermitido(request)) return respuestaError(403, "origen_no_permitido", "Origen no permitido.");
+    if (!origenPermitido(request.headers.get("origin"), request.headers.get("host"))) return respuestaError(403, "origen_no_permitido", "Origen no permitido.");
 
     const texto = await leerCuerpoAcotado(request);
     if (texto === null) return respuestaError(413, "cuerpo_grande", "El cuerpo es demasiado grande.");
