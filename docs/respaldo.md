@@ -2,9 +2,9 @@
 
 ## Qué hace
 
-Cada domingo a las 06:00 UTC, Vercel Cron llama a `/api/cron/respaldo` (definido en `vercel.json`, aparte del cron diario). La ruta:
+Cada domingo a las 06:00 UTC (03:00 de Argentina), el workflow de GitHub Actions `.github/workflows/tareas-diarias.yml` llama a `https://paranaelige.com.ar/api/cron/respaldo` (ver [Programación](#programación)). La ruta:
 
-1. Exige `Authorization: Bearer <CRON_SECRET>` (lo manda Vercel solo; la comparación es de tiempo constante, igual que en `/api/cron/diario`). No usa ninguna variable nueva: reutiliza `CRON_SECRET` y la clave secreta que ya está en Vercel.
+1. Exige `Authorization: Bearer <CRON_SECRET>` (lo manda el workflow; la comparación es de tiempo constante, igual que en `/api/cron/diario`). No usa ninguna variable nueva: reutiliza `CRON_SECRET` y la clave secreta de Supabase cargadas en el hosting.
 2. Lee, de a 1000 filas, estas tablas: `secciones`, `categorias`, `temporadas`, `perfiles` (solo columnas no sensibles), `lugares`, `lugar_categorias`, `horarios_lugar`, `lugar_responsables`, `fotos` (metadatos, no los archivos), `votos` (sin `ip_hash`), `conteo_votos`, `resenas`, `reportes`, `solicitudes_lugar`, `auditoria`, `ajustes_antifraude` y `ajustes_resenas`. No se exportan `votos_historial` ni `resenas_internas` (llevan hashes de IP), ni `limites_tasa`, `alertas_votos` y `clics_lugar` (se regeneran).
 3. Arma un único JSON comprimido con gzip y lo sube al bucket **privado** `respaldos` con nombre fijo `respaldo-actual.json.gz`, **reemplazando** el anterior. El bucket no tiene policies: solo la clave secreta (`service_role`) lo ve.
 4. Responde `{ ok, bytes, filas: { tabla: n }, huerfanas }`.
@@ -13,8 +13,34 @@ Cada domingo a las 06:00 UTC, Vercel Cron llama a `/api/cron/respaldo` (definido
 Protecciones:
 
 - Si el respaldo sale vacío (sin lugares ni categorías) no se sube nada y la ruta responde 500.
-- Si el nuevo pesa **menos de la mitad** que el actual, el actual **se conserva** y el nuevo se guarda aparte como `respaldo-previo.json.gz` para revisarlo. La ruta responde 500 para que el cron aparezca en rojo en Vercel. Si el cambio es legítimo (por ejemplo, una limpieza grande a propósito), se acepta llamando una vez a la ruta con `?forzar=1`.
+- Si el nuevo pesa **menos de la mitad** que el actual, el actual **se conserva** y el nuevo se guarda aparte como `respaldo-previo.json.gz` para revisarlo. La ruta responde 500 para que la corrida aparezca en rojo en GitHub Actions. Si el cambio es legítimo (por ejemplo, una limpieza grande a propósito), se acepta llamando una vez a la ruta con `?forzar=1`.
 - Máximo dos archivos en el bucket (`actual` y `previo`), así que el costo en Storage es de unos pocos MB.
+
+## Programación
+
+El hosting es Hostinger, que no lee `vercel.json`. Las dos tareas las dispara `.github/workflows/tareas-diarias.yml`:
+
+| Tarea | Cuándo (UTC) | Argentina | Ruta |
+|---|---|---|---|
+| diario | todos los días 09:00 | 06:00 | `/api/cron/diario` |
+| respaldo | domingos 06:00 | 03:00 | `/api/cron/respaldo` |
+
+**Puesta en marcha (una vez):**
+
+1. Generar un secreto: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Si el hosting ya tiene un `CRON_SECRET`, usar ese mismo (cambiarlo rompe los enlaces de baja de los correos ya enviados).
+2. Cargarlo como `CRON_SECRET` en las variables de entorno de la aplicación en hPanel y volver a desplegar.
+3. Cargar el mismo valor en GitHub: Settings → Secrets and variables → Actions → New repository secret (`CRON_SECRET`).
+4. Con el workflow ya en `main`: pestaña Actions → "Tareas programadas" → Run workflow, y elegir `diario` y después `respaldo`. **Se ejecutan de verdad** contra producción (ver abajo qué borran).
+
+**Qué borra cada una:** `diario` aplica `aplicar_retencion()` (hashes de IP a los 90 días, errores a los 14 días, avisos de correo a los 30 días, reportes y reseñas rechazadas a los 12 meses, auditoría a los 24 meses, entre otras; ver `supabase/migrations`). `respaldo` reemplaza el archivo de respaldo, borra el `previo` y borra de `fotos-pendientes` los archivos huérfanos de más de 3 días.
+
+**Si una corrida falla:** queda en rojo en Actions y GitHub avisa por correo (según las notificaciones de la cuenta). El log solo muestra el código HTTP, porque el repositorio es público; el detalle está en los logs de la aplicación. Un 401 indica que el secreto de GitHub y el del hosting no coinciden; un 500 con "CRON_SECRET no está configurado", que falta en el hosting.
+
+**Límites de GitHub Actions:**
+
+- En repositorios públicos, **los schedules se desactivan tras 60 días sin actividad** (sin commits). GitHub avisa por correo. Reactivar: Actions → "Tareas programadas" → Enable workflow (o `gh workflow enable tareas-diarias.yml`). Mientras esté desactivado no corre la retención, no hay respaldo y Supabase (plan gratis) puede pausarse: revisarlo una vez por mes.
+- La hora no es exacta: puede atrasarse, y con mucha carga alguna corrida puede saltearse. La siguiente compensa la retención.
+- Los schedules solo corren desde la rama `main`.
 
 ## Restaurar
 
@@ -61,7 +87,7 @@ Notas:
 
 Con el plan Pro, Supabase hace **backups diarios automáticos** de la base (siete días de retención, con restauración desde el panel; la opción de punto en el tiempo es un complemento aparte). Entonces:
 
-- Se puede dejar este cron como segunda capa (cuesta casi nada) o sacar la entrada de `vercel.json`.
+- Se puede dejar este cron como segunda capa (cuesta casi nada) o sacar el schedule de los domingos de `.github/workflows/tareas-diarias.yml`.
 - Los backups nativos **no incluyen los archivos de Storage**: si se quieren las fotos respaldadas, hay que copiarlas aparte (por ejemplo con `rclone` por el endpoint S3 de Storage).
 
 ## Copiarlo afuera (opcional, no está creado)
