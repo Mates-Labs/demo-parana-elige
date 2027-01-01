@@ -1,0 +1,92 @@
+name: Tareas programadas
+
+# El hosting (Hostinger) no ejecuta los crons de vercel.json: los dispara este workflow.
+# Los logs de este repositorio son públicos: nunca se imprime el secreto ni el cuerpo de la respuesta.
+# GitHub desactiva los schedules tras 60 días sin actividad en el repo (ver docs/respaldo.md).
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # diario: retención de datos, ping a la base y avisos por correo (UTC)
+    - cron: "0 6 * * 0" # domingos: respaldo (UTC)
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: Tarea a ejecutar (se ejecuta de verdad contra producción)
+        type: choice
+        required: true
+        options:
+          - diario
+          - respaldo
+
+# No hace checkout ni usa el GITHUB_TOKEN.
+permissions: {}
+
+jobs:
+  llamar:
+    name: Tarea ${{ inputs.tarea || (github.event.schedule == '0 6 * * 0' && 'respaldo' || 'diario') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: tarea-${{ inputs.tarea || (github.event.schedule == '0 6 * * 0' && 'respaldo' || 'diario') }}
+      cancel-in-progress: false
+    steps:
+      - name: Llamar a la ruta protegida
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TAREA: ${{ inputs.tarea || (github.event.schedule == '0 6 * * 0' && 'respaldo' || 'diario') }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Falta el secreto CRON_SECRET en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          case "$TAREA" in
+            diario | respaldo) ;;
+            *)
+              echo "::error::Tarea desconocida."
+              exit 1
+              ;;
+          esac
+
+          url="https://paranaelige.com.ar/api/cron/$TAREA"
+          cuerpo="$RUNNER_TEMP/respuesta"
+          intentos=3
+
+          # Repetir es seguro: la retención es idempotente, los avisos se reclaman con bloqueo
+          # (no se toman dos veces) y el respaldo reemplaza el mismo archivo.
+          for intento in $(seq 1 "$intentos"); do
+            # La cabecera entra por stdin para que el secreto no quede en los argumentos del proceso.
+            # Sin -L: una redirección cuenta como falla.
+            codigo=$(printf 'Authorization: Bearer %s\n' "$(printf '%s' "$CRON_SECRET" | tr -d '\r\n')" |
+              curl --silent --header @- \
+                --user-agent "paranaelige-cron/1.0 (GitHub Actions)" \
+                --connect-timeout 20 --max-time 120 \
+                --output "$cuerpo" --write-out '%{http_code}' \
+                "$url") || codigo="000"
+
+            echo "Intento $intento/$intentos: HTTP $codigo"
+
+            # Solo fallas transitorias de red o del CDN. Un 500 es de la aplicación: no se repite.
+            case "$codigo" in
+              000 | 429 | 502 | 503 | 504)
+                if [ "$intento" -lt "$intentos" ]; then
+                  sleep $((intento * 60))
+                  continue
+                fi
+                ;;
+            esac
+            break
+          done
+
+          if [[ ! "$codigo" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::La tarea $TAREA falló (HTTP $codigo). El detalle está en los logs de la aplicación, no acá."
+            exit 1
+          fi
+          # Un CDN puede responder 200 con una página de verificación: se exige el JSON de la ruta.
+          if ! jq -e '.ok == true' "$cuerpo" > /dev/null 2>&1; then
+            echo "::error::HTTP $codigo pero la respuesta no es la esperada (¿bloqueo del CDN?)."
+            exit 1
+          fi
+          echo "Tarea $TAREA terminada."

@@ -78,7 +78,7 @@ La web ya no tiene modo simulación: rankings, fichas, mapa y votos salen de Sup
 - **Lecturas:** `src/lib/datos/*` con `"use cache"` (se renuevan cada ~1 minuto o al instante tras un voto). Solo se ven las categorías **activas** (`categorias.activa`); las inactivas dan 404 y no aparecen.
 - **Votar:** `src/lib/acciones/votar.ts` → `emitir_voto` (login con Google; primer voto pide aceptar `/terminos` y confirmar 18+). Resultados manejados: nuevo, cambio, sin cambios, límite, temporada cerrada, categoría inactiva, lugar inválido y baneado.
 - **Sesión en el navegador:** `src/components/auth/SesionProvider.tsx`.
-- **Salud y cron:** `GET /api/salud` (200 `{ok:true}` si la base responde) y `GET /api/cron/diario` (Bearer `CRON_SECRET`, programado en `vercel.json`).
+- **Salud y cron:** `GET /api/salud` (200 `{ok:true}` si la base responde) y `GET /api/cron/diario` (Bearer `CRON_SECRET`, programado en `.github/workflows/tareas-diarias.yml`, ver `docs/respaldo.md`).
 - **Sin `.env.local`** el sitio levanta vacío (sin datos). En producción de Vercel el build falla si faltan las variables (ver `.env.example`).
 
 ---
