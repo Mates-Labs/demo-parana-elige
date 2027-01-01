@@ -9,7 +9,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        // /api/og/ son las imágenes para compartir: la regla más específica gana sobre "/api".
+        allow: ["/", "/api/og/"],
         disallow: ["/admin", "/api", "/mi-cuenta", "/ingresar", "/auth"],
       },
     ],
