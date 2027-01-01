@@ -221,7 +221,7 @@ export function BotonReclamo({ lugarId, lugarNombre, estado }: { lugarId: string
                 {...aria("contacto", "reclamo-contacto-ayuda")}
               />
               <p id="reclamo-contacto-ayuda" className="mt-1 text-[0.8125rem] text-musgo">
-                Solo lo ve quien administra el sitio. Lo borramos 30 días después de resolver.
+                Solo lo ve quien administra el sitio.
               </p>
               <ErrorCampo id="reclamo-contacto-error">{errores.contacto}</ErrorCampo>
             </div>

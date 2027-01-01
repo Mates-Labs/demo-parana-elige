@@ -97,11 +97,17 @@ export function EnlaceExterno({ href, children }: { href: string; children: Reac
 }
 
 /** Correo de contacto del titular; mientras no esté cargado, se remite a /contacto. */
-export function CorreoContacto() {
-  if (LEGAL.email) return <EnlaceExterno href={`mailto:${LEGAL.email}`}>{LEGAL.email}</EnlaceExterno>;
+export function CorreoContacto({ conA = false }: { conA?: boolean }) {
+  if (LEGAL.email)
+    return (
+      <>
+        {conA && "a "}
+        <EnlaceExterno href={`mailto:${LEGAL.email}`}>{LEGAL.email}</EnlaceExterno>
+      </>
+    );
   return (
     <>
-      el correo de contacto del titular (se publica en <Enlace href="/contacto">Contacto</Enlace> al completar los datos de registro)
+      {conA ? "al" : "el"} correo de contacto del titular (se publica en <Enlace href="/contacto">Contacto</Enlace> al completar los datos de registro)
     </>
   );
 }

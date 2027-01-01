@@ -25,7 +25,7 @@ export default async function PaginaAuditoria({ searchParams }: PageProps<"/admi
   const registros = await obtenerAuditoria({ entidad, limite: 200 });
   return (
     <>
-      <TituloSeccion titulo="Auditoría" cantidad={registros?.length} descripcion="Los últimos 200 movimientos. Se conservan 24 meses." />
+      <TituloSeccion titulo="Auditoría" cantidad={registros?.length} descripcion="Los últimos 200 movimientos." />
       <nav aria-label="Filtrar por entidad" className="sin-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {[{ v: "", t: "Todo" }, ...ENTIDADES.map((e) => ({ v: e, t: e.replace("_", " ") }))].map((o) => {
           const activo = (entidad ?? "") === o.v;

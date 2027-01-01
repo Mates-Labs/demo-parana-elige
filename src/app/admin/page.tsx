@@ -140,7 +140,7 @@ function AvisosCorreo({ fallidos, activo }: { fallidos: number; activo: boolean 
       {!activo && (
         <Aviso tono="aviso">
           <p className="font-bold">Correo apagado: falta cargar la clave.</p>
-          <p className="mt-0.5">Mientras tanto no sale ningún aviso a las personas. La moderación funciona igual; los avisos que no salen se descartan a los 30 días. Las variables de correo van en Vercel (ver .env.example).</p>
+          <p className="mt-0.5">Mientras tanto no sale ningún aviso a las personas. La moderación funciona igual. Las variables de correo se cargan en el hosting (ver .env.example).</p>
         </Aviso>
       )}
       {fallidos > 0 && (
@@ -255,7 +255,7 @@ function AntifraudeYCupones({ resumen }: { resumen: ResumenFase3 | null }) {
       </h2>
       {resumen.cuponesApagados && (
         <Aviso tono="aviso">
-          <p className="font-bold">Cupones apagados: no se muestran ni se entregan hasta activar (requiere Vercel Pro y revisión legal).</p>
+          <p className="font-bold">Cupones apagados: no se muestran ni se entregan hasta activar (requiere revisión legal).</p>
           <p className="mt-0.5">Podés cargar cupones para dejarlos listos. Se encienden a mano desde Supabase cuando corresponda.</p>
         </Aviso>
       )}

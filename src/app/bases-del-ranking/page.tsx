@@ -63,7 +63,7 @@ export default function PaginaBases() {
       <Seccion id="antifraude" numero={4} titulo="Antifraude y anulación de votos">
         <p>Para que el resultado sea confiable usamos controles automáticos y revisión humana:</p>
         <Lista>
-          <li>límites de votos por cuenta y por conexión (usando una huella cifrada de la IP, que se elimina a los 90 días);</li>
+          <li>límites de votos por cuenta y por conexión (usando una huella cifrada de la IP);</li>
           <li>alertas ante picos de votos anormales sobre un lugar en poco tiempo;</li>
           <li>restricciones para cuentas recién creadas y detección de cuentas múltiples o automatizadas.</li>
         </Lista>

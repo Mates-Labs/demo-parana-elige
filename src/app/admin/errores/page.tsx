@@ -1,5 +1,5 @@
 // Errores de la app: fallas del servidor y del navegador agrupadas por tipo y día, sin datos
-// de personas. Se guardan 14 días. Marcá como vistos los que ya revisaste.
+// de personas. Marcá como vistos los que ya revisaste.
 
 import type { Metadata } from "next";
 import { Aviso, EstadoVacio } from "@/components/ui/Varios";
@@ -21,7 +21,7 @@ export default async function PaginaErrores({ searchParams }: PageProps<"/admin/
       <TituloSeccion
         titulo="Errores de la app"
         cantidad={errores?.length}
-        descripcion="Cuando algo falla en el sitio queda acá, sin datos de quien lo vio. Se borran solos a los 14 días."
+        descripcion="Cuando algo falla en el sitio queda acá, sin datos de quien lo vio. Hoy no se borran automáticamente."
       />
       <Pestanas
         base="/admin/errores"
@@ -37,7 +37,7 @@ export default async function PaginaErrores({ searchParams }: PageProps<"/admin/
         <>
           <AccionesErrores nuevos={errores.filter((e) => !e.visto).length} hayVistos={filtro === "nuevos" ? null : errores.some((e) => e.visto)} />
           {errores.length === 0 ? (
-            <EstadoVacio titulo={filtro === "nuevos" ? "Sin errores nuevos" : "Sin errores en 14 días"}>
+            <EstadoVacio titulo={filtro === "nuevos" ? "Sin errores nuevos" : "Sin errores registrados"}>
               {filtro === "nuevos" ? "Todo lo que falló ya está revisado. Si aparece algo, se suma acá." : "No se registró ninguna falla. Eso es buena señal."}
             </EstadoVacio>
           ) : (

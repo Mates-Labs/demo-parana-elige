@@ -44,7 +44,7 @@ export default function PaginaContacto() {
 
       <Seccion id="escribinos" numero={2} titulo="Cómo escribirnos">
         <p>
-          Escribinos a <CorreoContacto />. Contanos en qué podemos ayudarte y, si se trata de tu cuenta, usá el mismo correo con el que ingresás con Google. Para
+          Escribinos <CorreoContacto conA />. Contanos en qué podemos ayudarte y, si se trata de tu cuenta, usá el mismo correo con el que ingresás con Google. Para
           reclamos sobre contenido (una reseña, una foto, una ficha), incluí el link de la página y qué querés que revisemos.
         </p>
       </Seccion>
